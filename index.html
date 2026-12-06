@@ -2469,28 +2469,44 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   }
   const recipeBatchFactor = () => 1;
 
+  /* 전병 반죽에 섞이지 않고 고명으로 뿌려 올리는 원료 — 정확히 이 이름들만 해당한다.
+     (배합비율 표의 T's(g)·총 사용량, 원재료 사용량 표, 수불일지 차감, 발주 소요량에는 그대로 들어가고
+      '반죽량' 합계에서만 뺀다 — 2026-12-07 사용자 요청. 부분 일치로 하면 크리미땅콩버터·김치 같은
+      다른 원료까지 걸리므로 이름을 공백·괄호만 지운 뒤 통째로 비교한다.) */
+  const DOUGH_TOPPING_NAMES = ['김', '재래김', '돌김', '조미김', '잣', '땅콩', '땅콩분태'];
+  function isDoughTopping(name) {
+    const n = String(name == null ? '' : name).replace(/[\s()\[\]{}·._\-]/g, '');
+    return DOUGH_TOPPING_NAMES.indexOf(n) >= 0;
+  }
+
   function calcDough(product, batches) {
     const rec = recipeById(product.recipeId);
     if (!rec) return null;
     const f = recipeBatchFactor(rec);
     const b = num(batches, 0);
+    /* 전병(일반·4구·서류용 모두)에서만 고명을 반죽량에서 뺀다 */
+    const skipTopping = isJeonProduct(product);
     /* 1배합 = 저장된 base 그대로 (배수 없음) */
     const items = (rec.items || []).map(it => {
       const base = num(it.base) * f;
-      return { name: it.name, base: base, total: base * b };
+      return { name: it.name, base: base, total: base * b, topping: !!(skipTopping && isDoughTopping(it.name)) };
     });
     const perBatch = items.reduce((s, i) => s + i.base, 0);
     const totalG = perBatch * b;
+    /* 반죽량(doughG) = 배합총량 − 고명(잣·김·땅콩분태). 고명이 없으면 배합총량과 같다. */
+    const doughPerBatch = items.reduce((s, i) => s + (i.topping ? 0 : i.base), 0);
+    const doughG = doughPerBatch * b;
     const split = num(product.splitWeight, 0);
     let target, unit;
     if (product.outputUnit === 'box') {
-      target = split ? totalG / (num(product.boxQty, 24) * split) : 0;
+      target = split ? doughG / (num(product.boxQty, 24) * split) : 0;
       unit = 'box';
     } else {
-      target = split ? totalG / split : 0;
+      target = split ? doughG / split : 0;
       unit = 'ea';
     }
-    return { items, perBatch, totalG, target, unit, split, batches: b, pieces: split ? Math.round(totalG / split) : 0 };
+    return { items, perBatch, totalG, doughPerBatch, doughG, toppingG: totalG - doughG,
+      target, unit, split, batches: b, pieces: split ? Math.round(doughG / split) : 0 };
   }
 
   /* 모나카·과자류 — P박스 수량 × 330 = 생산량(ea). 330은 설정(settings.cookiePerPbox)에서 온다. */
@@ -4075,8 +4091,10 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const batches = num(input.batches, 0);
       const split = num(prod.splitWeight, 0);
       const usedG = produced * (prod.outputUnit === 'box' ? num(prod.boxQty, 24) : 1) * split;
-      const totalG = c.totalG;
-      const lossG = totalG - usedG;
+      const totalG = c.totalG;                                  /* 배합총량 — 고명(잣·김·땅콩분태) 포함 */
+      /* 반죽량 — 전병은 고명을 뺀 반죽만 센다(사용량·손실·손실율·목표수량의 기준) */
+      const doughG = (c.doughG === undefined ? c.totalG : c.doughG);
+      const lossG = doughG - usedG;
       const target = c.target;
       batchesTxt = fmt(batches, 1);
       const items = c.items.slice();
@@ -4099,18 +4117,18 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
           ? `${input.packStart || ''}~${input.packEnd || ''}` : '';
         const prodPackTxt = (startEnd && packRange) ? `${startEnd}/${packRange}` : (startEnd || packRange);
         detail = `
-        <tr><td class="h">반죽투입량(kg)</td><td class="n">${fmt(totalG / 1000, 2)}</td><td class="h">생산시간/포장시간</td><td class="n rpt-times">${esc(prodPackTxt)}</td><td class="g">생산성</td><td class="n">${(num(mh) && produced) ? fmt(produced / num(mh)) : ''}</td></tr>
+        <tr><td class="h">반죽투입량(kg)</td><td class="n">${fmt(doughG / 1000, 2)}</td><td class="h">생산시간/포장시간</td><td class="n rpt-times">${esc(prodPackTxt)}</td><td class="g">생산성</td><td class="n">${(num(mh) && produced) ? fmt(produced / num(mh)) : ''}</td></tr>
         <tr><td class="h">목표수량(box)</td><td class="n">${fmt(target)}</td><td class="h">생산인원(명)</td><td class="n">${esc(input.people === undefined ? '' : input.people)}</td><td></td><td></td></tr>
         <tr><td class="h">생산량(box)</td><td class="n y">${fmt(produced)}</td><td class="h">기계가동시간</td><td class="n y">${esc(mh || '')}</td><td class="h">달성율(%)</td><td class="n">${target ? pct(produced / target * 100) : ''}</td></tr>
         <tr><td class="h">반죽사용량(kg)</td><td class="n">${fmt(usedG / 1000, 2)}</td><td class="h">비닐사용량</td><td class="n">${produced ? fmt(produced * vinylPer) : ''}</td><td></td><td></td></tr>
-        <tr><td class="h">반죽 손실량(kg)</td><td class="n">${fmt(lossG / 1000, 2)}</td><td class="h">박스사용량</td><td class="n">${fmt(produced)}</td><td class="h">반죽손실율(%)</td><td class="n">${totalG ? pct(lossG / totalG * 100) : ''}</td></tr>
+        <tr><td class="h">반죽 손실량(kg)</td><td class="n">${fmt(lossG / 1000, 2)}</td><td class="h">박스사용량</td><td class="n">${fmt(produced)}</td><td class="h">반죽손실율(%)</td><td class="n">${doughG ? pct(lossG / doughG * 100) : ''}</td></tr>
         <tr><td class="h">박스당수량(ea)</td><td class="n">${boxQty ? fmt(boxQty) : ''}</td><td class="h">아웃박스사용량</td><td class="n">${produced ? fmt(Math.floor(num(produced) / 10)) : ''}</td><td></td><td></td></tr>`;
       } else {
         detail = `
-        <tr><td class="h">반죽량 (kg)</td><td class="n">${fmt(totalG / 1000, 2)}</td><td class="g">생산성</td><td class="h">생산 시작시간</td><td class="n">${esc(input.start || '')}</td><td></td></tr>
+        <tr><td class="h">반죽량 (kg)</td><td class="n">${fmt(doughG / 1000, 2)}</td><td class="g">생산성</td><td class="h">생산 시작시간</td><td class="n">${esc(input.start || '')}</td><td></td></tr>
         <tr><td class="h">목표수량</td><td class="n">${fmt(target)}</td><td>달성율(%)</td><td class="h">생산 종료시간</td><td class="n">${esc(input.end || '')}</td><td></td></tr>
         <tr><td class="h">생산량(${unit})</td><td class="n y">${fmt(produced)}</td><td class="n">${target ? pct(produced / target * 100) : ''}</td><td class="h">생산 인원(명)</td><td class="n">${esc(input.people === undefined ? '' : input.people)}</td><td></td></tr>
-        <tr><td class="h">총사용량(kg)</td><td class="n">${fmt(usedG / 1000, 2)}</td><td>손실율(%)</td><td class="n">${totalG ? pct(lossG / totalG * 100) : ''}</td><td class="h">기계가동시간</td><td class="n y">${esc(mh || '')}</td></tr>
+        <tr><td class="h">총사용량(kg)</td><td class="n">${fmt(usedG / 1000, 2)}</td><td>손실율(%)</td><td class="n">${doughG ? pct(lossG / doughG * 100) : ''}</td><td class="h">기계가동시간</td><td class="n y">${esc(mh || '')}</td></tr>
         <tr><td class="h">손실량(KG)</td><td class="n">${fmt(lossG / 1000, 2)}</td><td></td><td></td><td></td><td></td></tr>`;
       }
     }
@@ -4241,6 +4259,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         date: App.date, productId: prod.id, productName: prod.name, kind: 'dough',
         batches: c.batches, produced: num(App.report.produced), outputUnit: prod.outputUnit,
         splitWeight: prod.splitWeight, items: c.items, totalG: round(c.totalG, 2),
+        doughG: round(c.doughG, 2), toppingG: round(c.toppingG, 2),
         target: round(c.target, 2),
         start: App.report.start || '', end: App.report.end || '', people: num(App.report.people),
         machineHours: num(App.report.machineHours),
