@@ -1,0 +1,27 @@
+{
+  "name": "태극당 광주공장 생산·원재료 관리",
+  "short_name": "생산·원재료",
+  "description": "태극당 광주공장 생산일보·원부재료 수불일지·배합표·발주 관리(대외비)",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#162238",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
