@@ -3072,9 +3072,13 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
      생산일보가 쓴 포장재(비닐·박스·아웃박스)를 그날 수불일지 포장재 사용량에 자동으로 넣는다.
      어떤 포장재를 얼마나 쓰는지는 품목마다 달라 앱 파일에는 규칙(op·per)만 두고,
      실제 포장재 이름은 비공개 자료(products[].packLinks)에서만 온다(대외비 0건 유지).
-       mul      : 생산량 × per        (전병 비닐 = 박스수 × 8(24개입)·× 5(4구), 박스 = 박스수 × 1)
-       floorDiv : ⌊생산량 ÷ per⌋      (아웃박스 = 박스수 ÷ 10, 아이스크림 5개입box = ea ÷ 5)
-       div      : 생산량 ÷ per (롤)   (아이스크림 필름(비닐) 롤 = ea ÷ 1롤당 ea) */
+       mul      : 기준량 × per        (전병 비닐 = 박스수 × 8(24개입)·× 5(4구), 박스 = 박스수 × 1)
+       floorDiv : ⌊기준량 ÷ per⌋      (아웃박스 = 박스수 ÷ 10, 아이스크림 5개입box = 이커머스ea ÷ 5)
+       div      : 기준량 ÷ per (롤)   (아이스크림 필름(비닐) 롤 = ea ÷ 1롤당 ea)
+     기준량(base) — 아이스크림은 출고처마다 포장이 달라 수량을 나눠 센다(사용자 확정 2026-12-07):
+       produced(기본) : 생산량 전체          (비닐·필름 롤)
+       ecom           : 이커머스 수량        (5개입box·외박스 — 이커머스가 5개입)
+       p3             : 3P 수량             (3P는 100개입 박스로 따로 포장) */
   const packLinksOf = (prod) => (prod && Array.isArray(prod.packLinks) ? prod.packLinks : [])
     .filter(l => l && l.name && num(l.per, 0) > 0);
   function packLinkQty(link, base) {
@@ -3086,23 +3090,32 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const d = Number(link.digits);
     return round(q / per, isFinite(d) ? d : 2);
   }
+  /* 포장재 연결 규칙의 기준량 — link.base 가 없으면 생산량 전체(produced) */
+  const PACK_BASE = {
+    produced: (rep) => num(rep.produced, 0),
+    ecom: (rep) => num(rep.ecomQty, 0),
+    p3: (rep) => num(rep.p3Qty, 0)
+  };
+  function packBaseQty(link, rep) {
+    const f = PACK_BASE[(link && link.base) || 'produced'] || PACK_BASE.produced;
+    return f(rep || {});
+  }
   /* 생산일보 한 장이 쓰는 포장재 — 일보에 직접 적은 값(rep.packUse)이 있으면 그값이 우선 */
   function reportPackMap(rep) {
     const out = {};
     const prod = rep ? productById(rep.productId) : null;
     if (!prod) return out;
-    const base = num(rep.produced, 0);
     packLinksOf(prod).forEach(l => {
       const typed = (rep.packUse || {})[l.name];
       const q = (typed === undefined || typed === null || String(typed).trim() === '')
-        ? packLinkQty(l, base) : num(typed);
+        ? packLinkQty(l, packBaseQty(l, rep)) : num(typed);
       if (q) out[l.name] = (out[l.name] || 0) + q;
     });
     return out;
   }
   /* 날짜별 포장재 자동 사용량 — 그날 생산일보 여러 장을 포장재 이름으로 합산 */
   let _autoPackCache = {};
-  function clearAutoPackCache() { _autoPackCache = {}; }
+  function clearAutoPackCache() { _autoPackCache = {}; _comboCache = {}; }
   function autoPackUsage(date) {
     if (_autoPackCache[date]) return _autoPackCache[date];
     const out = {};
@@ -3110,7 +3123,55 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const m = reportPackMap(rep);
       Object.keys(m).forEach(n => { out[n] = (out[n] || 0) + m[n]; });
     });
+    /* 세트(조합) 포장재 — 여러 품목이 다 모이는 날 함께 드는 포장재(예: 4가지 맛 세트) */
+    comboPackMap(date, out);
     _autoPackCache[date] = out;
+    return out;
+  }
+  /* ──── 세트(조합) 포장재 (2026-12-07) ────
+     여러 품목을 나중에 나부어 만들어도, 그 품목들이 전부 모이는 만큼만 세트가 완성된다.
+       세트 수(그날까지) = 그 규칙의 품목별 누적 생산량 중 가장 작은 값
+       그날 새 세트    = 세트 수(그날까지) − 세트 수(전날까지)
+       mul      : 새 세트 × per
+       floorDiv : ⌊세트 수(그날까지) ÷ per⌋ − ⌊세트 수(전날까지) ÷ per⌋  (월간 합산도 정확)
+     어떤 품목·포장재인지는 비공개 자료 settings.comboPackRules 에만 있다. */
+  let _comboCache = {};
+  const comboPackRulesOf = () => {
+    const list = (S().settings || {}).comboPackRules;
+    return Array.isArray(list)
+      ? list.filter(r => r && Array.isArray(r.productIds) && r.productIds.length && Array.isArray(r.items)) : [];
+  };
+  function comboSetsDone(rule, date) {
+    const key = (rule.id || 'rule') + '|' + date;
+    if (Object.prototype.hasOwnProperty.call(_comboCache, key)) return _comboCache[key];
+    const reports = S().reports || [];
+    let m = Infinity;
+    rule.productIds.forEach(pid => {
+      let sum = 0;
+      reports.forEach(rep => {
+        if (rep && rep.productId === pid && String(rep.date || '') <= date) sum += num(rep.produced, 0);
+      });
+      if (sum < m) m = sum;
+    });
+    const v = isFinite(m) ? m : 0;
+    _comboCache[key] = v;
+    return v;
+  }
+  function comboPackMap(date, out) {
+    comboPackRulesOf().forEach(rule => {
+      const done = comboSetsDone(rule, date);
+      const prev = comboSetsDone(rule, isoAdd(date, -1));
+      if (done <= 0 && prev <= 0) return;
+      const inc = done - prev;
+      rule.items.forEach(it => {
+        const per = num(it && it.per, 0);
+        if (!it || !it.name || !(per > 0)) return;
+        const q = ((it.op || 'mul') === 'floorDiv')
+          ? Math.floor(done / per + 1e-9) - Math.floor(prev / per + 1e-9)
+          : round(inc * per, 4);
+        if (q) out[it.name] = (out[it.name] || 0) + q;
+      });
+    });
     return out;
   }
   /* 그 날짜 포장재의 사용량 — 손으로 넣은 값(packUsage)이 있으면 그것, 없으면 생산일보 자동값 */
@@ -3939,8 +4000,17 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     });
     return out;
   }
+  /* 아이스크림 포장재 계산 — 비닐은 생산량 전체, 5개입box·외박스는 이커머스 수량, 3P 물류박스는 3P 수량 기준 */
+  function icePackInput(r) {
+    return {
+      produced: num(r && r.produced, 0),
+      ecomQty: num(r && r.ecomQty, 0),
+      p3Qty: num(r && r.p3Qty, 0),
+      packUse: packTypedOf(r)
+    };
+  }
   function icePackAuto(prod, r) {
-    return reportPackMap({ productId: prod.id, produced: num(r && r.produced, 0), packUse: packTypedOf(r) });
+    return reportPackMap(Object.assign({ productId: prod.id }, icePackInput(r)));
   }
   function icePackHintText(prod, r) {
     const m = icePackAuto(prod, r);
@@ -3956,7 +4026,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   }
   /* 입력칸 — 포장재별로 하나씩. 비우면 생산량으로 자동 계산한 값이 쓰인다 */
   function icePackFieldsHtml(prod, r) {
-    const auto = reportPackMap({ productId: prod.id, produced: num(r && r.produced, 0), packUse: {} });
+    const auto = reportPackMap(Object.assign({ productId: prod.id }, icePackInput(r), { packUse: {} }));
     const typed = (r && r.packTyped) || {};
     if (!packLinksOf(prod).length) return '';
     return `<div class="inline wrap">` + packLinksOf(prod).map((l, i) => {
@@ -3995,6 +4065,18 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     $('#reportSheet').innerHTML = buildReportSheet(prod, App.report);
   }
 
+  /* 포장재 칸의 자리표시자(생산량·이커머스·3P에서 자동 계산한 값)만 다시 쓴다 — 적어 둔 값은 건드리지 않는다 */
+  function refreshIcePackPlaceholders(prod) {
+    const auto = reportPackMap(Object.assign({ productId: prod.id }, icePackInput(App.report), { packUse: {} }));
+    const links = packLinksOf(prod);
+    $$('#reportInputs [data-packlink]').forEach(inp => {
+      const l = links[num(inp.dataset.packlink, -1)];
+      if (!l) return;
+      const a = num(auto[l.name], 0);
+      inp.placeholder = a ? fmt(a, packLinkDigits(l)) : '0';
+    });
+  }
+
   /* 입력칸 아래 안내문만 다시 쓴다 (입력 중인 칸을 다시 그리지 않게) */
   function refreshPboxHints(prod) {
     const ph = $('#pboxHint');
@@ -4003,6 +4085,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     if (ch && prod.kind === 'icecream') ch.textContent = cookieHintText(prod, App.report);
     const vh = $('#vinylHint');
     if (vh && prod.kind === 'icecream') vh.textContent = icePackHintText(prod, App.report);
+    if (prod.kind === 'icecream') refreshIcePackPlaceholders(prod);
     const dh = $('#producedHint');
     if (dh && prod.kind !== 'icecream') dh.textContent = producedHintText(prod, App.report);
     const hr = $('#hrHint');
@@ -7711,14 +7794,54 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   }
   /* [📊 월간 엑셀] — 1일~말일 날짜별 시트 + 맨 뒤 마감 시트를 한 파일로 */
-  function exportMonthExcel() {
+  /* 📑 월간 엑셀 — '입력된 날만' / '한 달 전체' 선택 창. 파일명·안내도 같이 다르다. */
+  function openMonthXlsChoice() {
     const md = monthDays(App.date);
+    const entered = md.days.filter(d => ledgerHasRecord(d));
+    const n = entered.length;
+    modal(`<div class="modal-h"><h3>${ic('sheet', 16)}월간 엑셀 내려받기</h3><button class="x" data-close>×</button></div>
+      <div class="modal-b">
+        <p class="hint" style="margin-top:0">${md.y}년 ${md.m}월 수불일지를 엑셀로 받습니다. 어느 쪽을 받든 마감 시트는 같이 들어갑니다.</p>
+        <div style="display:grid;gap:8px;margin-top:4px">
+          <button type="button" class="btn primary" data-mx="entered" style="text-align:left;padding:11px 13px;line-height:1.45">
+            <b>입력된 날만 받기 (${n}일 + 마감)</b><br><span style="font-weight:400;opacity:.85">생산·수불 기록이 있는 날짜만 시트로 넣습니다${n ? '' : ' — 아직 입력된 날이 없습니다'}</span>
+          </button>
+          <button type="button" class="btn" data-mx="all" style="text-align:left;padding:11px 13px;line-height:1.45">
+            <b>한 달 전체 받기 (1일~${md.last}일 + 마감)</b><br><span style="font-weight:400;opacity:.75">빈 날짜까지 ${md.days.length}장을 모두 넣습니다</span>
+          </button>
+        </div>
+      </div>
+      <div class="modal-f"><span class="hint" style="margin-right:auto;align-self:center">입력된 날 ${n}일</span>
+        <button class="btn" data-close>취소</button></div>`);
+    const box = $('#modalBox');
+    if (box) box.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-mx]');
+      if (!b) return;
+      const onlyEntered = b.dataset.mx === 'entered';
+      closeModal();
+      exportMonthExcel(onlyEntered);
+    });
+  }
+
+  /* onlyEntered=true 면 기록이 있는 날짜만 넣는다(빈 날 제외) — 인자를 안 주면 한 달 전체 */
+  function exportMonthExcel(onlyEntered) {
+    const md = monthDays(App.date);
+    const entered = md.days.filter(d => ledgerHasRecord(d));
+    const days = onlyEntered === true ? (entered.length ? entered : [App.date]) : md.days;
+    if (onlyEntered === true && !entered.length) {
+      toast('이 달에 입력된 날이 없어 오늘 날짜 1일만 넣었습니다.', true);
+    }
     const widths = [30, 15, 15, 15, 15, 34];
-    const sheets = md.days.map(d => ({ name: monthSheetName(d), rows: monthDayRows(d), widths: widths }));
+    const sheets = days.map(d => ({ name: monthSheetName(d), rows: monthDayRows(d), widths: widths }));
     sheets.push({ name: '마감', rows: monthCloseRows(App.date), widths: [34, 8, 14, 14, 14, 14, 14, 14, 12] });
-    const name = `태극당 광주공장_원부재료 수불일지(${String(md.y).slice(2)}.${String(md.m).padStart(2, '0')})_월간.xlsx`;
+    const tail = `${String(md.y).slice(2)}.${String(md.m).padStart(2, '0')}`;
+    const name = onlyEntered === true
+      ? `태극당 광주공장_원부재료 수불일지(${tail})_입력일.xlsx`
+      : `태극당 광주공장_원부재료 수불일지(${tail})_월간.xlsx`;
     downloadXlsx(name, buildXlsx(sheets));
-    toast(`월간 엑셀을 내려받았습니다 — 1일~말일 ${md.days.length}장 + 마감 시트 1장`);
+    toast(onlyEntered === true
+      ? `월간 엑셀을 내려받았습니다 — 입력된 ${days.length}일 + 마감 시트`
+      : `월간 엑셀을 내려받았습니다 — 1일~말일 ${days.length}장 + 마감 시트`);
   }
 
   /* 원본 12.03 시트: A4 세로 · 원료표 1쪽 / 포장재표 2쪽(row_breaks 40) · 연뜀 머리 · 굵은 바닫 테두리 */
@@ -8508,7 +8631,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       if (f) importLedgerFile(f);
     });
     $('#btnCloseMonth').addEventListener('click', openMonthClose);
-    $('#btnXlsMonth').addEventListener('click', exportMonthExcel);
+    $('#btnXlsMonth').addEventListener('click', openMonthXlsChoice);
     $('#btnPrintLedger').addEventListener('click', () => printHtml(buildLedgerSheet()));
     $('#btnXlsLedger').addEventListener('click', () => {
       const [y, m, d] = String(App.date || '').split('-');
@@ -9110,6 +9233,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     /* 포장재 자동 사용량(생산일보 → 수불일지) — 테스트 핸들 */
     autoPack: autoPackUsage, reportPack: reportPackMap, packLinks: packLinksOf,
     icePack: icePackAuto, iceCells: icePackCells,
+    /* 세트(조합) 포장재 규칙 — 테스트 핸들(규칙 값은 비공개 자료에서만 온다) */
+    combo: comboPackRulesOf, comboSets: comboSetsDone, clearCache: clearAutoPackCache,
     /* 📥 엑셀 기초재고 — 파일 읽기·비교·반영 (테스트에서 file input 으로도 돌린다) */
     importFile: importLedgerFile, compare: importCompare, applyImport: applyImportStock,
     book: () => App.importXls, pickSheet: (n) => { if (App.importXls) { App.importXls.picked = n; renderImportModal(); } },
