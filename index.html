@@ -3074,6 +3074,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
      실제 포장재 이름은 비공개 자료(products[].packLinks)에서만 온다(대외비 0건 유지).
        mul      : 기준량 × per        (전병 비닐 = 박스수 × 8(24개입)·× 5(4구), 박스 = 박스수 × 1)
        floorDiv : ⌊기준량 ÷ per⌋      (아웃박스 = 박스수 ÷ 10, 아이스크림 5개입box = 이커머스ea ÷ 5)
+       ceilDiv  : ⌈기준량 ÷ per⌉      (남는 분량도 한 상자로 친다 — 3P 물류박스 = 3Pea ÷ 100)
        div      : 기준량 ÷ per (롤)   (아이스크림 필름(비닐) 롤 = ea ÷ 1롤당 ea)
      기준량(base) — 아이스크림은 출고처마다 포장이 달라 수량을 나눠 센다(사용자 확정 2026-12-07):
        produced(기본) : 생산량 전체          (비닐·필름 롤)
@@ -3087,6 +3088,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const op = link.op || 'mul';
     if (op === 'mul') return round(q * per, 4);
     if (op === 'floorDiv') return Math.floor(q / per + 1e-9);
+    if (op === 'ceilDiv') return Math.ceil(q / per - 1e-9);
     const d = Number(link.digits);
     return round(q / per, isFinite(d) ? d : 2);
   }
