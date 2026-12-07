@@ -360,6 +360,17 @@ table.tbl td.act{text-align:right}
 .rp-monaka .rpt-tbl td.note.note-xs,.rp-jeon .rpt-tbl td.note.note-xs,.rp-ice .rpt-tbl td.note.note-xs,
 .rpt-tbl td.note.note-xs{font-size:6.6pt;line-height:1.08;padding:.8mm 1.2mm}
 .rpt-tbl td.note-sm{font-size:7pt;line-height:1.12}
+/* ── 원본 엑셀 셀 정렬 그대로 (2026-12-07 사용자 요청: 글자 위치·소수점을 원본과 1:1로) ──
+   · td.ra = 엑셀 '일반' 정렬 숫자 → 오른쪽 (회계 서식의 오른쪽 여백만큼 살짝 띄운다)
+   · td.la = 엑셀 '일반' 정렬 글자 → 왼쪽
+   · td.ctr = 왼쪽으로 잡힌 칸(td.note 등)을 도로 가운데로
+   · td.vmid = 위로 잡힌 칸(td.note 등)을 도로 세로 가운데로
+   · td.rp-wrap = 원본처럼 칸 안에서 줄바꿈(비고 칸) */
+.rpt-tbl td.ra{text-align:right;padding-right:.9mm}
+.rpt-tbl td.la{text-align:left;padding-left:1mm}
+.rpt-tbl td.ctr{text-align:center}
+.rpt-tbl td.vmid{vertical-align:middle}
+.rpt-tbl td.rp-wrap{white-space:pre-wrap}
 .rpt-tbl .rp-logo{display:block;margin:0 auto;width:auto}
 .rpt-tbl td.rp-ttl{font-size:13.6pt;font-weight:800;letter-spacing:2px}
 /* 원본에서 굵기를 안 준 칸(작 성·승 인·반죽횟수)은 보통 굵기 */
@@ -4596,7 +4607,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const note = String(input.note == null ? '' : input.note);
     const h = num(input.machineHours, 0);
     const q = num(input.produced, 0);
-    const hr = (h > 0 && q > 0) ? fmt(q / h) : '';
+    const hr = (h > 0 && q > 0) ? round(q / h, 0).toFixed(0) : '';
     const pick = (v) => (v === undefined || v === null ? '' : String(v).trim());
     /* 기존값 → 변경값 (변경값이 있으면 화살표로 잇는다) */
     const val = (k, unit) => {
@@ -4605,7 +4616,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       if (a === '' && b === '') return '';
       return (a === '' ? '—' : a) + (b !== '' ? ' → ' + b : '') + (unit || '');
     };
-    const ea = (v) => (pick(v) === '' ? '' : fmt(num(v, 0)) + 'ea');
+    const ea = (v) => (pick(v) === '' ? '' : round(num(v, 0), 0).toFixed(0) + 'ea');
     /* 맨 윗줄은 **늘 지금 입력칸 값으로 새로 쓴다** — 예전 일보 메모에 박혀 있는 옛 숫자
        (이커머스 0ea·3P 0ea)에 갇혀 입력한 수량이 안 바뀌던 문제 수정(2026-12-07 요청). */
     const head = ' -생산량/hr : ' + hr + 'ea        * 이커머스 - ' + ea(input.ecomQty) + '   3P - ' + ea(input.p3Qty);
@@ -4651,12 +4662,26 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const gap = (pt) => row(pt, cell(23, '', 'nb'), 'sp');
     /* 글자가 길어도 칸 높이를 넘겨 페이지를 밀지 않게 — 칸 안에서 자른다(엑셀 인쇄와 같게) */
     const clip = (pt, inner, pad) => `<div class="nl" style="max-height:${(pt * RP_PT2MM * s - (pad == null ? 0.8 : pad)).toFixed(2)}mm">${inner}</div>`;
+    /* 원본 엑셀의 표시 형식 그대로 — 소수점 자릿수를 고정하고(0.0 → 7.5 / 7.0), 콤마 유무도 셀마다 따른다.
+         fx(v, 0, false) = 엑셀 `0`      → 3940
+         fx(v, 0, true)  = 엑셀 `#,##0`  → 31,520
+         fx(v, 1, false) = 엑셀 `0.0`    → 99.0
+         fx(v, 2, true)  = 엑셀 `#,##0.00` → 105.34
+       값이 없으면 빈 칸(원본의 빈 칸과 같게). */
+    const fx = (v, p, comma) => {
+      if (v === '' || v == null) return '';
+      const n = typeof v === 'number' ? v : num(v, NaN);
+      if (!isFinite(n)) return '';
+      let out = round(n, p).toFixed(p);
+      if (comma) { const q = out.split('.'); q[0] = q[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','); out = q.join('.'); }
+      return out;
+    };
     const R = [];
 
     const date = esc(dateExcel(App.date));
     const produced = num(input.produced, 0);
     const mh = input.machineHours;
-    const perfQ = (q, h) => (num(h) ? fmt(num(q) / num(h)) : '');
+    const perfQ = (q, h) => (num(h) ? (isFinite(num(q) / num(h)) ? round(num(q) / num(h), 0).toFixed(0) : '') : '');
     const ppl = peopleParts(input);
     const tot = ppl.total, cur = ppl.current, ex = ppl.excluded;
     const flagOn = (v) => v === '1' || v === 1 || v === true || v === 'true';
@@ -4695,8 +4720,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const perEa = c.produced ? c.cookieTheory / c.produced : 0;
       const mixOut = c.mixInKg || c.mixKg;
       const rows = [
-        ['아이스크림 믹스(kg)', fmt(c.gramPerEa, 1) + ' g/ea', fmt(mixOut, 2)],
-        [esc(c.cookieName || '모나카과자') + '(ea)', fmt(perEa, 0) + ' ea/ea', fmt(c.cookieIn, 0)]
+        /* 원본 「태극당 모나카」 시트: I열 `0.00`(소수 2자리), J열 `#,##0`(정수·콤마) */
+        ['아이스크림 믹스(kg)', fx(c.gramPerEa, 2, false) + ' g/ea', fx(mixOut, 0, true)],
+        [esc(c.cookieName || '모나카과자') + '(ea)', fx(perEa, 2, false) + ' ea/ea', fx(c.cookieIn, 0, true)]
       ];
       /* 'P박스(개)' 줄은 인쇄·미리보기에서 뺐다(2026-12-07 요청). 입력 폼의 P박스 계산은 그대로. */
       const slots = Math.max(10, rows.length);
@@ -4717,7 +4743,10 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       for (let i = 0; i < slots; i++) {
         const it = items[i];
         mixBody += row(24.95, it
-          ? cell(8, esc(it.name)) + cell(1, fmt(it.base, 2)) + cell(1, fmt(it.total, 2)) + cell(3, '') + cell(5, '') + cell(5, '')
+          /* T's = 원본 `0`(모나카·콤마 없음) / `#,##0`(전병·콤마), 총 사용량 = `#,##0`
+             · 모나카 원본은 총 사용량 칸만 오른쪽 정렬(나머지 숫자는 가운데) */
+          ? cell(8, esc(it.name)) + cell(1, fx(it.base, 0, kind === 'jeon'))
+            + cell(1, fx(it.total, 0, true), kind === 'jeon' ? '' : 'ra') + cell(3, '') + cell(5, '') + cell(5, '')
           : cell(8, '') + cell(1, '') + cell(1, '') + cell(3, '') + cell(5, '') + cell(5, ''));
       }
       /* 배합총량 = 고명(잣·김·땅콩분태)을 뺀 반죽 중량 — 2026-12-07 사용자 요청.
@@ -4725,10 +4754,10 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const doughG = (c.doughG === undefined ? c.totalG : c.doughG);
       mixFoot = row(24.95,
         cell(8, '배합총량', 'h tb')
-        + cell(1, isJeonProduct(prod) ? fmt(c.doughPerBatch, 2) : '', 'tb')
-        + cell(1, fmt(doughG, 2), 'tb')
+        + cell(1, isJeonProduct(prod) ? fx(c.doughPerBatch, 0, true) : '', 'tb')
+        + cell(1, fx(doughG, 0, kind === 'jeon'), 'tb')
         + cell(3, '분할중량(g)', 'mid tb')
-        + cell(5, split ? num(split).toFixed(1) : '', 'tb')
+        + cell(5, split ? fx(split, 1, true) : '', 'tb')
         + cell(5, '', 'tb'));
     }
     R.push(row(24.95,
@@ -4751,17 +4780,19 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const usedG = produced * split;
       const lossG = doughG - usedG;
       const target = c.target || 0;
-      R.push(row(24.95, cell(8, '반죽량 (kg)', 'h ta') + cell(1, fmt(doughG / 1000, 2), 'ta')
+      /* 원본 「모나카 과자」 시트 — 값 칸은 엑셀 '일반' 정렬(숫자=오른쪽)이고, 라벨 `달성율(%)`·`손실율(%)`은 왼쪽이다.
+         반죽량 `#,##0.00` · 목표수량/생산량/총사용량/손실량 `#,##0` · 달성율/손실율 `0.0` · 기계가동시간 `0.0` */
+      R.push(row(24.95, cell(8, '반죽량 (kg)', 'h ta') + cell(1, fx(doughG / 1000, 2, true), 'ta ra')
         + cell(1, '생산성', 'g ta') + cell(3, '생산 시작시간', 'h ta') + cell(10, esc(input.start || ''), 'ta')));
-      R.push(row(24.95, cell(8, '목표수량', 'h ta') + cell(1, target ? fmt(target) : '', 'ta')
-        + cell(1, '달성율(%)', 'ta') + cell(3, '생산 종료시간', 'h ta') + cell(10, esc(input.end || ''), 'ta')));
-      R.push(row(24.95, cell(8, '생산량(ea)', 'h y ta') + cell(1, fmt(produced), 'y ta')
-        + cell(1, target ? pct(produced / target * 100) : '', 'ta') + cell(3, '생산 인원(명)', 'h ta')
+      R.push(row(24.95, cell(8, '목표수량', 'h ta') + cell(1, target ? fx(target, 0, true) : '', 'ta ra')
+        + cell(1, '달성율(%)', 'ta la') + cell(3, '생산 종료시간', 'h ta') + cell(10, esc(input.end || ''), 'ta')));
+      R.push(row(24.95, cell(8, '생산량(ea)', 'h y ta') + cell(1, fx(produced, 0, true), 'y ta ra')
+        + cell(1, target ? fx(produced / target * 100, 1, false) : '', 'ta ra') + cell(3, '생산 인원(명)', 'h ta')
         + cell(10, esc(input.people === undefined ? '' : input.people), 'ta')));
-      R.push(row(24.95, cell(8, '총사용량(kg)', 'h ta') + cell(1, fmt(usedG / 1000, 2), 'ta')
-        + cell(1, '손실율(%)', 'ta') + cell(3, '기계가동시간', 'h ta') + cell(10, esc(mh || ''), 'y ta')));
-      R.push(row(24.95, cell(8, '손실량(KG)', 'h ta') + cell(1, fmt(lossG / 1000, 2), 'ta')
-        + cell(1, doughG ? pct(lossG / doughG * 100) : '', 'ta') + cell(13, '', 'ta')));
+      R.push(row(24.95, cell(8, '총사용량(kg)', 'h ta') + cell(1, fx(usedG / 1000, 0, true), 'ta ra')
+        + cell(1, '손실율(%)', 'ta la') + cell(3, '기계가동시간', 'h ta') + cell(10, fx(mh, 1, false), 'y ta')));
+      R.push(row(24.95, cell(8, '손실량(KG)', 'h ta') + cell(1, fx(lossG / 1000, 0, true), 'ta ra')
+        + cell(1, doughG ? fx(lossG / doughG * 100, 1, false) : '', 'ta ra') + cell(13, '', 'ta')));
     } else if (kind === 'jeon') {
       const c = calcDough(prod, input.batches) || { items: [], doughG: 0, target: 0 };
       const split = num(prod.splitWeight, 0);
@@ -4771,45 +4802,50 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const lossG = doughG - usedG;
       const target = c.target || 0;
       const vinylPer = num(prod.vinylPerBox, 0) || (boxQty > 0 && boxQty < 20 ? 5 : 8);
-      R.push(row(25.15, cell(8, '반죽투입량(kg)', 'h ta') + cell(1, fmt(doughG / 1000, 2), 'ta')
+      /* 원본 「무궁화땅콩전병」 시트 — 값 칸·라벨 전부 가운데(원본 J열도 center).
+         반죽 관련 kg `#,##0.000`(소수 3자리) · 수량 `#,##0` · 달성율 `0.0` · 반죽손실율 `#,##0.0` · 사용량 칸 `0` */
+      R.push(row(25.15, cell(8, '반죽투입량(kg)', 'h ta') + cell(1, fx(doughG / 1000, 3, true), 'ta')
         + cell(1, '생산성', 'g ta') + cell(3, '생산시간/포장시간', 'h ta')
         + cell(10, esc((input.start || input.end ? `${input.start || ''}~${input.end || ''}` : '')
           + (input.packStart || input.packEnd ? `/${input.packStart || ''}~${input.packEnd || ''}` : '')), 'y ta')));
-      R.push(row(25.15, cell(8, '목표수량(box)', 'h ta') + cell(1, target ? fmt(target) : '', 'ta')
+      R.push(row(25.15, cell(8, '목표수량(box)', 'h ta') + cell(1, target ? fx(target, 0, true) : '', 'ta')
         + cell(1, '달성율(%)', 'ta') + cell(3, '생산인원(명)', 'h ta')
         + cell(10, esc(input.people === undefined ? '' : input.people), 'ta')));
-      R.push(row(25.15, cell(8, '생산량(box)', 'h y ta') + cell(1, fmt(produced), 'y ta')
-        + cell(1, target ? pct(produced / target * 100) : '', 'ta') + cell(3, '기계가동시간', 'h ta')
-        + cell(10, esc(mh || ''), 'y ta')));
-      R.push(row(25.15, cell(8, '반죽사용량(kg)', 'h ta') + cell(1, fmt(usedG / 1000, 2), 'ta')
+      R.push(row(25.15, cell(8, '생산량(box)', 'h y ta') + cell(1, fx(produced, 0, true), 'y ta')
+        + cell(1, target ? fx(produced / target * 100, 1, false) : '', 'ta') + cell(3, '기계가동시간', 'h ta')
+        + cell(10, fx(mh, 0, false), 'y ta')));
+      R.push(row(25.15, cell(8, '반죽사용량(kg)', 'h ta') + cell(1, fx(usedG / 1000, 3, true), 'ta')
         + cell(1, '반죽손실율(%)', 'ta') + cell(3, '비닐사용량', 'h ta')
-        + cell(10, produced ? fmt(produced * vinylPer) : '', 'ta')));
-      R.push(row(25.15, cell(8, '반죽 손실량(kg)', 'h ta') + cell(1, fmt(lossG / 1000, 2), 'ta')
-        + cell(1, doughG ? pct(lossG / doughG * 100) : '', 'ta') + cell(3, '박스사용량', 'h ta')
-        + cell(10, fmt(produced), 'ta')));
-      R.push(row(25.15, cell(8, '박스당수량(ea)', 'h ta') + cell(1, boxQty ? fmt(boxQty) : '', 'ta')
+        + cell(10, produced ? fx(produced * vinylPer, 0, false) : '', 'ta')));
+      R.push(row(25.15, cell(8, '반죽 손실량(kg)', 'h ta') + cell(1, fx(lossG / 1000, 3, true), 'ta')
+        + cell(1, doughG ? fx(lossG / doughG * 100, 1, true) : '', 'ta') + cell(3, '박스사용량', 'h ta')
+        + cell(10, fx(produced, 0, false), 'ta')));
+      R.push(row(25.15, cell(8, '박스당수량(ea)', 'h ta') + cell(1, boxQty ? fx(boxQty, 0, true) : '', 'ta')
         + cell(1, '', 'ta') + cell(3, '아웃박스사용량', 'h ta')
-        + cell(10, produced ? fmt(Math.floor(num(produced) / 10)) : '', 'ta')));
+        + cell(10, produced ? fx(Math.floor(num(produced) / 10), 0, false) : '', 'ta')));
     } else {
       const c = calcIce(prod, input.produced, input.pboxes, iceOptsOf(input));
       const perEa = c.produced ? c.cookieTheory / c.produced : 0;
       const mixOut = c.mixInKg || c.mixKg;
       const filmLink = iceVinylLink(prod);
       const filmQ = filmLink ? packLinkQty(filmLink, num(input.produced, 0)) : 0;
-      R.push(row(24.6, cell(8, '믹스투입량(kg)', 'h ta') + cell(1, c.mixInKg ? fmt(c.mixInKg, 2) : '', 'ta')
+      /* 원본 「태극당 모나카」 시트 — 왼쪽 값 칸은 오른쪽 정렬(kcal 수치), 믹스 관련만 가운데.
+         믹스투입량/목표수량/생산량/생산속도 `#,##0` · 믹스사용량 `#,##0.00` · 믹스손실율 `#,##0.00`
+         달성율·손실율 `0.0` · 필름 `#,##0.0` · 과자 수량·가동시간은 엑셀 '일반'(콤마 없음) */
+      R.push(row(24.6, cell(8, '믹스투입량(kg)', 'h ta') + cell(1, fx(c.mixInKg, 0, true), 'ta ra')
         + cell(1, '생산성', 'g ta') + cell(3, '생산 시간', 'h ta') + cell(10, timeRange(input.start, input.end), 'ta')));
-      R.push(row(24.6, cell(8, '목표수량', 'h ta') + cell(1, c.target ? fmt(c.target, 1) : '', 'ta')
-        + cell(1, '달성율', 'ta') + cell(3, '과자 투입량', 'h ta') + cell(10, c.cookieIn ? fmt(c.cookieIn) : '', 'ta')));
-      R.push(row(24.6, cell(8, '생산량(ea)', 'h y ta') + cell(1, fmt(c.produced), 'y ta')
-        + cell(1, c.target ? pct(c.achievePct) : '', 'ta') + cell(3, '과자사용량', 'h ta')
-        + cell(10, c.cookieTheory ? fmt(c.cookieTheory) : '', 'ta')));
-      R.push(row(24.6, cell(8, '믹스사용량(kg)', 'h ta') + cell(1, fmt(c.mixKg, 2), 'ta')
-        + cell(1, '믹스손실율(%)', 'ta') + cell(3, '손실율(%)', 'h ta')
-        + cell(10, c.cookieIn ? fmt(c.cookieLossPct, 2) : '', 'ta')));
-      R.push(row(24.6, cell(8, '생산속도(rpm)', 'h ta') + cell(1, esc(input.rpm || ''), 'ta')
-        + cell(1, c.mixInKg ? fmt(c.mixLossPct, 2) : '', 'ta') + cell(3, '기계가동시간', 'h ta')
+      R.push(row(24.6, cell(8, '목표수량', 'h ta') + cell(1, c.target ? fx(c.target, 0, true) : '', 'ta ra')
+        + cell(1, '달성율', 'ta') + cell(3, '과자 투입량', 'h ta') + cell(10, c.cookieIn ? fx(c.cookieIn, 0, false) : '', 'ta')));
+      R.push(row(24.6, cell(8, '생산량(ea)', 'h y ta') + cell(1, fx(c.produced, 0, true), 'y ta ra')
+        + cell(1, c.target ? fx(c.achievePct, 1, false) : '', 'ta') + cell(3, '과자사용량', 'h ta')
+        + cell(10, c.cookieTheory ? fx(c.cookieTheory, 0, false) : '', 'ta')));
+      R.push(row(24.6, cell(8, '믹스사용량(kg)', 'h ta') + cell(1, fx(c.mixKg, 2, true), 'ta')
+        + cell(1, '믹스손실율(%)', 'ta la') + cell(3, '손실율(%)', 'h ta')
+        + cell(10, c.cookieIn ? fx(c.cookieLossPct, 1, false) : '', 'ta')));
+      R.push(row(24.6, cell(8, '생산속도(rpm)', 'h ta') + cell(1, fx(input.rpm === '' || input.rpm == null ? '' : num(input.rpm, NaN), 0, true) || esc(input.rpm || ''), 'ta ra')
+        + cell(1, c.mixInKg ? fx(c.mixLossPct, 2, true) : '', 'ta') + cell(3, '기계가동시간', 'h ta')
         + cell(10, esc(mh || ''), 'y ta')));
-      R.push(row(24.6, cell(8, '필름 사용량(rol)', 'h ta') + cell(1, filmQ ? fmt(filmQ, 1) : '', 'y ta')
+      R.push(row(24.6, cell(8, '필름 사용량(rol)', 'h ta') + cell(1, filmQ ? fx(filmQ, 1, true) : '', 'y ta ra')
         + cell(1, '', 'ta') + cell(3, '급속냉동시간', 'h ta') + cell(10, esc(input.freezeHours || ''), 'ta')));
     }
     R.push(gap(4.9));
@@ -4819,7 +4855,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       /* 모나카 원본: 호기별 생산량·가동시간·생산성 + 인원 현황 + 맨 아래 빈 칸·비고 */
       const machRows = MACH_DEFS.map((m, i) => {
         const on = machOn(input, m);
-        const q = (on && input[m.q] !== '' && input[m.q] !== undefined && input[m.q] !== null) ? fmt(num(input[m.q])) : '';
+        /* 원본 no1~no3 칸은 엑셀 '일반' 형식 — 콤마 없이 그대로(6270) */
+        const q = (on && input[m.q] !== '' && input[m.q] !== undefined && input[m.q] !== null) ? fx(num(input[m.q]), 0, false) : '';
         const h = on ? esc(input[m.h] || '') : '';
         const p = (on && num(input[m.h]) && input[m.q] !== '') ? perfQ(input[m.q], input[m.h]) : '';
         const right = [['총원', tot, 'ta'], ['현재인원', cur, 'ta'], ['열외인원', ex, 'y ta']][i] || ['', '', 'ta'];
@@ -4831,9 +4868,10 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       R.push(row(24.95, cell(3, '', 'ta') + cell(4, '생산량', 'ta') + cell(2, '가동시간', 'ta')
         + cell(1, '생산성/시간', 'ta') + cell(13, '인원 현황(사무실인원 제외)', 'ta')));
       R.push(machRows);
+      /* 원본 모나카 시트: 특이사항 칸(A42:J42)은 가운데·세로 가운데·줄바꿈, 비고 칸(L42:W42)도 가운데 */
       const noteLines = String(input.note || '');
-      R.push(row(53.45, cell(10, clip(53.45, `<div class="note-in">${esc(noteLines)}</div>`, 2.2), 'note ta')
-        + cell(1, '비고', 'h ta') + cell(12, esc(input.remark || ''), 'l ta')));
+      R.push(row(53.45, cell(10, clip(53.45, `<div class="note-in">${esc(noteLines)}</div>`, 2.2), 'note ta ctr vmid')
+        + cell(1, '비고', 'h ta') + cell(12, esc(input.remark || ''), 'ta rp-wrap')));
     } else if (!showPpl) {
       /* 전병·아이스크림 원본: 머리 한 줄 + 그 아래는 **안쪽 가로선이 없는 통짜 빈 칸 하나**.
          원본 엑셀도 특이사항 칸 안에는 가로 구분선을 긋지 않는다(2026-12-07 요청).
@@ -4854,7 +4892,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const fitLines = Math.max(1, Math.floor((boxPt * RP_PT2MM * s - padMm) * 96 / 25.4 / lhPx));
       R.push(row(isIce ? 24.95 : 18, cell(23, '특  이  사  항', 'h ta')));
       R.push(row(boxPt, cell(23, `<div class="nl" style="max-height:${(fitLines * lhPx).toFixed(2)}px">${esc(noteText)}</div>`,
-        'l note' + dense)));
+        (isIce ? 'l' : 'l ctr') + ' note' + dense)));
       /* 아이스크림 맨 아래 '최대 생산수량(ea)' 줄은 2026-12-07 요청으로 뺐다 */
     } else {
       /* 인원 현황을 체크한 전병·아이스크림 — 특이사항 왼쪽, 인원 현황 오른쪽(앱에서 켠 칸) */
