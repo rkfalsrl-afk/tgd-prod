@@ -323,6 +323,44 @@ table.tbl td.act{text-align:right}
 .rpt-note.note-sm td.note{font-size:7.5pt;line-height:1.16}
 .rpt-note.note-xs td.note{font-size:6.6pt;line-height:1.1;padding:1mm 1.4mm}
 
+/* ───────── 생산일보 A4 시트 — 태극당 원본 엑셀 격자 그대로 (2026-12-07) ─────────
+   칸 배치·열 폭·행 높이는 buildReportSheet 가 원본에서 잰 mm 값으로 직접 넣는다.
+   여기서는 선 굵기(원본 thin/hair 차이)·음영·글꼴만 맞춘다. */
+.rpt-tbl{border-collapse:collapse;table-layout:fixed;background:#fff;color:#000;
+  font-family:"Gulim","굴림","Malgun Gothic","맑은 고딕",sans-serif}
+.rpt-tbl td{padding:0 .4mm;text-align:center;vertical-align:middle;overflow:hidden;
+  font-size:8.5pt;line-height:1.1;font-weight:700;white-space:nowrap;
+  border:.15mm solid #000;background:#fff}
+.rpt-tbl td.h{background:#d0cfcf}
+.rpt-tbl td.g{background:#c6deb5}
+.rpt-tbl td.y{background:#ffff00}
+.rpt-tbl td.mid{background:#d9d9d9}
+.rpt-tbl td.nb{border:0}
+.rpt-tbl td.tt{border-top:.25mm solid #000}
+.rpt-tbl td.tb{border-bottom:.25mm solid #000}
+.rpt-tbl td.tl{border-left:.25mm solid #000}
+.rpt-tbl td.tr{border-right:.25mm solid #000}
+.rpt-tbl td.ta{border:.25mm solid #000}
+.rpt-tbl tr.sp td{font-size:0;line-height:0}
+.rpt-tbl td.rp-sec{text-align:left;padding-left:.5mm;font-weight:800;white-space:nowrap}
+.rpt-tbl td.l{text-align:left;padding-left:1mm}
+.rpt-tbl td.note{vertical-align:top;text-align:left;white-space:pre-wrap;padding:1mm 1.4mm;line-height:1.2}
+.rpt-tbl td.note-line{text-align:left;padding-left:1mm;white-space:pre;line-height:1.15;overflow:hidden}
+.rpt-tbl .nl{overflow:hidden;white-space:pre;line-height:1.15}
+.rpt-tbl .nl:has(.note-in){white-space:pre-wrap}
+.rpt-tbl td.note-line.wrap{white-space:pre-line}
+.rpt-tbl td.note-sm{font-size:7pt;line-height:1.12}
+.rpt-tbl .rp-logo{display:block;margin:0 auto;width:auto}
+.rpt-tbl td.rp-ttl{font-size:13.6pt;font-weight:800;letter-spacing:2px}
+.rpt-tbl .rp-lead{font-weight:400;font-size:8.6pt}
+/* 원본 시트별 인쇄 배율만큼 글자도 같이 줄인다(모나카 85% · 전병 87% · 아이스크림 93%) */
+.rp-monaka .rpt-tbl td{font-size:8.5pt}
+.rp-jeon .rpt-tbl td{font-size:8.7pt}
+.rp-ice .rpt-tbl td{font-size:9.3pt}
+.rp-monaka .rpt-tbl td.rp-ttl{font-size:13.6pt}
+.rp-jeon .rpt-tbl td.rp-ttl{font-size:13.92pt}
+.rp-ice .rpt-tbl td.rp-ttl{font-size:14.88pt}
+
 /* 수불일지 양식 — 원본 엑셀 12.03 시트(60% 축소 인쇄 · A4 2쪽)에 맞춘 크기 */
 .xls.lg{border:1.6px solid #000}
 .lg td,.lg th{padding:.35mm .8mm;font-size:7.2pt;line-height:1.1;height:4.3mm}
@@ -753,7 +791,10 @@ table.xls.rc .rc-del{position:absolute;right:1px;top:50%;transform:translateY(-5
   overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 .sheet-tabs[hidden]{display:none !important}
 .sheet-tab{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;border:1px solid var(--line);background:#fff;
-  border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:700;color:var(--ink2);white-space:nowrap}
+  border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:700;color:var(--ink2);white-space:nowrap;
+  cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.sheet-tab.dragging{cursor:grabbing;opacity:.55;outline:2px dashed #2563eb;outline-offset:1px;box-shadow:none}
+.sheet-tabs.drag-on{background:#eef4ff}
 .sheet-tab:hover{border-color:#94a3b8;background:#f8fbfd}
 .sheet-tab.on{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 4px 12px -8px rgba(37,99,235,.9)}
 .sheet-tab .em{font-size:13px;line-height:1}
@@ -1021,14 +1062,12 @@ details.more .field{margin-top:10px}
   zoom:.72;
 }
 .sheet.landscape{width:297mm;min-height:200mm;zoom:.62}
-/* 생산일보 — 화면 미리보기도 인쇄와 똑같이: A4 한 장(여백 상20·좌우18·하10mm) 안의 137mm 표 프레임 */
-.sheet.doc:not(.compact){width:210mm;height:297mm;min-height:0;padding:20mm 36.5mm 18.4mm;box-sizing:border-box;
-  display:flex;flex-direction:column;zoom:.62}
-.sheet.doc:not(.compact) > .rpt-note{flex:0 0 auto}
-.sheet.doc.note-only > .rpt-note{flex:1 1 auto;min-height:0}
-.sheet.doc.has-people > .rpt-mix{flex:1 1 auto}
-@media(max-width:900px){.sheet.doc:not(.compact){zoom:.5}}
-@media(max-width:560px){.sheet.doc:not(.compact){zoom:.42}}
+/* 생산일보 — 화면 미리보기도 인쇄와 똑같이: A4 한 장(여백 상20·좌우18·하10mm) 안에
+   원본 엑셀 격자(buildReportSheet)를 그린다. 표 폭은 시트마다 다르고 왼쪽 여백에 붙는다(엑셀 인쇄와 같게). */
+.sheet.doc:not(.compact){width:210mm;height:297mm;min-height:0;padding:20mm 18mm 10mm;box-sizing:border-box;
+  display:block;zoom:.58}
+@media(max-width:900px){.sheet.doc:not(.compact){zoom:.48}}
+@media(max-width:560px){.sheet.doc:not(.compact){zoom:.40}}
 @media(max-width:900px){.sheet{zoom:.55}.sheet.landscape{zoom:.45}}
 @media(max-width:560px){.sheet{zoom:.42}.sheet.landscape{zoom:.34}}
 .empty-sheet{min-height:120mm;display:grid;place-items:center;background:repeating-linear-gradient(45deg,#fbfdff,#fbfdff 10px,#f4f8fc 10px,#f4f8fc 20px)}
@@ -1094,29 +1133,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   body.print-mode #printArea{display:block !important}
   #printArea .sheet{zoom:1;width:auto;min-height:0;box-shadow:none;margin:0;padding:0}
   #printArea .sheet.landscape{width:auto;page:landscapePage}
-  /* 생산일보 시트 — 원본 엑셀과 같은 A4 한 장 프레임에 고정, 남는 세로는 특이사항 칸이 채운다 */
+  /* 생산일보 시트 — 원본 엑셀 인쇄 설정 그대로(A4 세로 · 여백 상20·좌우18·하10mm · 시트 배율만큼 축소).
+     표 폭·높이는 buildReportSheet 가 넣은 값 그대로라 페이지 여백에서 바로 시작한다(엑셀과 같은 자리). */
   #printArea .sheet.doc:not(.compact){
-    width:137mm;height:258.6mm;margin:0 auto;padding:0;page:docPage;overflow:hidden;
-    display:flex;flex-direction:column;break-inside:avoid;page-break-inside:avoid;
+    width:auto;height:auto;margin:0;padding:0;page:docPage;overflow:visible;
+    display:block;break-inside:avoid;page-break-inside:avoid;zoom:1;
   }
-  #printArea .sheet.doc:not(.compact) > .rpt-title,
-  #printArea .sheet.doc:not(.compact) > .rpt-sub,
-  #printArea .sheet.doc:not(.compact) > table,
-  #printArea .sheet.doc:not(.compact) > .xls-sec{flex:0 0 auto}
-  #printArea .sheet.doc:not(.compact) > .rpt-note{flex:0 0 auto}
-  /* 인원 현황 미체크 — '특 이 사 항' 칸이 남는 세로를 모두 차지한다 */
-  #printArea .sheet.doc.note-only > .rpt-note{flex:1 1 auto;min-height:0}
-  /* 🍦 아이스크림 — 원본 엑셀 비율 그대로: 특이사항은 짧게(머리 8.6mm + 칸 36.5mm), 남는 세로는 배합비율 표가 갖는다 */
-  #printArea .sheet.doc.ice.note-only > .rpt-note{flex:0 0 auto;min-height:0}
-  #printArea .sheet.doc.ice.note-only > .rpt-mix{flex:1 1 auto}
-  #printArea .sheet.doc.ice > .rpt-mix tr{height:7.1mm}
-  #printArea .sheet.doc.ice > .rpt-detail tr{height:8.6mm}
-  #printArea .sheet.doc.ice > .xls-sec.center{height:8.6mm;box-sizing:border-box;padding:0 1.6mm;line-height:8.3mm}
-  #printArea .sheet.doc.ice > .rpt-note td.note{height:36.5mm}
-  /* 인원 현황 체크·모나카 — 특이사항/인원 현황은 원본 줄 그대로, 배합비율 줄이 남는 세로를 나눠 갖는다 */
-  #printArea .sheet.doc.has-people > .rpt-mix{flex:1 1 auto}
-  #printArea .sheet.doc > .rpt-note tr:last-child > td,
-  #printArea .sheet.doc > .rpt-note tr:last-child > th{height:auto}
   #printArea .sheet.compact{padding:0}
   /* 수불일지 — 원본 엑셀 12.03 시트처럼 A4 세로 2쪽(원료 1쪽 · 포장재 2쪽) */
   #printArea .sheet.doc.ledger{width:137mm;margin:0 auto;page:ledgerPage}
@@ -1400,7 +1422,6 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
             <div class="kpi" id="reportKpi"></div>
             <div id="reportInputs" style="margin-top:12px"></div>
             <div class="btn-row" style="margin-top:14px">
-              <button class="btn primary" id="btnSaveReport"><span data-ic="save"></span>저장</button>
               <button class="btn danger sm" id="btnDeleteReport" hidden><span data-ic="trash"></span>삭제</button>
               <button class="btn" id="btnNewReport"><span data-ic="plus"></span>새로 쓰기</button>
             </div>
@@ -1413,6 +1434,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
             <h2>A4 인쇄 미리보기</h2>
             <span class="sub" id="previewName"></span>
             <div class="right">
+              <button class="btn sm primary" id="btnSaveReport" title="이 시트의 생산일보를 저장합니다"><span data-ic="save"></span>저장</button>
               <button class="btn sm" id="btnPrintReport"><span data-ic="printer"></span>인쇄</button>
               <button class="btn sm" id="btnPrintAllReport"><span data-ic="printer"></span>전체 인쇄</button>
               <button class="btn sm" id="btnXlsReport"><span data-ic="sheet"></span>엑셀</button>
@@ -1566,6 +1588,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     orderWeek: 'sp_order_week',
     /* [📦 입고 확인]으로 수불일지에 반영한 기록 */
     orderReceived: 'sp_order_received',
+    /* 생산일보 시트 순서 — 그날 담긴 품목의 순서(끌어서 바꾼 순서) */
+    pickOrder: 'sp_pick_order',
     /* 발주서 입력 창 [+ 품목 추가]로 이 기기에서 만든 품목 */
     orderProducts: 'sp_order_products',
     /* 마지막으로 확정한 총원 — 새 생산일보를 열 때 기본값으로 쓴다 */
@@ -2621,6 +2645,43 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   }
   const isPicked = (id) => (App.picked || []).indexOf(id) >= 0;
 
+  /* ───────── 시트 순서 (2026-12-07) ─────────
+     시트 탭을 끌어서 담긴 순서를 바꾸면 그 순서가 화면·전체 인쇄·전체 엑셀에 그대로 쓰인다.
+     바꾼 순서는 그 날짜 기준으로 이 기기에 남겨 두어 다시 열어도 유지된다. */
+  function pickOrderMap() {
+    try { return JSON.parse(localStorage.getItem(LS.pickOrder) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function savedPickOrder(date) {
+    const ids = pickOrderMap()[date];
+    return Array.isArray(ids) ? ids : [];
+  }
+  function rememberPickOrder() {
+    if (!App.pickedDate) return;
+    try {
+      const m = pickOrderMap();
+      m[App.pickedDate] = (App.picked || []).slice();
+      localStorage.setItem(LS.pickOrder, JSON.stringify(m));
+    } catch (e) { /* 무시 */ }
+  }
+  /* 담긴 id 들을 기본 순서(품목 등록 순)로 늘어놓은 뒤, 기억한 순서를 앞에 둔다 */
+  function orderPicked(ids) {
+    const order = products().map(p => p.id);
+    const mem = savedPickOrder(App.date);
+    return ids.slice().sort((a, b) => {
+      const ia = mem.indexOf(a), ib = mem.indexOf(b);
+      if (ia !== ib) return (ia < 0 ? 1e6 : ia) - (ib < 0 ? 1e6 : ib);
+      return order.indexOf(a) - order.indexOf(b);
+    });
+  }
+  /* 시트 순서를 바꾼다 — 끌어 놓은 자리 그대로 App.picked 를 다시 만든다 */
+  function applyPickOrder(ids) {
+    const clean = ids.filter(id => productById(id));
+    if (clean.length !== (App.picked || []).length) return;
+    App.picked = clean;
+    rememberPickOrder();
+    renderReport();
+  }
+
   /* 작업일이 바뀌면 그날 저장본 기준으로 담김·생성 상태를 새로 맞춘다 */
   function syncReportDate() {
     if (App.picked && App.pickedDate === App.date) return;
@@ -2630,7 +2691,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     App.editSnapshot = null;
     const order = products().map(p => p.id);
     const saved = reportsOf(App.date).filter(r => productById(r.productId)).map(r => r.productId);
-    App.picked = saved.slice().sort((a, b) => order.indexOf(a.productId) - order.indexOf(b.productId));
+    App.picked = orderPicked(saved);
     /* 이미 저장된 일보가 있는 날짜는 그 품목들이 담긴 채로 열린다 */
     App.generated = App.picked.length > 0;
     App.pickerOpen = !App.generated;
@@ -3489,10 +3550,61 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       if (!p) return '';
       const saved = reportsOf(App.date).some(r => r.productId === id);
       const on = id === App.report.productId;
-      return `<button type="button" class="sheet-tab${on ? ' on' : ''}" data-sheet="${esc(id)}" role="tab" aria-selected="${on}">
+      return `<button type="button" class="sheet-tab${on ? ' on' : ''}" data-sheet="${esc(id)}" role="tab" aria-selected="${on}" title="${esc(p.name)} — 끌어서 순서 바꾸기">
         <span class="em">${catIcon(catKeyOf(p), 13)}</span><span class="nm">${esc(p.name)}</span>${saved ? '<span class="dot" title="저장됨"></span>' : ''}
       </button>`;
     }).join('');
+  }
+
+  /* 시트 탭을 끌어서 순서 바꾸기 — 마우스·터치 모두 pointer 이벤트로 받는다.
+     끌고 있는 동안 탭을 DOM 에서 옮겨 보여 주고, 손을 뗄 때 한 번만 순서를 확정한다. */
+  function bindSheetDrag() {
+    const bar = $('#sheetTabs');
+    if (!bar || bar.dataset.dragBound) return;
+    bar.dataset.dragBound = '1';
+    let src = null, pid = null, startX = 0, dragging = false;
+    const reset = () => {
+      if (src) src.classList.remove('dragging');
+      bar.classList.remove('drag-on');
+      src = null; pid = null; dragging = false;
+    };
+    bar.addEventListener('pointerdown', e => {
+      if (e.button && e.button !== 0) return;
+      const tab = e.target.closest('.sheet-tab');
+      if (!tab) return;
+      src = tab; pid = e.pointerId; startX = e.clientX; dragging = false;
+    });
+    bar.addEventListener('pointermove', e => {
+      if (!src || e.pointerId !== pid) return;
+      if (!dragging) {
+        if (Math.abs(e.clientX - startX) < 8) return;
+        dragging = true;
+        src.classList.add('dragging');
+        bar.classList.add('drag-on');
+        try { src.setPointerCapture(pid); } catch (err) { /* 무시 */ }
+      }
+      e.preventDefault();
+      const rest = [...bar.querySelectorAll('.sheet-tab')].filter(t => t !== src);
+      const next = rest.find(t => {
+        const r = t.getBoundingClientRect();
+        return e.clientX < r.left + r.width / 2;
+      });
+      if (next) bar.insertBefore(src, next);
+      else bar.appendChild(src);
+    });
+    const finish = () => {
+      if (!src) return;
+      const moved = dragging;
+      const ids = [...bar.querySelectorAll('.sheet-tab')].map(t => t.dataset.sheet);
+      reset();
+      if (!moved) return;
+      applyPickOrder(ids);
+      toast('시트 순서를 바꿨습니다. 저장·전체 인쇄 순서에 그대로 들어갑니다.');
+    };
+    bar.addEventListener('pointerup', finish);
+    bar.addEventListener('pointercancel', reset);
+    /* 끌다가 탭 밖으로 나가도 취소하지 않고 이어서 끈다 */
+    bar.addEventListener('lostpointercapture', () => { if (dragging) finish(); });
   }
 
   /* 품목 체크 토글 — 담기·빼기 */
@@ -3512,6 +3624,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       /* 생성된 뒤(수정 중)에는 새 품목 시트를 바로 열어 준다 */
       if (App.generated) setActiveReport(id);
     }
+    rememberPickOrder();
   }
 
   /* [생성] — 담긴 품목으로 그날 생산일보 시트를 만든다 */
@@ -3551,6 +3664,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     App.editSnapshot = null;
     App.pickerOpen = after.length === 0;
     App.generated = after.length > 0 && App.generated;
+    rememberPickOrder();
     if (!isPicked(App.report.productId)) setActiveReport(after[0] || '');
     renderReport();
     renderTabCounts();
@@ -4471,169 +4585,255 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     return lines.join('\n').replace(/[ \t]+$/gm, '') + (memo ? '\n' + memo : '');
   }
 
+  /* ───────── 생산일보 A4 시트 — 태극당 원본 엑셀 시트를 1:1로 옮긴 격자 ─────────
+     칸 배치·병합·음영·테두리·글자 크기를 원본 엑셀에서 잰 그대로 쓴다. 값만 앱이 계산한다.
+       원본 모나카·전병 = 「태극당 광주공장_생산일보(26.12.03)모,초,땅콩,(4구)」
+       원본 아이스크림   = 「신규 생산일보 모음집」의 아이스크림 시트
+       열 폭(px, 96dpi) A~H 20 · I,J 94 · K 80 · L,M 20 · N~W 21
+       인쇄 배율        모나카 85% · 전병 87% · 아이스크림 93%
+       글꼴             굴림 10pt 굵게(제목 16pt) — 배율을 곱해 쓴다
+     테두리: 바깥·구역 경계 thin(0.25mm) · 칸 안쪽 hair(0.15mm) — 원본과 같은 굵기 차이 */
+  const RP_COLS = [20, 20, 20, 20, 20, 20, 20, 20, 94, 94, 80, 20, 20, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21];
+  const RP_SCALE = { monaka: 0.85, jeon: 0.87, ice: 0.93 };
+  const RP_PX2MM = 25.4 / 96, RP_PT2MM = 25.4 / 72;
+  /* 제목 왼쪽 무궁화 — 원본 시트에 박혀 있는 그림 그대로(검정 실루엣 PNG, 투명 배경) */
+  const RP_LOGO = 'data:image/png;base64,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';
+
   function buildReportSheet(prod, input) {
-    const isIce = prod.kind === 'icecream';
-    const date = dateExcel(App.date);
+    const kind = prod.kind === 'icecream' ? 'ice' : (isJeonProduct(prod) ? 'jeon' : 'monaka');
+    const s = RP_SCALE[kind];
+    const isIce = kind === 'ice';
+    const row = (pt, cells, cls) => `<tr${cls ? ` class="${cls}"` : ''} style="height:${(pt * RP_PT2MM * s).toFixed(2)}mm">${cells}</tr>`;
+    const cell = (span, txt, cls, rspan) => `<td${span > 1 ? ` colspan="${span}"` : ''}${rspan ? ` rowspan="${rspan}"` : ''}${cls ? ` class="${cls}"` : ''}>${txt == null ? '' : txt}</td>`;
+    const gap = (pt) => row(pt, cell(23, '', 'nb'), 'sp');
+    /* 글자가 길어도 칸 높이를 넘겨 페이지를 밀지 않게 — 칸 안에서 자른다(엑셀 인쇄와 같게) */
+    const clip = (pt, inner, pad) => `<div class="nl" style="max-height:${(pt * RP_PT2MM * s - (pad == null ? 0.8 : pad)).toFixed(2)}mm">${inner}</div>`;
+    const R = [];
+
+    const date = esc(dateExcel(App.date));
     const produced = num(input.produced, 0);
     const mh = input.machineHours;
-    const perf = (q, h) => (num(h) ? fmt(num(q) / num(h)) : '');
-    /* 인원 현황 — 열외인원에서 현재인원을 계산해 인쇄표에 넣는다 (총원이 비면 둘 다 빈칸) */
+    const perfQ = (q, h) => (num(h) ? fmt(num(q) / num(h)) : '');
     const ppl = peopleParts(input);
     const tot = ppl.total, cur = ppl.current, ex = ppl.excluded;
-    let mixBody = '', mixFoot = '', detail = '', batchesTxt = '';
-    const mixHead = isIce
-      ? `<thead><tr><th style="width:34%">사용 원료명</th><th style="width:13%">배합비율</th><th style="width:17%">사용량</th><th style="width:12%"></th><th style="width:12%"></th><th style="width:12%"></th></tr></thead>`
-      : `<thead><tr><th style="width:34%">사용 원료명</th><th style="width:13%">T's(g)</th><th style="width:17%">총 사용량(g)</th><th style="width:12%"></th><th style="width:12%"></th><th style="width:12%"></th></tr></thead>`;
+    const flagOn = (v) => v === '1' || v === 1 || v === true || v === 'true';
+    const showPpl = kind === 'monaka' || flagOn(input.showPeople);
+    const timeRange = (a, b) => (a || b) ? `${esc(a || '')}~${esc(b || '')}` : '';
 
+    /* ① 제목 — 원본처럼 왼쪽에 무궁화, 가운데 '생 산 일 보'. 제목 안에 세로줄은 넣지 않는다 */
+    R.push(row(60,
+      cell(8, `<img class="rp-logo" src="${RP_LOGO}" alt="" style="height:${(60 * RP_PT2MM * s).toFixed(2)}mm">`, 'nb tt tl')
+      + cell(4, '생 산 일 보', 'nb tt rp-ttl')
+      + cell(11, '', 'nb tt tr')));
+
+    /* ② 결재 — 왼쪽 '아래와 같이…', 오른쪽 작 성 / 승 인 칸 */
+    R.push(gap(4.9));
+    R.push(row(17.45,
+      cell(11, '<span class="rp-lead">아래와 같이 생산 작업일지를 제출합니다.</span>', 'nb', 2)
+      + cell(6, '작  성', 'ta h') + cell(6, '승  인', 'ta h')));
+    R.push(row(69.8, cell(6, '', 'ta') + cell(6, '', 'ta')));
+
+    /* ③ 날짜 · 제품명 (+ 반죽횟수 — 아이스크림 원본에는 없다) */
+    R.push(gap(4.9));
+    R.push(row(24.95, cell(8, '생 산 일 자', 'h tt tl') + cell(15, date, 'tt tr')));
+    R.push(row(24.95, isIce
+      ? cell(8, '생산 제품명', 'h tb tl') + cell(15, esc(prod.name), 'tb tr')
+      : cell(8, '생산 제품명', 'h tb tl') + cell(5, esc(prod.name), 'tb')
+        + cell(5, '반죽횟수', 'h tb') + cell(5, esc(fmt(num(input.batches, 0), 1)), 'tb tr')));
+    R.push(gap(4.9));
+
+    /* ④ ■ 배 합 비 율 — 원본은 이 줄만 위쪽에 가는 선을 긋는다 */
+    R.push(row(17.45, cell(23, '■ 배 합 비 율', 'nb tt rp-sec')));
+
+    /* ⑤ 배합비율 표 — 사용 원료명 | T's(g) | 총 사용량(g) | … */
+    let mixBody = '', mixFoot = '';
     if (isIce) {
       const c = calcIce(prod, input.produced, input.pboxes, iceOptsOf(input));
       const perEa = c.produced ? c.cookieTheory / c.produced : 0;
-      /* 재고에서 빠지는 양 = 믹스 투입량(없으면 사용량) */
       const mixOut = c.mixInKg || c.mixKg;
       const rows = [
         ['아이스크림 믹스(kg)', fmt(c.gramPerEa, 1) + ' g/ea', fmt(mixOut, 2)],
         [esc(c.cookieName || '모나카과자') + '(ea)', fmt(perEa, 0) + ' ea/ea', fmt(c.cookieIn, 0)],
         ['P박스(개)', '', c.pboxes ? fmt(c.pboxes, 1) : '']
-      ].map(([n, t, v]) => `<tr><td class="h">${n}</td><td class="n">${t}</td><td class="n">${v}</td><td></td><td></td><td></td></tr>`).join('');
-      /* 원본 엑셀 아이스크림 시트처럼 배합비율 표를 10줄(빈 줄 포함)로 — 페이지 세로를 표가 채운다 */
-      mixBody = rows + Array.from({ length: 7 }, () => '<tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>').join('');
-      mixFoot = `<tr><td class="h">믹스총량(kg)</td><td></td><td class="n">${fmt(c.mixKg, 2)}</td><td class="h">생산기준(g/ea)</td><td class="n">${fmt(c.gramPerEa, 1)}</td><td></td></tr>`;
-      detail = `
-        <tr><td class="h">믹스투입량(kg)</td><td class="n y">${c.mixInKg ? fmt(c.mixInKg, 2) : ''}</td><td class="g">생산성</td><td class="h">생산 시작시간</td><td class="n">${esc(input.start || '')}</td><td></td></tr>
-        <tr><td class="h">목표수량(ea)</td><td class="n">${c.target ? fmt(c.target, 1) : ''}</td><td>달성율(%)</td><td class="h">생산 종료시간</td><td class="n">${esc(input.end || '')}</td><td></td></tr>
-        <tr><td class="h">생산량(ea)</td><td class="n y">${fmt(c.produced)}</td><td class="n">${c.target ? pct(c.achievePct) : ''}</td><td class="h">생산 인원(명)</td><td class="n">${esc(input.people === undefined ? '' : input.people)}</td><td></td></tr>
-        <tr><td class="h">믹스사용량(kg)</td><td class="n">${fmt(c.mixKg, 2)}</td><td>믹스손실율(%)</td><td class="n">${c.mixInKg ? fmt(c.mixLossPct, 2) : ''}</td><td class="h">기계가동시간</td><td class="n y">${esc(mh || '')}</td></tr>
-        <tr><td class="h">최대 생산수량(ea)</td><td class="n">${c.maxEa ? fmt(c.maxEa, 2) : ''}</td><td>과자손실율(%)</td><td class="n">${c.cookieIn ? fmt(c.cookieLossPct, 2) : ''}</td><td class="h">급속냉동(분)</td><td class="n">${esc(input.freezeHours || '')}</td></tr>
-        <tr><td class="h">생산속도(rpm)</td><td class="n">${esc(input.rpm || '')}</td><td class="h">포장 종료시간</td><td class="n">${esc(input.packEnd || '')}</td><td class="h">과자 투입(ea)</td><td class="n">${fmt(c.cookieIn)}</td></tr>` +
-        /* 포장재 연결 규칙(packLinks)이 있는 품목만 사용량 줄을 붙인다 */
-        (packLinksOf(prod).length ? `<tr>${icePackCells(prod, input)}</tr>` : '');
+      ];
+      const slots = Math.max(10, rows.length);
+      for (let i = 0; i < slots; i++) {
+        const it = rows[i];
+        mixBody += row(24.95, it
+          ? cell(8, it[0]) + cell(1, it[1]) + cell(1, it[2]) + cell(3, '') + cell(5, '') + cell(5, '')
+          : cell(8, '') + cell(1, '') + cell(1, '') + cell(3, '') + cell(5, '') + cell(5, ''));
+      }
+      mixFoot = '';
     } else {
       const c = calcDough(prod, input.batches);
-      if (!c) return '<div class="sheet">배합표가 연결되지 않은 품목입니다.</div>';
+      if (!c) return '<div class="sheet doc"><p style="padding:8mm">배합표가 연결되지 않은 품목입니다.</p></div>';
       const batches = num(input.batches, 0);
       const split = num(prod.splitWeight, 0);
-      const usedG = produced * (prod.outputUnit === 'box' ? num(prod.boxQty, 24) : 1) * split;
-      const totalG = c.totalG;                                  /* 배합표 원료 합계 — 고명(잣·김·땅콩분태) 포함 */
-      /* 반죽량 — 전병은 고명을 뺀 반죽만 센다(배합총량 표기·사용량·손실·손실율·목표수량의 기준) */
-      const doughG = (c.doughG === undefined ? c.totalG : c.doughG);
-      const lossG = doughG - usedG;
-      const target = c.target;
-      batchesTxt = fmt(batches, 1);
       const items = c.items.slice();
-      /* 배합비율 표는 원본 엑셀 양식대로 10줄 — P박스 ×330 행은 A4 인쇄·엑셀 어디에도 넣지 않는다 */
-      while (items.length < 10) items.push(null);
-      mixBody = items.map(it => it
-        ? `<tr><td class="h">${esc(it.name)}</td><td class="n">${fmt(it.base, 2)}</td><td class="n">${fmt(it.total, 2)}</td><td></td><td></td><td></td></tr>`
-        : '<tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>').join('');
-      /* 배합총량 = 고명을 뺀 반죽 중량(doughG) — 2026-12-07 사용자 요청.
-         표 안의 원료 줄(김·잣·땅콩분태)과 수불일지 차감·발주 소요량은 그대로 고명을 포함한다. */
-      mixFoot = `<tr><td class="h">배합총량</td><td></td><td class="n">${fmt(doughG, 2)}</td><td class="h">분할중량(g)</td><td class="n">${split ? num(split).toFixed(1) : ''}</td><td></td></tr>`;
-      const unit = prod.outputUnit === 'box' ? 'box' : 'ea';
-      /* 전병류(box) — 원본 엑셀 '■ 세부 내용' 6줄 그대로.
-         비닐사용량 = 생산량(box) × 8 (4구처럼 박스당수량이 15인 시트는 × 5),
-         박스사용량 = 생산량(box), 아웃박스사용량 = ROUNDDOWN(박스사용량 / 10). */
-      if (prod.outputUnit === 'box') {
-        const boxQty = num(prod.boxQty, 0);
-        const vinylPer = num(prod.vinylPerBox, 0) || (boxQty > 0 && boxQty < 20 ? 5 : 8);
-        const startEnd = (input.start || input.end) ? `${input.start || ''}~${input.end || ''}` : '';
-        /* 원본 전병 시트처럼 '생산시간/포장시간' 한 칸에 앞은 생산, 뒤는 포장(08:00~12:30/10:15~15:00) */
-        const packRange = isJeonProduct(prod) && (input.packStart || input.packEnd)
-          ? `${input.packStart || ''}~${input.packEnd || ''}` : '';
-        const prodPackTxt = (startEnd && packRange) ? `${startEnd}/${packRange}` : (startEnd || packRange);
-        detail = `
-        <tr><td class="h">반죽투입량(kg)</td><td class="n">${fmt(doughG / 1000, 2)}</td><td class="h">생산시간/포장시간</td><td class="n rpt-times">${esc(prodPackTxt)}</td><td class="g">생산성</td><td class="n">${(num(mh) && produced) ? fmt(produced / num(mh)) : ''}</td></tr>
-        <tr><td class="h">목표수량(box)</td><td class="n">${fmt(target)}</td><td class="h">생산인원(명)</td><td class="n">${esc(input.people === undefined ? '' : input.people)}</td><td></td><td></td></tr>
-        <tr><td class="h">생산량(box)</td><td class="n y">${fmt(produced)}</td><td class="h">기계가동시간</td><td class="n y">${esc(mh || '')}</td><td class="h">달성율(%)</td><td class="n">${target ? pct(produced / target * 100) : ''}</td></tr>
-        <tr><td class="h">반죽사용량(kg)</td><td class="n">${fmt(usedG / 1000, 2)}</td><td class="h">비닐사용량</td><td class="n">${produced ? fmt(produced * vinylPer) : ''}</td><td></td><td></td></tr>
-        <tr><td class="h">반죽 손실량(kg)</td><td class="n">${fmt(lossG / 1000, 2)}</td><td class="h">박스사용량</td><td class="n">${fmt(produced)}</td><td class="h">반죽손실율(%)</td><td class="n">${doughG ? pct(lossG / doughG * 100) : ''}</td></tr>
-        <tr><td class="h">박스당수량(ea)</td><td class="n">${boxQty ? fmt(boxQty) : ''}</td><td class="h">아웃박스사용량</td><td class="n">${produced ? fmt(Math.floor(num(produced) / 10)) : ''}</td><td></td><td></td></tr>`;
-      } else {
-        detail = `
-        <tr><td class="h">반죽량 (kg)</td><td class="n">${fmt(doughG / 1000, 2)}</td><td class="g">생산성</td><td class="h">생산 시작시간</td><td class="n">${esc(input.start || '')}</td><td></td></tr>
-        <tr><td class="h">목표수량</td><td class="n">${fmt(target)}</td><td>달성율(%)</td><td class="h">생산 종료시간</td><td class="n">${esc(input.end || '')}</td><td></td></tr>
-        <tr><td class="h">생산량(${unit})</td><td class="n y">${fmt(produced)}</td><td class="n">${target ? pct(produced / target * 100) : ''}</td><td class="h">생산 인원(명)</td><td class="n">${esc(input.people === undefined ? '' : input.people)}</td><td></td></tr>
-        <tr><td class="h">총사용량(kg)</td><td class="n">${fmt(usedG / 1000, 2)}</td><td>손실율(%)</td><td class="n">${doughG ? pct(lossG / doughG * 100) : ''}</td><td class="h">기계가동시간</td><td class="n y">${esc(mh || '')}</td></tr>
-        <tr><td class="h">손실량(KG)</td><td class="n">${fmt(lossG / 1000, 2)}</td><td></td><td></td><td></td><td></td></tr>`;
+      const slots = Math.max(isJeonProduct(prod) ? 13 : 11, items.length);
+      for (let i = 0; i < slots; i++) {
+        const it = items[i];
+        mixBody += row(24.95, it
+          ? cell(8, esc(it.name)) + cell(1, fmt(it.base, 2)) + cell(1, fmt(it.total, 2)) + cell(3, '') + cell(5, '') + cell(5, '')
+          : cell(8, '') + cell(1, '') + cell(1, '') + cell(3, '') + cell(5, '') + cell(5, ''));
       }
+      /* 배합총량 = 고명(잣·김·땅콩분태)을 뺀 반죽 중량 — 2026-12-07 사용자 요청.
+         원본 전병 시트는 T's 합계(I)도 함께 적으므로 그 칸을 살린다. */
+      const doughG = (c.doughG === undefined ? c.totalG : c.doughG);
+      mixFoot = row(24.95,
+        cell(8, '배합총량', 'h tb')
+        + cell(1, isJeonProduct(prod) ? fmt(c.doughPerBatch, 2) : '', 'tb')
+        + cell(1, fmt(doughG, 2), 'tb')
+        + cell(3, '분할중량(g)', 'mid tb')
+        + cell(5, split ? num(split).toFixed(1) : '', 'tb')
+        + cell(5, '', 'tb'));
     }
+    R.push(row(24.95,
+      cell(8, '사용 원료명', 'h tt tl')
+      + cell(1, isIce ? '배합비율' : "T's(g)", 'h tt')
+      + cell(1, isIce ? '사용량' : '총 사용량(g)', 'h tt')
+      + cell(3, '', 'h tt') + cell(5, '', 'h tt') + cell(5, '', 'h tt tr')));
+    R.push(mixBody);
+    if (mixFoot) R.push(mixFoot);
+    R.push(gap(4.9));
 
-    /* ── 특이사항 칸 ─────────────────────────────────────────
-       모나카·과자류: 메모 + 호기(no1~no3) + 인원 현황 (원본 엑셀 양식 그대로)
-       전병·아이스크림: `특 이 사 항`은 원본 시트대로 늘 출력하고, `☐ 인원 현황`을 체크했을 때만
-                      오른쪽에 인원 현황이 나란히 붙는다 (no1~no3 기계가동 없음) */
-    const pboxProd = isPboxProduct(prod);
-    const flagOn = (v) => v === '1' || v === 1 || v === true || v === 'true';
-    const showPpl = pboxProd || flagOn(input.showPeople);
-    const pplRows = [['총원', tot, 't n'], ['현재인원', cur, 't n'], ['열외인원', ex, 'y n']];
-    /* 특이사항 내용 — 아이스크림은 원본 시트 양식(프리저 셋팅값·불량·출고)을 자동으로 채운다 */
-    const noteText = isIce ? iceNoteText(input) : String(input.note || '');
-    /* 특이사항이 길면 글자를 줄여 A4 1장 안에 넣는다 */
-    const noteLines = noteText ? noteText.split('\n').length : 0;
-    const noteDense = noteLines > 16 ? ' note-xs' : (noteLines > 9 ? ' note-sm' : '');
-    let noteSec = '';
-    if (pboxProd) {
-      const machRowsTxt = MACH_DEFS.map((m, i) => {
+    /* ⑥ ■ 세 부 내 용 */
+    R.push(row(17.45, cell(23, '■ 세 부 내용', 'nb rp-sec')));
+
+    /* ⑦ 세부 내용 — 원본 그대로: [항목 | 값 | 가운데 항목 | 항목 | 값] */
+    if (kind === 'monaka') {
+      const c = calcDough(prod, input.batches) || { items: [], doughG: 0, target: 0 };
+      const doughG = (c.doughG === undefined ? c.totalG : c.doughG) || 0;
+      const split = num(prod.splitWeight, 0);
+      const usedG = produced * split;
+      const lossG = doughG - usedG;
+      const target = c.target || 0;
+      R.push(row(24.95, cell(8, '반죽량 (kg)', 'h ta') + cell(1, fmt(doughG / 1000, 2), 'ta')
+        + cell(1, '생산성', 'g ta') + cell(3, '생산 시작시간', 'h ta') + cell(10, esc(input.start || ''), 'ta')));
+      R.push(row(24.95, cell(8, '목표수량', 'h ta') + cell(1, target ? fmt(target) : '', 'ta')
+        + cell(1, '달성율(%)', 'ta') + cell(3, '생산 종료시간', 'h ta') + cell(10, esc(input.end || ''), 'ta')));
+      R.push(row(24.95, cell(8, '생산량(ea)', 'h y ta') + cell(1, fmt(produced), 'y ta')
+        + cell(1, target ? pct(produced / target * 100) : '', 'ta') + cell(3, '생산 인원(명)', 'h ta')
+        + cell(10, esc(input.people === undefined ? '' : input.people), 'ta')));
+      R.push(row(24.95, cell(8, '총사용량(kg)', 'h ta') + cell(1, fmt(usedG / 1000, 2), 'ta')
+        + cell(1, '손실율(%)', 'ta') + cell(3, '기계가동시간', 'h ta') + cell(10, esc(mh || ''), 'y ta')));
+      R.push(row(24.95, cell(8, '손실량(KG)', 'h ta') + cell(1, fmt(lossG / 1000, 2), 'ta')
+        + cell(1, doughG ? pct(lossG / doughG * 100) : '', 'ta') + cell(13, '', 'ta')));
+    } else if (kind === 'jeon') {
+      const c = calcDough(prod, input.batches) || { items: [], doughG: 0, target: 0 };
+      const split = num(prod.splitWeight, 0);
+      const boxQty = num(prod.boxQty, 0);
+      const usedG = produced * (boxQty || 24) * split;
+      const doughG = (c.doughG === undefined ? c.totalG : c.doughG) || 0;
+      const lossG = doughG - usedG;
+      const target = c.target || 0;
+      const vinylPer = num(prod.vinylPerBox, 0) || (boxQty > 0 && boxQty < 20 ? 5 : 8);
+      R.push(row(25.15, cell(8, '반죽투입량(kg)', 'h ta') + cell(1, fmt(doughG / 1000, 2), 'ta')
+        + cell(1, '생산성', 'g ta') + cell(3, '생산시간/포장시간', 'h ta')
+        + cell(10, esc((input.start || input.end ? `${input.start || ''}~${input.end || ''}` : '')
+          + (input.packStart || input.packEnd ? `/${input.packStart || ''}~${input.packEnd || ''}` : '')), 'y ta')));
+      R.push(row(25.15, cell(8, '목표수량(box)', 'h ta') + cell(1, target ? fmt(target) : '', 'ta')
+        + cell(1, '달성율(%)', 'ta') + cell(3, '생산인원(명)', 'h ta')
+        + cell(10, esc(input.people === undefined ? '' : input.people), 'ta')));
+      R.push(row(25.15, cell(8, '생산량(box)', 'h y ta') + cell(1, fmt(produced), 'y ta')
+        + cell(1, target ? pct(produced / target * 100) : '', 'ta') + cell(3, '기계가동시간', 'h ta')
+        + cell(10, esc(mh || ''), 'y ta')));
+      R.push(row(25.15, cell(8, '반죽사용량(kg)', 'h ta') + cell(1, fmt(usedG / 1000, 2), 'ta')
+        + cell(1, '반죽손실율(%)', 'ta') + cell(3, '비닐사용량', 'h ta')
+        + cell(10, produced ? fmt(produced * vinylPer) : '', 'ta')));
+      R.push(row(25.15, cell(8, '반죽 손실량(kg)', 'h ta') + cell(1, fmt(lossG / 1000, 2), 'ta')
+        + cell(1, doughG ? pct(lossG / doughG * 100) : '', 'ta') + cell(3, '박스사용량', 'h ta')
+        + cell(10, fmt(produced), 'ta')));
+      R.push(row(25.15, cell(8, '박스당수량(ea)', 'h ta') + cell(1, boxQty ? fmt(boxQty) : '', 'ta')
+        + cell(1, '', 'ta') + cell(3, '아웃박스사용량', 'h ta')
+        + cell(10, produced ? fmt(Math.floor(num(produced) / 10)) : '', 'ta')));
+    } else {
+      const c = calcIce(prod, input.produced, input.pboxes, iceOptsOf(input));
+      const perEa = c.produced ? c.cookieTheory / c.produced : 0;
+      const mixOut = c.mixInKg || c.mixKg;
+      const filmLink = iceVinylLink(prod);
+      const filmQ = filmLink ? packLinkQty(filmLink, num(input.produced, 0)) : 0;
+      R.push(row(24.6, cell(8, '믹스투입량(kg)', 'h ta') + cell(1, c.mixInKg ? fmt(c.mixInKg, 2) : '', 'ta')
+        + cell(1, '생산성', 'g ta') + cell(3, '생산 시간', 'h ta') + cell(10, timeRange(input.start, input.end), 'ta')));
+      R.push(row(24.6, cell(8, '목표수량', 'h ta') + cell(1, c.target ? fmt(c.target, 1) : '', 'ta')
+        + cell(1, '달성율', 'ta') + cell(3, '과자 투입량', 'h ta') + cell(10, c.cookieIn ? fmt(c.cookieIn) : '', 'ta')));
+      R.push(row(24.6, cell(8, '생산량(ea)', 'h y ta') + cell(1, fmt(c.produced), 'y ta')
+        + cell(1, c.target ? pct(c.achievePct) : '', 'ta') + cell(3, '과자사용량', 'h ta')
+        + cell(10, c.cookieTheory ? fmt(c.cookieTheory) : '', 'ta')));
+      R.push(row(24.6, cell(8, '믹스사용량(kg)', 'h ta') + cell(1, fmt(c.mixKg, 2), 'ta')
+        + cell(1, '믹스손실율(%)', 'ta') + cell(3, '손실율(%)', 'h ta')
+        + cell(10, c.cookieIn ? fmt(c.cookieLossPct, 2) : '', 'ta')));
+      R.push(row(24.6, cell(8, '생산속도(rpm)', 'h ta') + cell(1, esc(input.rpm || ''), 'ta')
+        + cell(1, c.mixInKg ? fmt(c.mixLossPct, 2) : '', 'ta') + cell(3, '기계가동시간', 'h ta')
+        + cell(10, esc(mh || ''), 'y ta')));
+      R.push(row(24.6, cell(8, '필름 사용량(rol)', 'h ta') + cell(1, filmQ ? fmt(filmQ, 1) : '', 'y ta')
+        + cell(1, '', 'ta') + cell(3, '급속냉동시간', 'h ta') + cell(10, esc(input.freezeHours || ''), 'ta')));
+    }
+    R.push(gap(4.9));
+
+    /* ⑧ 특 이 사 항 */
+    if (kind === 'monaka') {
+      /* 모나카 원본: 호기별 생산량·가동시간·생산성 + 인원 현황 + 맨 아래 빈 칸·비고 */
+      const machRows = MACH_DEFS.map((m, i) => {
         const on = machOn(input, m);
         const q = (on && input[m.q] !== '' && input[m.q] !== undefined && input[m.q] !== null) ? fmt(num(input[m.q])) : '';
         const h = on ? esc(input[m.h] || '') : '';
-        const p = (on && num(input[m.h]) && input[m.q] !== '') ? perf(input[m.q], input[m.h]) : '';
-        const pl = pplRows[i] || ['', '', 't n'];
-        return `<tr><td class="h">no${m.n}</td><td class="y n">${q}</td><td class="y n">${h}</td><td class="n">${p}</td><th>${pl[0]}</th><td class="${pl[2]}">${esc(pl[1])}</td></tr>`;
+        const p = (on && num(input[m.h]) && input[m.q] !== '') ? perfQ(input[m.q], input[m.h]) : '';
+        const right = [['총원', tot, 'ta'], ['현재인원', cur, 'ta'], ['열외인원', ex, 'y ta']][i] || ['', '', 'ta'];
+        return row(24.6,
+          cell(3, 'no' + m.n, 'h ta') + cell(4, q, 'y ta') + cell(2, h, 'y ta') + cell(1, p, 'ta')
+          + cell(1, right[0], 'h ta') + cell(12, esc(right[1]), right[2]));
       }).join('');
-      noteSec = `<div class="xls-sec center" style="margin-top:4mm">특 이 사 항</div>
-      <table class="xls rpt-note">
-        <tr><th style="width:7%"></th><th style="width:13%">생산량</th><th style="width:13%">가동시간</th><th style="width:13%">생산성/시간</th><th colspan="2">인원 현황(사무실인원 제외)</th></tr>
-        ${machRowsTxt}
-        <tr><td colspan="4" class="note"><div class="note-in">${esc(input.note || '')}</div></td><th>비고</th><td class="t l">${esc(input.remark || '')}</td></tr>
-      </table>`;
+      R.push(row(24.95, cell(23, '특  이  사  항', 'h ta')));
+      R.push(row(24.95, cell(3, '', 'ta') + cell(4, '생산량', 'ta') + cell(2, '가동시간', 'ta')
+        + cell(1, '생산성/시간', 'ta') + cell(13, '인원 현황(사무실인원 제외)', 'ta')));
+      R.push(machRows);
+      const noteLines = String(input.note || '');
+      R.push(row(53.45, cell(10, clip(53.45, `<div class="note-in">${esc(noteLines)}</div>`, 2.2), 'note ta')
+        + cell(1, '비고', 'h ta') + cell(12, esc(input.remark || ''), 'l ta')));
     } else if (!showPpl) {
-      /* 인원 현황 해제 — 특이사항 한 칸이 전체 너비. 남는 세로 높이는 이 칸이 채운다.
-         아이스크림은 원본 엑셀처럼 칸을 짧게 고정하고 남는 세로는 배합비율 표가 갖는다(위 CSS). */
-      noteSec = `<div class="xls-sec center" style="margin-top:${isIce ? '3mm' : '4mm'}">특 이 사 항</div>
-      <table class="xls rpt-note${noteDense}"><tr><td class="note"><div class="note-in">${esc(noteText)}</div></td></tr></table>`;
+      /* 전병·아이스크림 원본: 머리 한 줄 + 줄마다 한 줄씩 적는 빈 칸.
+         아이스크림은 7줄(생산량/hr·불량·프리저 셋팅값 4줄) + 맨 아래 최대 생산수량. */
+      const lines = (isIce ? iceNoteText(input) : String(input.note || '')).split('\n');
+      const slots = isIce ? 6 : 4;
+      const dense = lines.length > slots ? ' note-sm' : '';
+      R.push(row(isIce ? 24.95 : 18, cell(23, '특  이  사  항', 'h ta')));
+      for (let i = 0; i < slots; i++) {
+        const last = i === slots - 1;
+        const txt = last ? lines.slice(i).join('\n') : (lines[i] || '');
+        R.push(row(isIce ? 15 : 16.15, cell(23, clip(isIce ? 15 : 16.15, esc(txt), 0.3),
+          `l note-line${dense}${last ? ' wrap tb' : ''}`)));
+      }
+      if (isIce) {
+        const c = calcIce(prod, input.produced, input.pboxes, iceOptsOf(input));
+        R.push(row(15, cell(8, '최대 생산수량(ea)', 'h ta tb') + cell(1, c.maxEa ? fmt(c.maxEa, 2) : '', 'ta tb')
+          + cell(14, '', 'ta tb')));
+      }
     } else {
-      /* 인원 현황 체크 — 왼쪽 특이사항 · 오른쪽 인원 현황 나란히 */
-      noteSec = `<table class="xls rpt-note solo${noteDense}" style="margin-top:4mm">
-        <colgroup><col style="width:27%"><col style="width:27%"><col style="width:22%"><col style="width:24%"></colgroup>
-        <tr><th colspan="2">특 이 사 항</th><th colspan="2">인원 현황(사무실인원 제외)</th></tr>
-        <tr><td colspan="2" rowspan="4" class="note"><div class="note-in">${esc(noteText)}</div></td><th>총원</th><td class="t n">${esc(tot)}</td></tr>
-        <tr><th>현재인원</th><td class="t n">${esc(cur)}</td></tr>
-        <tr><th>열외인원</th><td class="y n">${esc(ex)}</td></tr>
-        <tr><th>비고</th><td class="t l">${esc(input.remark || '')}</td></tr>
-      </table>`;
+      /* 인원 현황을 체크한 전병·아이스크림 — 특이사항 왼쪽, 인원 현황 오른쪽(앱에서 켠 칸) */
+      const lines = (isIce ? iceNoteText(input) : String(input.note || '')).split('\n');
+      const slots = Math.max(3, isIce ? 7 : 4);
+      R.push(row(24.95, cell(15, '특 이 사 항', 'h ta') + cell(8, '인원 현황(사무실인원 제외)', 'h ta')));
+      const pplRows = [['총원', tot, 'ta'], ['현재인원', cur, 'ta'], ['열외인원', ex, 'y ta']];
+      for (let i = 0; i < slots; i++) {
+        const txt = i < slots - 1 ? (lines[i] || '') : lines.slice(i).join('\n');
+        const left = i === 0
+          ? cell(15, clip(15 * slots, esc(txt), 0.6), 'l note-line wrap', slots)
+          : '';
+        const pr = pplRows[i];
+        const right = pr ? cell(3, pr[0], 'h ta') + cell(5, esc(pr[1]), pr[2]) : (i < 3 ? cell(8, '', 'ta') : '');
+        R.push(row(15, left + right));
+      }
+      if (isIce) {
+        const c = calcIce(prod, input.produced, input.pboxes, iceOptsOf(input));
+        R.push(row(15, cell(8, '최대 생산수량(ea)', 'h ta tb') + cell(1, c.maxEa ? fmt(c.maxEa, 2) : '', 'ta tb')
+          + cell(14, '', 'ta tb')));
+      }
     }
 
-    return `<div class="sheet doc ${showPpl ? 'has-people' : 'note-only'}${isIce ? ' ice' : ''}">
-      <table class="xls rpt-title">
-        <tr><td style="width:26%"></td><td class="ttl">생 산 일 보</td><td style="width:26%"></td></tr>
-      </table>
-      <div class="rpt-sub">
-        <div class="lead">아래와 같이 생산 작업일지를 제출합니다.</div>
-        <table class="xls rpt-approve">
-          <tr><th>작 성</th><th>승 인</th></tr>
-          <tr><td></td><td></td></tr>
-        </table>
-      </div>
-      <table class="xls">
-        <colgroup><col style="width:15%"><col style="width:42%"><col style="width:13%"><col style="width:30%"></colgroup>
-        <tr><th>생 산 일 자</th><td class="t" colspan="3">${esc(date)}</td></tr>
-        <tr><th>생 산 제 품 명</th><td class="t">${esc(prod.name)}</td><th>${isIce ? '생산량' : '반죽횟수'}</th><td class="t">${isIce ? fmt(produced) : esc(batchesTxt)}</td></tr>
-      </table>
-      <div class="xls-sec">■ 배 합 비 율</div>
-      <table class="xls rpt-mix">
-        ${mixHead}
-        <tbody>${mixBody}${mixFoot}</tbody>
-      </table>
-      <div class="xls-sec">■ 세 부 내 용</div>
-      <table class="xls rpt-detail">
-        <colgroup>${(!isIce && prod.outputUnit === 'box')
-          /* 전병 — 원본 엑셀처럼 오른쪽 값 칸이 넓다(생산시간/포장시간이 한 줄에 들어가게) */
-          ? '<col style="width:20%"><col style="width:11%"><col style="width:20%"><col style="width:23%"><col style="width:15%"><col style="width:11%">'
-          : '<col style="width:18%"><col style="width:14%"><col style="width:16%"><col style="width:19%"><col style="width:15%"><col style="width:18%">'}</colgroup>
-        <tbody>${detail}</tbody>
-      </table>
-      ${noteSec}
-    </div>`;
+    return `<div class="sheet doc rp-${kind}"><table class="rpt-tbl" style="width:${(RP_COLS.reduce((a, b) => a + b, 0) * RP_PX2MM * s).toFixed(2)}mm">`
+      + `<colgroup>${RP_COLS.map(px => `<col style="width:${(px * RP_PX2MM * s).toFixed(2)}mm">`).join('')}</colgroup>`
+      + `<tbody>${R.join('')}</tbody></table></div>`;
   }
 
   /* 저장 상태 — '이 날짜의 일보' 목록 카드는 없앴다(2026-12-05).
@@ -8620,6 +8820,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       setActiveReport(b.dataset.sheet);
       renderReport();
     });
+    bindSheetDrag();
     $('#btnGenerate').addEventListener('click', generateReportSheets);
     $('#btnEdit').addEventListener('click', startEditPicked);
     $('#btnApplyEdit').addEventListener('click', applyPickedEdit);
@@ -8636,6 +8837,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     $('#btnClearPick').addEventListener('click', () => {
       syncForms();
       App.picked = [];
+      rememberPickOrder();
       App._activePid = '';
       App.report = blankReport('');
       renderReport();
@@ -9299,7 +9501,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   window.__SP_APP__.report = {
     render: renderReport, pick: togglePicked, setActive: setActiveReport,
     generate: generateReportSheets, edit: startEditPicked, apply: applyPickedEdit,
-    catOf: catKeyOf, blank: blankReport, mach: machAlloc, refreshMach: refreshMachines
+    catOf: catKeyOf, blank: blankReport, mach: machAlloc, refreshMach: refreshMachines,
+    sheet: buildReportSheet
   };
   /* 🧊 냉동실 앱 불러오기 — 테스트·검수 핸들(응답은 window.__SP_MOCK__.freezer 로 준다) */
   window.__SP_APP__.freezer = {
