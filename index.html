@@ -572,6 +572,86 @@ table.xls.rc .rc-del{position:absolute;right:1px;top:50%;transform:translateY(-5
   .od-bar .od-tools .btn{flex:1 1 auto;justify-content:center}
 }
 
+/* ── 📋 발주요청서 (원본 엑셀 「발주요청서(261207)」 시트 · A4 세로 1장 · 왼쪽 펀치 20mm) ── */
+.req-wrap{padding:12px;border-radius:12px;background:#eef2f7;border:1px solid var(--line);overflow-x:auto;-webkit-overflow-scrolling:touch}
+.req-screen{max-width:760px;margin:0 auto;background:#fff;border:1px solid #d5dbe3;border-radius:4px;
+  box-shadow:0 2px 10px rgba(15,23,42,.10);padding:9mm 7mm 8mm 11mm}
+.sheet.req{width:100%;min-height:0;padding:0;zoom:1;box-shadow:none;border:0;background:#fff}
+.req-head{font-size:11pt;font-weight:700;line-height:1.3;margin:0 0 4mm;color:#000}
+.req-head .r1,.req-head .r2{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.req-head .r2{margin-top:1.6mm}
+.req-head .lb{font-weight:700;white-space:nowrap}
+.req-head .sp{margin-left:auto}
+.req-head .sg{font-weight:700}
+.req-head .vv{font-weight:700;min-width:24mm}
+.req-head input[type=date],.req-head input[type=text]{min-height:32px;padding:2px 6px;font:inherit;font-size:10.5pt;
+  font-weight:700;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#000;color-scheme:light}
+.req-head input[type=text]{width:32mm;max-width:42vw}
+.req-tbl{width:100%;border-collapse:collapse;table-layout:fixed;background:#fff;color:#000;
+  font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif}
+.req-tbl th,.req-tbl td{border:1px solid #000;text-align:left;vertical-align:middle;padding:.6mm 1.6mm;box-sizing:border-box;
+  font-size:11pt;font-weight:700;line-height:1.15;word-break:keep-all;overflow-wrap:anywhere;height:10.2mm}
+.req-tbl thead th{background:#d9e1f2;text-align:center;font-weight:800;font-size:11.5pt;height:8.6mm}
+.req-tbl tbody tr.hi > td{background:#fffde0}
+.req-tbl td.qt{text-align:center;font-variant-numeric:tabular-nums}
+.req-tbl td.cl{text-align:center;background:#f7f9fc;font-variant-numeric:tabular-nums}
+.req-tbl td.cl .u{display:block;font-size:7.6pt;font-weight:800;color:#4b5563;line-height:1.05}
+.req-tbl thead th.cl{background:#e7ecf4;color:#1f2937;font-size:9.6pt}
+.req-tbl td.qty{padding:.5mm .8mm}
+.req-tbl td.qty .qw{display:flex;align-items:center;justify-content:center;gap:3px}
+.req-tbl td.qty input{width:100%;max-width:17mm;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#000;
+  font:inherit;font-weight:800;font-variant-numeric:tabular-nums;text-align:center;padding:2px 2px;min-height:30px}
+.req-tbl td.qty input::-webkit-outer-spin-button,.req-tbl td.qty input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.req-tbl td.qty input[type=number]{-moz-appearance:textfield;appearance:textfield}
+.req-tbl td.qty.man input{background:#fff3c4;border-color:#f59e0b;color:#92400e}
+.req-tbl td.qty .qbtn{flex:0 0 auto;width:22px;height:26px;border:1px solid #94a3b8;background:#fff;color:#334155;
+  border-radius:6px;font-size:13px;font-weight:900;line-height:1;padding:0;cursor:pointer}
+.req-tbl td.qty .qbtn:hover{background:#2563eb;border-color:#2563eb;color:#fff}
+.req-tbl td.qty .qn{font-size:9px;color:#b45309;font-weight:900;line-height:1;flex:0 0 auto}
+.req-tbl td.spec input,.req-tbl td.exp input{width:100%;border:0;background:transparent;font:inherit;color:#000;
+  padding:1px 2px;text-align:left;min-height:26px;font-size:10pt}
+.req-tbl td.spec input:focus,.req-tbl td.exp input:focus{outline:1px solid #2563eb;background:#fff;border-radius:4px}
+.req-tbl td.nm .x{font-size:8pt;font-weight:800;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;border-radius:999px;padding:0 4px;margin-left:3px}
+/* 폰에서는 계산값 열을 접고 품목명 밑에 작게 보여 준다 (칸을 짓누르지 않게) */
+.req-tbl td.nm .ml{display:none;font-size:7.4pt;font-weight:800;color:#475569;line-height:1.1;margin-top:1px}
+.req-tbl .mo{display:block;font-size:7.4pt;font-weight:800;color:#6b7280;line-height:1.08}
+.req-tbl.dense th,.req-tbl.dense td{height:7.4mm;font-size:9.6pt}
+.req-tbl.dense thead th{height:7.6mm;font-size:10pt}
+.req-tbl.dense td.qty input{min-height:24px}
+@media(max-width:760px){
+  .req-wrap{padding:6px;background:#fff;border:0}
+  .req-screen{max-width:none;padding:3mm 2mm 3mm 3mm;box-shadow:none;border:0;background:#fff}
+  .req-head{font-size:9.5pt}
+  .req-head input[type=date],.req-head input[type=text]{min-height:28px;font-size:9.5pt}
+  /* 좁은 화면 — 계산값 열을 접고 품목명 밑에 작게 붙인다(4칸이 390px에 들어오게) */
+  .req-tbl{min-width:0}
+  .req-tbl col:nth-child(1){width:28% !important}
+  .req-tbl col:nth-child(2){width:25% !important}
+  .req-tbl col:nth-child(3){width:13% !important}
+  .req-tbl col:nth-child(4){width:0 !important}
+  .req-tbl col:nth-child(5){width:34% !important}
+  .req-tbl td.cl,.req-tbl th.cl{width:0;padding:0;border:0;font-size:0;line-height:0;color:transparent;overflow:hidden}
+  .req-tbl td.nm .ml{display:block}
+  .req-tbl th,.req-tbl td{font-size:8.6pt;height:8.4mm;padding:.5mm .9mm}
+  .req-tbl thead th{font-size:9pt}
+  .req-tbl td.spec input,.req-tbl td.exp input{font-size:6.9pt}
+  .req-tbl td.qty .qbtn{display:none}
+  .req-tbl td.qty input{max-width:none;min-height:26px}
+}
+
+/* ── 로그인 직후 상단 띠 — 자료를 기다리는 동안 화면은 이미 열려 있다 ── */
+#loadBar{display:flex;align-items:center;gap:8px;padding:8px 14px;background:#0f2a4a;color:#eaf1fa;
+  font-size:12.5px;font-weight:700;border-bottom:1px solid rgba(255,255,255,.14)}
+#loadBar[hidden]{display:none !important}
+#loadBar .spin{width:14px;height:14px;flex:0 0 auto;border:2px solid rgba(255,255,255,.35);
+  border-top-color:#fff;border-radius:50%;animation:lbspin .8s linear infinite}
+@keyframes lbspin{to{transform:rotate(360deg)}}
+#loadBar #btnLoadRetry{margin-left:auto;background:#fff;color:#0f2a4a;border-color:#fff;min-height:28px}
+#loadBar.err{background:#7f1d1d}
+#loadBar.err .spin{display:none}
+/* 자료가 오기 전에는 본문을 살짝 가라앉혀 잘못 누르는 일을 막는다(띠·상단바는 그대로) */
+#app.loading main{pointer-events:none;opacity:.55}
+
 /* ── 입고 확인 창 ── */
 .modal.receive{max-width:640px}
 .rcv-grp{border:1px solid var(--line);border-radius:12px;margin:0 0 10px;overflow:hidden}
@@ -1003,6 +1083,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
 /* 배합표 — 원본 배합표 시트의 인쇄 설정 그대로: A4 가로 · 여백 0.7인치 · 시트마다 적힌 배율(69~77%)
    (엑셀에서 그대로 인쇄했을 때와 같은 칸 크기로 한 장에 나온다) */
 @page rcPage{size:A4 landscape;margin:12mm}
+/* 발주요청서 — 원본 「발주요청서(261207)」 시트처럼 A4 세로 한 장. 왼쪽은 펀치(철) 여백 20mm */
+@page reqPage{size:A4 portrait;margin:14mm 15mm 12mm 20mm}
 @media print{
   @page{size:A4 portrait;margin:8mm}
   body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -1042,6 +1124,10 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   #printArea .sheet.doc.rcp{width:max-content;height:auto;min-height:0;padding:0;margin:0;display:block;
     page:rcPage;overflow:visible;break-inside:avoid}
   #printArea .sheet.doc.rcp .rc-title{margin:0 0 0 2mm}
+  #printArea .sheet.req{width:auto;min-height:0;padding:0;margin:0;box-shadow:none;zoom:1;border:0;
+    page:reqPage;break-inside:avoid;page-break-inside:avoid}
+  #printArea .sheet.req .req-tbl td.qty input,#printArea .sheet.req .req-tbl td.spec input,
+  #printArea .sheet.req .req-tbl td.exp input{border:0;background:transparent;min-height:0;padding:0}
   #printArea .od-sheet{padding:0}
   #printArea .od-cal td.od-cell{outline:0 !important;background:transparent !important;cursor:auto}
   #printArea .od-cal td.od-cell .plus{display:none !important}
@@ -1250,6 +1336,13 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     </div>
   </header>
 
+  <!-- 자료를 받는 동안 띄우는 띠 — 화면은 이미 넘어가 있고, 이 띠만 "불러오는 중…" -->
+  <div id="loadBar" hidden role="status" aria-live="polite">
+    <span class="spin" aria-hidden="true"></span>
+    <span id="loadBarText">구글 시트에서 자료를 불러오는 중…</span>
+    <button type="button" class="btn sm" id="btnLoadRetry" hidden>다시 시도</button>
+  </div>
+
   <nav class="tabs" id="tabs">
     <button class="tab on" data-tab="report"><span class="em" data-ic="report"></span>생산일보<span class="cnt" data-cnt="report"></span></button>
     <button class="tab" data-tab="ledger"><span class="em" data-ic="package"></span><span class="hide-sm">원부재료 </span>수불일지</button>
@@ -1402,8 +1495,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
             <button class="btn sm" id="btnOrderPreset">기본값</button>
             <button class="btn sm dark" id="btnOrderReceive"><span data-ic="package"></span>입고 확인</button>
             <button class="btn sm" id="btnOrderUndo" hidden><span data-ic="undo"></span>입고 되돌리기</button>
-            <button class="btn sm" id="btnPrintOrder"><span data-ic="printer"></span>인쇄</button>
-            <button class="btn sm" id="btnXlsOrder"><span data-ic="sheet"></span>엑셀</button>
+            <button class="btn sm" id="btnPrintOrder"><span data-ic="printer"></span>주간표 인쇄</button>
+            <button class="btn sm" id="btnXlsOrder"><span data-ic="sheet"></span>주간표 엑셀</button>
             <button class="btn sm" id="btnResetOrder">초기화</button>
           </div>
         </div>
@@ -1425,6 +1518,21 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
               <span class="sub">품목 × 요일별 반죽·배합 수와 원료 소요(g)</span>
             </div>
             <div class="panel-b tight"><div class="tbl-wrap" id="orderCalc"></div></div>
+          </div>
+
+          <!-- 📋 발주요청서 — 원본 엑셀 「발주요청서(261207)」 양식 (A4 세로 1장) -->
+          <div class="panel-h" id="orderReqHead" style="border-top:1px solid var(--line);margin-top:16px">
+            <h2>📋 발주요청서</h2>
+            <span class="sub" id="orderReqSummary"></span>
+            <div class="od-tools">
+              <button class="btn sm" id="btnReqRound" title="직접 고친 수량을 지우고 계산값을 반올림한 수로 다시 채웁니다"><span data-ic="undo"></span>반올림으로 다시 채우기</button>
+              <button class="btn sm primary" id="btnReqPrint"><span data-ic="printer"></span>발주요청서 인쇄</button>
+              <button class="btn sm" id="btnReqXls"><span data-ic="sheet"></span>발주요청서 엑셀</button>
+            </div>
+          </div>
+          <div class="section-note" id="orderReqNote">위에서 넣은 생산 계획으로 계산한 <b>발주량(소수)</b>과 <b>반올림 주문수량</b>을 나란히 보여 줍니다. <b>수량 칸</b>을 눌러 숫자를 고치면 그 값이 이번 주 발주 수량이 되고(<b>✎</b> 표시), 인쇄·엑셀에는 원본 양식대로 <b>품목명·규격·수량·소비기한</b> 4칸만 나갑니다. 규격·소비기한도 칸을 눌러 고칠 수 있고, 고친 내용은 이 기기에 저장됩니다.</div>
+          <div class="panel-b">
+            <div class="req-wrap"><div class="req-screen"><div id="orderReqSheet"></div></div></div>
           </div>
         </div>
       </div>
@@ -2059,19 +2167,63 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   async function finishLogin(token, user) {
     App.token = token;
     if (user) App.user = user;
-    await loadAll();
+    /* 자료를 기다리지 않고 먼저 메인 화면으로 — 띠만 "불러오는 중…" (2026-12-07 사용자 요청) */
+    enterApp();
+    await loadAndRender();
+    setCalcOpen(localStorage.getItem(LS.orderCalc) === '1');
+  }
+
+  /* ───────── 로그인 → 화면 전환 (빠르게) ─────────
+     비밀번호가 맞으면 자료(loadAll)를 기다리지 않고 바로 메인 화면으로 넘어간다.
+     상단 띠에 '불러오는 중…'을 띄우고, 도착하면 띠를 감추고 전체를 그린다.
+     · 서버가 세션 만료(unauthorized)라고 했을 때만 토큰을 지우고 잠금 화면으로 돌린다.
+     · 연결이 끊기거나 늦을 때는 화면을 그대로 두고 띠의 [다시 시도]를 누르게 한다. */
+  function setLoadBar(on, msg, isErr) {
+    const bar = $('#loadBar');
+    if (!bar) return;
+    bar.hidden = !on;
+    bar.classList.toggle('err', !!isErr);
+    const t = $('#loadBarText');
+    if (t && msg) t.textContent = msg;
+    const b = $('#btnLoadRetry');
+    if (b) b.hidden = !isErr;
+    const app = $('#app');
+    if (app) app.classList.toggle('loading', !!on);
+  }
+  /* 잠금 화면 → 메인 화면. 자료가 이미 있으면(모의·미리보기) 바로 그리고, 없으면 띠만 띄운다. */
+  function enterApp() {
     $('#lockScreen').hidden = true;
     $('#app').hidden = false;
     $('#userName').textContent = (App.user && (App.user.label || App.user.name)) || '관리자';
     $('#userAvatar').textContent = ((App.user && (App.user.name || '관')) || '관').slice(0, 1);
-    setCalcOpen(localStorage.getItem(LS.orderCalc) === '1');
-    /* 더미 미리보기로 들어왔을 때는 화면에 '미리보기' 표시를 다시 띄운다(C-7) */
     const chip = $('#modeChip');
     if (chip) {
       chip.hidden = !(App.mock && window.__SP_MOCK__);
       chip.textContent = '미리보기 · 더미 데이터';
     }
+    switchTab(App.tab);
+    if (App.state && App.state.products) { renderAll(); switchTab(App.tab); setLoadBar(false); }
+    else setLoadBar(true, '구글 시트에서 자료를 불러오는 중…', false);
+  }
+  /* 자료 받기 + 그리기 — 실패하면 띠로 알려 주고 false */
+  async function loadAndRender() {
+    try {
+      await loadAll();
+    } catch (e) {
+      if (e && e.code === 'unauthorized') {
+        clearToken(); App.token = null; App.state = null;
+        $('#app').hidden = true; $('#lockScreen').hidden = false;
+        setLoadBar(false);
+        setRetryVisible(false);
+        setLockMsg('저장된 로그인이 만료되었습니다. 비밀번호를 다시 입력하세요.');
+        return false;
+      }
+      setLoadBar(true, '자료를 불러오지 못했습니다 — 연결을 확인하고 [다시 시도]를 눌러 주세요.', true);
+      return false;
+    }
+    setLoadBar(false);
     renderAll();
+    switchTab(App.tab);
     clearLoginPin();
     setLockMsg('');
     setRetryVisible(false);
@@ -2082,6 +2234,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       toast('구글 시트에서 ' + say.join(' · ') + '을(를) 불러왔습니다.');
     }
     App._auxAdopted = [];
+    return true;
   }
 
   async function loadAll() {
@@ -5877,6 +6030,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     computeWeeklyOrder();
     renderOrderSheet();
     renderOrderResult();
+    renderOrderReq();
     renderTabCounts();
     if (msg) toast(msg);
   }
@@ -5901,6 +6055,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     computeWeeklyOrder();
     renderOrderSheet();
     renderOrderResult();
+    renderOrderReq();
     renderTabCounts();
     /* 이번 주에 반영해 둔 입고가 있고 아직 안 되돌렸으면 [↩️ 입고 되돌리기]를 드러낸다 */
     const undoBtn = $('#btnOrderUndo');
@@ -6776,6 +6931,173 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         </div>
       </div>
     </div>`;
+  }
+
+  /* ───────── 📋 발주요청서 (원본 엑셀 「발주요청서(261207)」 양식 · A4 세로 1장) ─────────
+     위에서 넣은 생산 계획 → 원료 소요량 → 발주량(소수) → 반올림 주문수량(정수)을 한 표에 세운다.
+     · 화면: 품목명 | 규격 | 수량 | 계산값(참고) | 소비기한 5칸 + [+/-] · 숫자 입력 · 규격/소비기한 수정
+     · 인쇄·엑셀: 원본 양식 그대로 품목명 | 규격 | 수량 | 소비기한 4칸 (계산값 열은 화면 전용)
+     · 품목·규격·소비기한은 S().ingredients(비공개 시트)에서만 오고, 주문수량만 이 기기에 남긴다.
+     원료 이름·거래처 이름은 코드에 적지 않는다 — 자료에 있는 reqName/spec/expiry 를 그대로 쓴다. */
+  const LS_REQ = 'sp_order_req';
+  function reqReadStore() {
+    try { const v = JSON.parse(localStorage.getItem(LS_REQ) || '{}'); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; }
+  }
+  function reqStoreRef() {
+    if (!App.reqStore) App.reqStore = reqReadStore();
+    const st = App.reqStore;
+    st.meta = (st.meta && typeof st.meta === 'object') ? st.meta : {};
+    st.meta.spec = (st.meta.spec && typeof st.meta.spec === 'object') ? st.meta.spec : {};
+    st.meta.expiry = (st.meta.expiry && typeof st.meta.expiry === 'object') ? st.meta.expiry : {};
+    st.weeks = (st.weeks && typeof st.weeks === 'object') ? st.weeks : {};
+    return st;
+  }
+  function reqSaveStore() {
+    try { localStorage.setItem(LS_REQ, JSON.stringify(reqStoreRef())); } catch (e) { /* 저장 실패는 무시 */ }
+  }
+  const reqBase = () => (App.orderWeek && App.orderWeek.base) || defaultOrderBase();
+  function reqWeekData() {
+    const st = reqStoreRef(), b = reqBase();
+    if (!st.weeks[b] || typeof st.weeks[b] !== 'object') st.weeks[b] = {};
+    const w = st.weeks[b];
+    w.qty = (w.qty && typeof w.qty === 'object') ? w.qty : {};
+    return w;
+  }
+  /* 발주요청서에 세우는 원료 — 자료에 표시(orderReq)가 붙은 원료를 reqSort 순서대로 전부.
+     표시가 없는 옛 자료는 재고관리 원재료 20종을 그대로 세운다(규격·소비기한은 화면에서 적어 저장). */
+  function reqBaseIngredients() {
+    const all = (S().ingredients || []).filter(i => i && i.active !== false);
+    const flagged = all.filter(i => i.orderReq === true);
+    if (flagged.length) {
+      return flagged.slice().sort((a, b) => num(a.reqSort, num(a.sort, 999)) - num(b.reqSort, num(b.sort, 999)));
+    }
+    return all.filter(i => i.group === 'material' && i.tracked !== false).slice(0, 20);
+  }
+  function reqRowOf(ing, byName, meta, week, extra) {
+    const line = byName[ing.name] || null;
+    const calc = line ? num(line.packs, 0) : 0;
+    const rnd = Math.round(calc);
+    const has = Object.prototype.hasOwnProperty.call(week.qty || {}, ing.name);
+    const saved = has ? num(week.qty[ing.name], 0) : null;
+    return {
+      name: ing.name,
+      label: String(ing.reqName || ing.name || ''),
+      unit: line ? String(line.unit || '') : String(ing.packUnit || ''),
+      spec: (meta.spec[ing.name] != null ? String(meta.spec[ing.name]) : String(ing.spec || '')),
+      expiry: (meta.expiry[ing.name] != null ? String(meta.expiry[ing.name]) : String(ing.expiry || '')),
+      calc: calc,
+      rnd: rnd,
+      value: saved == null ? (rnd > 0 ? String(rnd) : '') : String(saved),
+      man: saved != null && num(saved, 0) !== rnd,
+      hi: !!ing.reqHi,
+      extra: !!extra
+    };
+  }
+  /* 이번 주 발주요청서 줄 — 자료에 있는 20종 + 이번 주 소요가 생긴 다른 원료(동적 행) */
+  function reqRows() {
+    const res = App.orderResult || computeWeeklyOrder();
+    const byName = {};
+    orderLines(res).forEach(l => { byName[l.name] = l; });
+    const meta = reqStoreRef().meta, week = reqWeekData();
+    const base = reqBaseIngredients();
+    const rows = base.map(i => reqRowOf(i, byName, meta, week, false));
+    const seen = base.map(i => i.name);
+    Object.keys(byName).forEach(n => {
+      if (seen.indexOf(n) >= 0) return;
+      if (!(num(byName[n].packs, 0) > 0)) return;
+      const ing = ingredientOf(n);
+      if (ing) rows.push(reqRowOf(ing, byName, meta, week, true));
+    });
+    return { rows: rows, res: res };
+  }
+  /* 상단 * 입고일 / * 작성일 / * 작성자 — 기본값: 입고일 = 이번 발주 목요일, 작성일 = 오늘, 작성자 = 로그인한 이름 */
+  function reqHeadValues() {
+    const w = reqWeekData(), d = orderWeekDates(reqBase());
+    return {
+      in: w.in || d.thu,
+      write: w.write || todayISO(),
+      by: (w.by != null ? String(w.by) : String((App.user && (App.user.name || App.user.label)) || ''))
+    };
+  }
+  /* 표 한 장 — screen=true 면 비교·수정용 5칸, false 면 인쇄·엑셀용 4칸 */
+  function reqSheetHtml(rows, screen) {
+    const h = reqHeadValues();
+    const head = screen
+      ? `<div class="req-head">
+          <div class="r1"><span class="lb">* 입고일 :</span><input type="date" data-req-in value="${esc(h.in)}" aria-label="입고일"></div>
+          <div class="r2"><span class="lb">* 작성일 :</span><input type="date" data-req-write value="${esc(h.write)}" aria-label="작성일">
+            <span class="lb sp">* 작성자 :</span><input type="text" data-req-by value="${esc(h.by)}" maxlength="16" aria-label="작성자"><span class="sg">(인)</span></div>
+        </div>`
+      : `<div class="req-head">
+          <div class="r1"><span class="lb">* 입고일 :</span><span class="vv">${esc(dateLabel(h.in))}${h.in ? ' (' + esc(weekday(h.in)) + ')' : ''}</span></div>
+          <div class="r2"><span class="lb">* 작성일 :</span><span class="vv">${esc(dateLabel(h.write))}${h.write ? ' (' + esc(weekday(h.write)) + ')' : ''}</span>
+            <span class="lb sp">* 작성자 :</span><span class="vv">${esc(h.by)}</span><span class="sg">(인)</span></div>
+        </div>`;
+    const cols = screen
+      ? '<colgroup><col style="width:25%"><col style="width:22%"><col style="width:15%"><col style="width:14%"><col style="width:24%"></colgroup>'
+      : '<colgroup><col style="width:30.5%"><col style="width:25.7%"><col style="width:18.7%"><col style="width:25.1%"></colgroup>';
+    const thead = screen
+      ? '<thead><tr><th>품목명</th><th>규격</th><th>수량</th><th class="cl">계산값</th><th>소비기한</th></tr></thead>'
+      : '<thead><tr><th>품목명</th><th>규격</th><th>수량</th><th>소비기한</th></tr></thead>';
+    const body = rows.map(r => {
+      const nm = `<td class="nm">${esc(r.label)}${r.extra ? ' <span class="x">추가</span>' : ''}` +
+        (screen && r.calc > 0 ? `<span class="ml">계산 ${fmt(r.calc, 2)} ${esc(r.unit)}</span>` : '') + '</td>';
+      const qv = (r.value !== '' && num(r.value, 0) > 0) ? String(Math.round(num(r.value, 0))) : '';
+      if (!screen) {
+        return `<tr${r.hi ? ' class="hi"' : ''}>${nm}<td>${esc(r.spec)}</td><td class="qt">${qv}</td><td>${esc(r.expiry)}</td></tr>`;
+      }
+      const calcTxt = r.calc > 0
+        ? `${fmt(r.calc, 2)}<span class="u">${esc(r.unit)}</span>`
+        : '—';
+      return `<tr data-req-row="${esc(r.name)}"${r.hi ? ' class="hi"' : ''}>${nm}
+        <td class="spec"><input type="text" data-req-spec="${esc(r.name)}" value="${esc(r.spec)}" maxlength="30" aria-label="${esc(r.label)} 규격"></td>
+        <td class="qty${r.man ? ' man' : ''}"><span class="qw">
+          <button type="button" class="qbtn" data-req-step="-1" data-req-name="${esc(r.name)}" aria-label="${esc(r.label)} 하나 줄이기">−</button>
+          <input type="number" min="0" step="1" inputmode="numeric" data-req-qty="${esc(r.name)}" value="${qv}"
+            title="계산 ${fmt(r.calc, 2)} ${esc(r.unit)} → 반올림 ${r.rnd}" aria-label="${esc(r.label)} 주문수량">
+          <button type="button" class="qbtn" data-req-step="1" data-req-name="${esc(r.name)}" aria-label="${esc(r.label)} 하나 늘리기">+</button>
+          ${r.man ? '<span class="qn" title="직접 고친 칸">✎</span>' : ''}
+        </span></td>
+        <td class="cl">${calcTxt}</td>
+        <td class="exp"><input type="text" data-req-exp="${esc(r.name)}" value="${esc(r.expiry)}" maxlength="40" aria-label="${esc(r.label)} 소비기한"></td></tr>`;
+    }).join('');
+    const cls = 'sheet req' + (rows.length > 22 ? ' dense' : '') + (screen ? ' scr' : '');
+    return `<div class="${cls}">${head}<table class="req-tbl${rows.length > 22 ? ' dense' : ''}">${cols}${thead}<tbody>${body}</tbody></table></div>`;
+  }
+  function buildOrderReqSheet(screen) { return reqSheetHtml(reqRows().rows, screen); }
+  function renderOrderReq() {
+    const box = $('#orderReqSheet');
+    if (!box) return;
+    const rows = reqRows().rows;
+    box.innerHTML = reqSheetHtml(rows, true);
+    const el = $('#orderReqSummary');
+    if (el) {
+      const filled = rows.filter(r => r.value !== '' && num(r.value, 0) > 0).length;
+      const man = rows.filter(r => r.man).length;
+      el.innerHTML = `<span class="chip">품목 <b>${rows.length}</b>종</span>` +
+        `<span class="chip">수량 적힌 칸 <b>${filled}</b></span>` +
+        (man ? `<span class="chip teal">직접 고친 칸 <b>${man}</b></span>` : '<span class="chip">모두 반올림값</span>');
+    }
+  }
+  /* 수량 고치기 — 계산 반올림값과 같아지면 고친 표시를 지우고 자동 값으로 돌린다. 빈칸도 자동 값으로 돌림. */
+  function reqSetQty(name, raw) {
+    const row = reqRows().rows.find(r => r.name === name);
+    if (!row) return null;
+    const w = reqWeekData();
+    if (raw === '' || raw == null) delete w.qty[name];
+    else {
+      const v = Math.max(0, Math.round(num(raw, 0)));
+      if (v === row.rnd) delete w.qty[name]; else w.qty[name] = v;
+    }
+    reqSaveStore();
+    return reqRows().rows.find(r => r.name === name) || null;
+  }
+  function reqFillRound() {
+    const w = reqWeekData();
+    w.qty = {};
+    reqSaveStore();
+    renderOrderReq();
+    toast('계산값을 반올림한 수량으로 다시 채웠습니다.');
   }
 
   /* ── [📦 입고 확인] — 발주한 원료를 수불일지 입고량에 자동으로 넣는다 ── */
@@ -8152,6 +8474,43 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       setMemoOf((App.orderWeek && App.orderWeek.base) || App.date, m.dataset.memo, m.value);
     });
 
+    /* ── 📋 발주요청서 — 수량 [+/-]·직접입력, 규격·소비기한·입고일 수정 ── */
+    $('#orderReqSheet').addEventListener('click', e => {
+      const b = e.target.closest('[data-req-step]');
+      if (!b) return;
+      const name = b.dataset.reqName;
+      const row = reqRows().rows.find(r => r.name === name);
+      if (!row) return;
+      const next = Math.max(0, Math.round(num(row.value, 0) + num(b.dataset.reqStep, 0)));
+      reqSetQty(name, next);
+      renderOrderReq();
+    });
+    $('#orderReqSheet').addEventListener('change', e => {
+      const q = e.target.closest('[data-req-qty]');
+      if (q) { reqSetQty(q.dataset.reqQty, q.value); renderOrderReq(); return; }
+      const din = e.target.closest('[data-req-in]');
+      if (din) { reqWeekData().in = din.value || ''; reqSaveStore(); renderOrderReq(); return; }
+      const dw = e.target.closest('[data-req-write]');
+      if (dw) { reqWeekData().write = dw.value || ''; reqSaveStore(); renderOrderReq(); }
+    });
+    $('#orderReqSheet').addEventListener('input', e => {
+      const s = e.target.closest('[data-req-spec]');
+      if (s) { reqStoreRef().meta.spec[s.dataset.reqSpec] = s.value; reqSaveStore(); return; }
+      const x = e.target.closest('[data-req-exp]');
+      if (x) { reqStoreRef().meta.expiry[x.dataset.reqExp] = x.value; reqSaveStore(); return; }
+      const by = e.target.closest('[data-req-by]');
+      if (by) { reqWeekData().by = by.value; reqSaveStore(); }
+    });
+    $('#btnReqRound').addEventListener('click', reqFillRound);
+    $('#btnReqPrint').addEventListener('click', () => {
+      renderOrderReq();
+      printHtml(reqSheetHtml(reqRows().rows, false));
+    });
+    $('#btnReqXls').addEventListener('click', () => {
+      printExcelFromSheet(reqSheetHtml(reqRows().rows, false), `발주요청서_${reqBase()}.xls`);
+    });
+    /* 좁은 화면에서 발주요청서로 바로 내려가는 짧은 길 */
+
     $('#btnLogout').addEventListener('click', () => {
       clearToken();
       /* 미리보기(__SP_MOCK__)에서는 다시 비밀번호를 넣고 들어올 수 있게 더미 상태를 남긴다 */
@@ -8167,6 +8526,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     });
 
     $('#btnFreezer').addEventListener('click', loadFromFreezer);
+    /* 자료를 못 불러왔을 때 — 화면을 그대로 둔 채 띠에서 다시 받아 온다 */
+    const retryBar = $('#btnLoadRetry');
+    if (retryBar) retryBar.addEventListener('click', async () => {
+      setLoadBar(true, '구글 시트에서 자료를 다시 불러오는 중…', false);
+      await loadAndRender();
+    });
     $('#modalRoot').addEventListener('click', e => { if (e.target.classList.contains('modal-bg')) closeModal(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
   }
@@ -8537,27 +8902,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const tok = readToken();
     if (!tok || !App.api) return false;
     App.token = tok;
-    try {
-      await loadAll();
-    } catch (e) {
-      if (e && e.code === 'unauthorized') {
-        /* 서버가 세션 만료라고 했다 — 이때만 저장된 토큰을 지운다 */
-        clearToken();
-        App.token = null;
-        setRetryVisible(false);
-        setLockMsg('저장된 로그인이 만료되었습니다. 비밀번호를 다시 입력하세요.');
-      } else {
-        /* 네트워크 끊김·응답 지연·서버 일시 오류 — 저장된 로그인은 그대로 둔다 */
-        App.token = tok;
-        setRetryVisible(true);
-        setLockMsg('서버에 연결하지 못했습니다. 잠시 뒤 [저장된 로그인으로 다시 시도]를 눌러 주세요. 이 기기의 로그인은 지우지 않았습니다.', true);
-      }
-      return false;
-    }
-    setRetryVisible(false);
-    setLockMsg('');
-    showApp();
-    return true;
+    enterApp();            /* 저장된 로그인 — 기다리지 않고 바로 메인 화면 */
+    return await loadAndRender();
   }
   async function boot() {
     bind();
@@ -8638,7 +8984,11 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     applyCell: applyOrderCell, refresh: orderRefresh,
     jeon: (rows) => jeonCell(rows), cellJeon: (day) => jeonCell(weekRows(day || 'fri', 'jeonbyeong')),
     products: weekProducts, iceProducts: weekIceProducts, addProduct: addOrderProduct,
-    added: readAddedProducts
+    added: readAddedProducts,
+    /* 📋 발주요청서 — 테스트에서 직접 다루는 핸들 */
+    reqRows: () => reqRows().rows, reqSheet: reqSheetHtml, reqRender: renderOrderReq,
+    reqSet: reqSetQty, reqFillRound: reqFillRound, reqBase: reqBaseIngredients,
+    reqHead: reqHeadValues, reqWeek: () => reqWeekData()
   };
 
   document.addEventListener('DOMContentLoaded', boot);
