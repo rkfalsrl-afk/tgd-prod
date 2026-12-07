@@ -3967,7 +3967,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
             <input type="number" min="0" step="${packLinkDigits(l) ? '0.1' : '1'}" data-packlink="${i}" data-packname="${esc(l.name)}" value="${esc(v === undefined || v === null ? '' : v)}" placeholder="${esc(a ? fmt(a, packLinkDigits(l)) : '0')}">
           </div>`;
     }).join('') + `</div>
-        <div class="hint" id="vinylHint">${icePackHintText(prod, r)}</div>`;
+        <div class="hint" id="vinylHint">${icePackHintText(prod, r)}</div>
+        <div class="hint">비우면 생산량으로 계산합니다 — 실제 포장 수량이 다르면 그 칸에 적으세요(적은 값이 그날 수불일지에 들어갑니다).</div>`;
   }
   /* 인쇄 시트 '■ 세부 내용' 맨 아래 줄 — 비닐(롤)·박스·아웃박스 사용량(전병 시트와 같은 모양) */
   function icePackCells(prod, input) {
