@@ -159,9 +159,9 @@ button{cursor:pointer}
 .tab.on .cnt{background:rgba(255,255,255,.24);color:#fff}
 .tab.on .cnt.plain{background:none;color:#CFE0FF}
 /* PC 큰 화면 — 상단 탭 줄이 왼쪽에 몰리지 않게 가운데로 모은다 (2026-12-08 사용자 요청)
-   좁아서 넘칠 때는 양끝 auto 여백이 0 으로 접혀 그대로 스크롤된다. */
+   justify-content:center 대신 양끝 auto 여백을 쓴다 — 좁아서 넘칠 때는 여백이 0 으로 접혀
+   첫 탭이 잘리지 않고 그대로 스크롤된다. */
 @media(min-width:768px){
-  .tabs{justify-content:center}
   .tabs .tab:first-child{margin-left:auto}
   .tabs .tab:last-child{margin-right:auto}
 }
