@@ -158,6 +158,13 @@ button{cursor:pointer}
 .tab .cnt.plain{background:none;padding:0 0 0 3px;min-width:0;font-weight:700;font-size:16px;line-height:1;color:#7C8CA3;letter-spacing:0;position:relative;top:-2px;left:-2px}
 .tab.on .cnt{background:rgba(255,255,255,.24);color:#fff}
 .tab.on .cnt.plain{background:none;color:#CFE0FF}
+/* PC 큰 화면 — 상단 탭 줄이 왼쪽에 몰리지 않게 가운데로 모은다 (2026-12-08 사용자 요청)
+   좁아서 넘칠 때는 양끝 auto 여백이 0 으로 접혀 그대로 스크롤된다. */
+@media(min-width:768px){
+  .tabs{justify-content:center}
+  .tabs .tab:first-child{margin-left:auto}
+  .tabs .tab:last-child{margin-right:auto}
+}
 
 main{padding:14px;max-width:1560px;margin:0 auto}
 .grid{display:grid;gap:14px;min-width:0}
@@ -1705,7 +1712,10 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     /* 👥 직원 연차·반차·결근 버튼 — 화면 상태만 담는다 (명단·담긴 내역은 localStorage/일보 저장값) */
     staff: { team: 'monaka', open: '', adding: false, editing: '', manage: false, delWarn: '' },
     _autoPull: {},         // 같은 날짜 인원 현황을 이미 자동으로 끌어온 시트 (한 번만)
-    importXls: null        // 📥 엑셀 기초재고 — 읽어 둔 통합문서(시트별 품목)와 고른 시트
+    importXls: null,       // 📥 엑셀 기초재고 — 읽어 둔 통합문서(시트별 품목)와 고른 시트
+    /* 창을 다시 열었을 때의 자동 동기화 — 마지막으로 받아 온 시각과 저장 중 개수 */
+    _pullAt: 0,
+    _netBusy: 0
   };
 
   /* 발주서 메모 1~4 — 날짜별로 이 기기에만 저장 (서버 스키마 건드리지 않음) */
@@ -2104,9 +2114,20 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   }
 
   /* ───────── API ───────── */
+  /* 저장 요청이 날아가 있는 동안은 App._netBusy 가 1 이상이다 — 창 전환 자동 동기화가
+     저장 중에 끼어들어 자료를 갈아치우지 않게 하려고 센다. (2026-12-08) */
   async function api(action, payload) {
     if (App.mock) return mockApi(action, payload);
     if (!App.api) throw new Error('연결 주소가 없습니다. 연결 설정에서 Apps Script 주소를 넣어 주세요.');
+    const writing = action !== 'getAll';
+    if (writing) App._netBusy = (App._netBusy || 0) + 1;
+    try {
+      return await apiCall(action, payload);
+    } finally {
+      if (writing) App._netBusy = Math.max(0, (App._netBusy || 1) - 1);
+    }
+  }
+  async function apiCall(action, payload) {
     const body = JSON.stringify(Object.assign({ action: action, token: App.token }, payload || {}));
     let res;
     try {
@@ -2330,6 +2351,67 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     syncPendingItemSpecs();
     /* 2) 발주서 [+ 품목 추가]로 이 기기에서 만든 품목을 다시 붙인다 */
     mergeAddedProducts();
+    App._pullAt = Date.now();      /* 창 전환 자동 동기화의 15초 간격 기준 */
+  }
+
+  /* ───────── 창 전환 자동 동기화 (2026-12-08) ─────────
+     폰에서 다른 앱을 보고 돌아오거나 창을 다시 열었을 때, 구글 시트에 더 새 자료가 있으면
+     조용히(silent) 다시 받아 화면을 맞춘다.
+     · 입력 팝업(모달)이 열려 있거나 저장 요청이 진행 중이면 건너뛴다 — 입력 중인 내용 보호
+     · 마지막으로 받아 온 지 15초가 지났을 때만 (탭을 여러 번 오가도 요청이 몰리지 않게)
+     · 실패·세션 만료는 조용히 넘긴다 (자동이므로 알림도 잠금 화면 전환도 하지 않는다) */
+  const AUTO_PULL_MS = 15000;
+  function autoPullBlocked() {
+    if (App.mock || !App.api || !App.token || !App.state) return true;
+    if ((App._netBusy || 0) > 0) return true;                    /* 저장 요청 진행 중 */
+    const mr = $('#modalRoot');
+    if (mr && mr.classList.contains('open')) return true;         /* 입력 팝업·확인 창 열림 */
+    return false;
+  }
+  /* 다시 그리기 전 — 커서가 있던 칸과 아직 저장 안 된 입력값을 기억한다 */
+  function snapshotTyping() {
+    const el = document.activeElement;
+    if (!el || el === document.body) return null;
+    const tag = String(el.tagName || '').toUpperCase();
+    if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') return null;
+    const type = String(el.type || '').toLowerCase();
+    if (['checkbox', 'radio', 'file', 'button', 'submit', 'reset', 'range', 'color'].indexOf(type) >= 0) return null;
+    const fields = $$('input,textarea,select');
+    const sel = (fn) => { try { return fn(); } catch (e) { return null; } };
+    return {
+      idx: fields.indexOf(el), id: el.id || '',
+      value: el.value, isSelect: tag === 'SELECT',
+      s: sel(() => el.selectionStart), e: sel(() => el.selectionEnd)
+    };
+  }
+  function restoreTyping(snap) {
+    if (!snap) return;
+    let el = snap.id ? document.getElementById(snap.id) : null;
+    if (!el) el = $$('input,textarea,select')[snap.idx] || null;
+    if (!el) return;
+    try {
+      /* 서버에서 온 값으로 다시 그려졌어도, 쓰던 글자가 남아 있으면 그대로 돌려놓는다 */
+      if (!snap.isSelect && el.value !== snap.value) el.value = snap.value;
+      el.focus();
+      if (!snap.isSelect && snap.s != null && el.setSelectionRange) el.setSelectionRange(snap.s, snap.e);
+    } catch (e) { /* 무시 */ }
+  }
+  async function autoPull() {
+    if (autoPullBlocked()) return false;
+    const now = Date.now();
+    if (now - (App._pullAt || 0) < AUTO_PULL_MS) return false;
+    App._pullAt = now;                   /* 중복 요청 방지 — 시작 시각으로 먼저 찍는다 */
+    const typing = snapshotTyping();
+    syncForms();                         /* 지금 입력 중인 값은 품목별 보관함에 남긴다 */
+    try {
+      await loadAll();
+    } catch (e) {
+      return false;                      /* 자동이라 조용히 넘긴다 */
+    }
+    renderAll();
+    restoreTyping(typing);
+    App._pullAt = Date.now();
+    return true;
   }
 
   /* ───────── 조회 헬퍼 ───────── */
@@ -9417,6 +9499,11 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       await loadAndRender();
     });
     $('#modalRoot').addEventListener('click', e => { if (e.target.classList.contains('modal-bg')) closeModal(); });
+    /* 창을 다시 활성화하면(폰에서 다른 앱 갔다 오기·PC 탭 전환) 구글 시트 최신 자료를 조용히 다시 받는다.
+       입력 팝업이 열려 있거나 저장 중일 때는 autoPull 안에서 알아서 건너뛴다. (2026-12-08) */
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') autoPull();
+    });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
   }
 
@@ -9824,6 +9911,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   /* 🧊 냉동실 앱 불러오기 — 테스트·검수 핸들(응답은 window.__SP_MOCK__.freezer 로 준다) */
   window.__SP_APP__.freezer = {
     load: loadFromFreezer, sets: () => ICE_SETS, mem: readIceSet, note: iceNoteText
+  };
+  /* 🔄 창 전환 자동 동기화 — 테스트·검수 핸들(자료는 담지 않음) */
+  window.__SP_APP__.sync = {
+    pull: autoPull, blocked: autoPullBlocked,
+    at: () => App._pullAt || 0, setAt: (v) => { App._pullAt = v || 0; },
+    net: () => App._netBusy || 0, typing: snapshotTyping
   };
   /* 👥 직원 명단·연차 담기 — 테스트에서 직접 다루는 핸들 (명단은 localStorage 에만) */
   window.__SP_APP__.staff = {
