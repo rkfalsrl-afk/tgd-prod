@@ -3139,8 +3139,16 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const cookieIn = p * perPbox;
     const cookieTheory = qty * num(params.cookiePerEa, 2);
     const cookieLoss = cookieIn - cookieTheory;
+    /* 인쇄용 배합비율 — 원본 엑셀 「■ 배 합 비 율」 표의 I열 값(단위 없이 숫자만).
+       레시피 params 에 적혀 있으면 그 값을(실제 수치는 비공개 자료에서만 온다),
+       없으면 앱이 계산한 값(믹스 g/ea · 과자 ea/ea)을 쓴다. */
+    const printMixRatio = (params.printMixRatio === '' || params.printMixRatio == null)
+      ? gramPerEa : num(params.printMixRatio, gramPerEa);
+    const printCookieRatio = (params.printCookieRatio === '' || params.printCookieRatio == null)
+      ? num(params.cookiePerEa, 2) : num(params.printCookieRatio, 0);
     return {
       gramPerEa, perPbox, produced: qty, pboxes: p,
+      printMixRatio, printCookieRatio,
       mixKg, mixInKg, mixLossKg, mixLossPct,
       maxEa, capEa, target, achievePct: target ? qty / target * 100 : NaN,
       cookieIn, cookieTheory, cookieLoss,
@@ -4717,12 +4725,13 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     let mixBody = '', mixFoot = '';
     if (isIce) {
       const c = calcIce(prod, input.produced, input.pboxes, iceOptsOf(input));
-      const perEa = c.produced ? c.cookieTheory / c.produced : 0;
       const mixOut = c.mixInKg || c.mixKg;
+      /* 원본 「태극당 모나카」 시트와 같게 — I열 `0.00`(소수 2자리, 단위 글자 없이), J열 `#,##0`(정수·콤마).
+         사용량은 g 단위로 찍는다: 믹스 투입량 930kg → `930,000`. (수불일지 kg 차감은 mixKg 그대로) */
+      const mixG = (mixOut === '' || mixOut == null) ? '' : num(mixOut) * 1000;
       const rows = [
-        /* 원본 「태극당 모나카」 시트: I열 `0.00`(소수 2자리), J열 `#,##0`(정수·콤마) */
-        ['아이스크림 믹스(kg)', fx(c.gramPerEa, 2, false) + ' g/ea', fx(mixOut, 0, true)],
-        [esc(c.cookieName || '모나카과자') + '(ea)', fx(perEa, 2, false) + ' ea/ea', fx(c.cookieIn, 0, true)]
+        ['아이스크림 믹스(kg)', fx(c.printMixRatio, 2, false), fx(mixG, 0, true)],
+        [esc(c.cookieName || '모나카과자') + '(개)', fx(c.printCookieRatio, 2, false), fx(c.cookieIn, 0, true)]
       ];
       /* 'P박스(개)' 줄은 인쇄·미리보기에서 뺐다(2026-12-07 요청). 입력 폼의 P박스 계산은 그대로. */
       const slots = Math.max(10, rows.length);
