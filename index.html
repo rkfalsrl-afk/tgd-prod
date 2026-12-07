@@ -3247,6 +3247,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         usage: hasManual ? num(rec.usage[name]) : num(auto[name]),
         auto: num(auto[name]),
         manual: hasManual && !fixed,
+        /* 기록된 사용량이면 실사(고정) 재고가 걸려 있어도 ✎ 를 붙인다(자동 아님을 보이게) */
+        manualRaw: hasManual,
         fixed: !!fixed,
         stock: num(nowMap[name]),
         note: (rec.memo || {})[name] || '',
@@ -4836,8 +4838,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const isClosed = !!rec.closed;
     $('#ledgerNote').innerHTML =
       `${esc(dateLabel(App.date))} (${weekday(App.date)}) · 전일재고 기준 ${prevDate ? esc(dateLabel(prevDate)) : '—'} · ` +
-      (isClosed ? '<b>마감된 날짜</b> — 기록된 사용량·재고를 그대로 보여 줍니다 (포장재 사용량은 생산일보에서 자동).'
-        : '<b>진행 중</b> — 생산일보 저장 시 사용량과 재고량이 자동으로 다시 계산됩니다 · 전일재고 칸을 누르면 직접 수정할 수 있습니다.');
+      (isClosed ? '<b>마감된 날짜</b> — 기록된 사용량·재고를 그대로 보여 줍니다 (사용량 칸을 누르면 직접 고칠 수 있습니다).'
+        : '<b>진행 중</b> — 생산일보 저장 시 사용량과 재고량이 자동으로 다시 계산됩니다 · 전일재고·사용량 칸을 누르면 직접 수정할 수 있습니다.');
 
     const head = `<colgroup><col class="c-name"><col class="c-num"><col class="c-num"><col class="c-num"><col class="c-num"><col class="c-note"></colgroup>
       <thead>
@@ -4856,7 +4858,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         <td class="stick l"><b>${esc(r.name)}</b>${mismatch ? `<span class="warn-dot" title="기록 ${fmt(r.usage, 2)}kg · 자동합산 ${fmt(r.auto, 2)}kg"></span>` : ''}${r.sub ? `<span class="sub">${esc(r.sub)}</span>` : ''}</td>
         <td class="n in-cell open-cell${r.prevManual ? ' fixed' : ''}" data-open="material|${esc(r.name)}" tabindex="0" role="button" title="눌러서 ${esc(r.name)} 전일재고 직접 수정">${fmt(r.prev, 2)}${r.prevManual ? '<span class="man" title="직접 수정한 전일재고">✎</span>' : ''}</td>
         <td class="n in-cell" data-inbound="material|${esc(r.name)}" tabindex="0" role="button" title="눌러서 ${esc(r.name)} 입고 수량 넣기">${r.inbound ? fmt(r.inbound, 2) : ''}</td>
-        <td class="n">${r.usage ? fmt(r.usage, 3) : ''}</td>
+        <td class="n in-cell open-cell" data-usage="material|${esc(r.name)}" tabindex="0" role="button" title="눌러서 ${esc(r.name)} 사용량 직접 수정 — 지금 ${r.manualRaw ? '기록된(직접 수정) 값' : '생산일보 자동값'} ${fmt(r.usage, 3)}kg">${r.usage ? fmt(r.usage, 3) : ''}${r.manualRaw ? '<span class="man" title="직접 수정한 사용량">✎</span>' : ''}</td>
         <td class="n ${r.stock < 0 ? 'neg' : ''}">${fmt(r.stock, 2)}</td>
         <td class="l">${ledgerNoteHtml(r)}</td>
       </tr>`;
@@ -4869,7 +4871,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         <td class="stick l"><b>${esc(p.name)}</b>${packMoveHtml(p)}</td>
         <td class="n in-cell open-cell${p.prevManual ? ' fixed' : ''}" data-open="pack|${esc(p.name)}" tabindex="0" role="button" title="눌러서 ${esc(p.name)} 전일재고(재고량) 직접 수정">${fmtPack(p.prev)}${p.prevManual ? '<span class="man" title="직접 수정한 전일재고">✎</span>' : ''}</td>
         <td class="n in-cell" data-inbound="pack|${esc(p.name)}" tabindex="0" role="button" title="눌러서 ${esc(p.name)} 입고 수량 넣기">${p.inbound ? fmtPack(p.inbound) : ''}</td>
-        <td class="n"${p.manual ? '' : ' title="생산일보에서 들어온 사용량입니다 — 수불일지에서 손으로 넣으면 그 값이 우선합니다"'}>${p.usage ? fmtPack(p.usage) : ''}${p.manual ? '' : (p.auto ? '<span class="autotag">자동</span>' : '')}</td>
+        <td class="n in-cell open-cell" data-usage="pack|${esc(p.name)}" tabindex="0" role="button" title="눌러서 ${esc(p.name)} 사용량 직접 수정 — 지금 ${p.manual ? '직접 수정값' : '생산일보 자동값'} ${fmtPack(p.usage)}개">${p.usage ? fmtPack(p.usage) : ''}${p.manual ? '<span class="man" title="직접 수정한 사용량">✎</span>' : (p.auto ? '<span class="autotag">자동</span>' : '')}</td>
         <td class="n ${p.stock < 0 ? 'neg' : ''}">${fmtPack(p.stock)}</td>
         <td class="l"><input class="mini" type="text" data-material="${esc(p.name)}" value="${esc(p.material || '')}" title="재질을 적으면 그대로 저장됩니다"></td>
       </tr>`).join('') : '';
@@ -4993,6 +4995,87 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       toast(v === ''
         ? `${name} 전일재고를 자동 이월로 돌렸습니다.`
         : `${name} 전일재고를 ${fmt(num(v), isPack ? 0 : 2)}${isPack ? '개' : 'kg'} 로 맞췄습니다 — 그날 재고·다음 날로 이어집니다.`);
+      renderLedger(); renderOrder(); renderTabCounts();
+    } catch (e) { toast(e.message, true); }
+  }
+
+  /* ───────── 사용량 직접 수정 (2026-12-07) ─────────
+     사용량은 기본으로 생산일보에서 자동으로 계산해 들어오지만, 현장에서 실제로 쓴 양이 다르면
+     그 날짜만 손으로 맞출 수 있다(전일재고 직접 수정과 같은 방식).
+     · 비우고 [저장]하거나 [자동값으로]를 누르면 생산일보 자동값으로 돌아간다.
+     · 저장하면 그날 재고량과 다음 날 전일재고까지 함께 다시 계산된다.
+     · 그 날짜에 그 품목의 실사(고정) 재고가 걸려 있으면 고정을 풀고 사용량 기준으로 다시 계산한다
+       (고정이 남아 있으면 사용량을 고쳐도 재고가 움직이지 않는다).
+     — window.prompt/confirm 금지(Android WebView), 자체 모달을 쓴다. */
+  function openUsageEditModal(spec) {
+    const p = String(spec || '').split('|');
+    const isPack = p[0] === 'pack';
+    const name = p.slice(1).join('|');
+    if (!name) return;
+    const rec = (S().ledger || {})[App.date] || {};
+    const row = (isPack ? packRows(App.date) : ledgerRows(App.date).rows).find(r => r.name === name);
+    if (!row) { toast('품목을 찾을 수 없습니다.', true); return; }
+    const ing = (S().ingredients || []).find(i => i.name === name) || {};
+    const unit = isPack ? (ing.unit || '개') : (ing.unit || 'kg');
+    /* 자동 계산값 — 같은 포장재가 두 줄인 시트가 있어 날짜 합계에서 바로 꺼낸다 */
+    const autoMap = isPack ? autoPackUsage(App.date) : autoUsage(App.date);
+    const autoVal = num(autoMap[name]);
+    const autoTxt = isPack ? fmtPack(autoVal) : fmt(autoVal, 3);
+    const store = (isPack ? rec.packUsage : rec.usage) || {};
+    const manual = Object.prototype.hasOwnProperty.call(store, name);
+    const pinned = isPack ? !!(rec.packFixed && name in rec.packFixed) : !!(rec.fixed && name in rec.fixed);
+    modal(`<div class="modal-h"><h3>사용량 직접 수정</h3><button class="x" data-close>×</button></div>
+      <div class="modal-b">
+        <p style="margin:0 0 10px"><b>${esc(name)}</b> · ${esc(dateLabel(App.date))} (${esc(weekday(App.date))})</p>
+        <div class="field" style="margin:0">
+          <label for="usageIn">사용량 (<span>${esc(unit)}</span>)</label>
+          <input type="number" id="usageIn" inputmode="decimal" min="0" step="any" value="${manual ? esc(String(round(num(store[name]), 4))) : ''}" placeholder="${esc(autoTxt)}">
+          <div class="hint">지금 생산일보로 계산한 값 <b>${esc(autoTxt)}${esc(unit === 'kg' ? 'kg' : '개')}</b> — 비우면 다시 이 값으로 돌아갑니다.</div>
+        </div>
+        <p class="hint" style="margin-top:10px">실제로 쓴 양이 다르면 숫자를 넣고 [저장]하세요.<br>재고량 = 전일재고 + 입고 − 사용 − 반품 − 폐기 · 저장하면 그날 재고와 <b>다음 날 전일재고</b>까지 함께 바뀝니다.</p>
+        ${pinned ? `<p class="hint" style="color:var(--amber)">이 날짜에는 실사(고정) 재고가 있어 — 숫자를 넣고 저장하면 그 고정을 풀고 사용량 기준으로 다시 계산합니다.</p>` : ''}
+      </div>
+      <div class="modal-f">
+        <button class="btn" data-close>취소</button>
+        <button class="btn" id="usageAuto" title="직접 넣은 값을 지우고 생산일보 자동값으로 돌린다">자동값으로</button>
+        <button class="btn primary" id="usageSave">저장</button>
+      </div>`);
+    const inp = $('#usageIn');
+    if (inp) { try { inp.focus(); if (inp.select) inp.select(); } catch (e) { /* 무시 */ } }
+    const save = (value) => saveUsageQty(isPack, name, value);
+    $('#usageSave').addEventListener('click', () => save(inp ? inp.value : ''));
+    $('#usageAuto').addEventListener('click', () => save(''));
+    if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); save(inp.value); } });
+  }
+  /* 그 날짜의 사용량을 저장한다 — ''이면 직접 넣은 값을 지우고 생산일보 자동값으로 */
+  async function saveUsageQty(isPack, name, value) {
+    const v = String(value == null ? '' : value).trim();
+    const q = num(v, NaN);
+    if (v !== '' && !(isFinite(q) && q >= 0)) { toast('0 이상의 숫자를 넣어 주세요.', true); return; }
+    const rec = Object.assign({ date: App.date }, (S().ledger || {})[App.date] || {});
+    const key = isPack ? 'packUsage' : 'usage';
+    const fxKey = isPack ? 'packFixed' : 'fixed';
+    rec[key] = Object.assign({}, rec[key] || {});
+    if (v === '') delete rec[key][name]; else rec[key][name] = round(q, 4);
+    if (!Object.keys(rec[key]).length) delete rec[key];
+    /* 실사(고정) 재고가 남아 있으면 사용량을 고쳐도 재고가 안 움직인다 — 숫자를 넣었을 때만 고정을 풀고 다시 계산한다 */
+    let unpinned = false;
+    if (v !== '' && rec[fxKey] && Object.prototype.hasOwnProperty.call(rec[fxKey], name)) {
+      rec[fxKey] = Object.assign({}, rec[fxKey]);
+      delete rec[fxKey][name];
+      if (!Object.keys(rec[fxKey]).length) delete rec[fxKey];
+      unpinned = true;
+    }
+    try {
+      await api('saveLedger', { date: App.date, ledger: rec });
+      S().ledger = S().ledger || {};
+      S().ledger[App.date] = rec;
+      App._stockCache = {}; clearAutoPackCache();
+      closeModal();
+      toast(v === ''
+        ? `${name} 사용량을 생산일보 자동값으로 돌렸습니다.`
+        : `${name} 사용량을 ${fmt(q, isPack ? 0 : 3)}${isPack ? '개' : 'kg'} 로 맞췄습니다 — 그날 재고·다음 날로 이어집니다.`
+          + (unpinned ? ' 실사(고정) 재고는 풀었습니다.' : ''));
       renderLedger(); renderOrder(); renderTabCounts();
     } catch (e) { toast(e.message, true); }
   }
@@ -8648,12 +8731,17 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       if (open) { openOpeningStock(open.dataset.open); return; }
       /* 입고량 칸을 누르면 그 품목이 고른 상태로 입고 창이 열린다 */
       const cell = e.target.closest('[data-inbound]');
-      if (cell) openInboundFor(cell.dataset.inbound);
+      if (cell) { openInboundFor(cell.dataset.inbound); return; }
+      /* 사용량 칸을 누르면 그 품목의 사용량을 직접 수정하는 창이 열린다 */
+      const use = e.target.closest('[data-usage]');
+      if (use) openUsageEditModal(use.dataset.usage);
     });
     $('#ledgerTable').addEventListener('keydown', e => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       const open = e.target.closest('[data-open]');
       if (open) { e.preventDefault(); openOpeningStock(open.dataset.open); return; }
+      const use = e.target.closest('[data-usage]');
+      if (use) { e.preventDefault(); openUsageEditModal(use.dataset.usage); return; }
       const cell = e.target.closest('[data-inbound]');
       if (!cell) return;
       e.preventDefault();
@@ -9231,6 +9319,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     inboundFor: openInboundFor,
     /* 전일재고 직접 수정 — 그 날짜의 기초/전일재고를 다른 전산 수량에 맞춘다 */
     opening: openOpeningStock, saveOpening: saveOpeningStock,
+    /* 사용량 직접 수정 — 그 날짜만 생산일보 자동값 대신 실제 사용량으로 박는다 */
+    usageOpen: openUsageEditModal, saveUsage: saveUsageQty,
     rowsOf: ledgerRows, packsOf: packRows, stockOf: stockMap,
     /* 포장재 자동 사용량(생산일보 → 수불일지) — 테스트 핸들 */
     autoPack: autoPackUsage, reportPack: reportPackMap, packLinks: packLinksOf,
