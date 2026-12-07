@@ -372,6 +372,7 @@ table.tbl td.act{text-align:right}
 .xls.screen td.open-cell:active{background:#fef3c7}
 .xls.screen td.open-cell:focus{outline:2px solid #f59e0b;outline-offset:-2px}
 .xls.screen .man{font-size:9.5px;color:#b45309;margin-left:3px;font-weight:800;vertical-align:super}
+.xls.screen .autotag{font-size:9px;color:#0f766e;margin-left:3px;font-weight:700;vertical-align:super;letter-spacing:-.02em}
 
 /* 배합표 양식 */
 .xls-form{background:#fff;border:1px solid var(--line);border-radius:10px;padding:3mm;overflow-x:auto}
@@ -1599,9 +1600,11 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       showPeople: '', showNote: '1',
       /* 아이스크림 출고 — 3P·이커머스 수량(ea)은 냉동실 앱에서 딸려온다 */
       p3Qty: '', ecomQty: '',
-      /* 프리저·설비 셋팅값 — 품목별 마지막 수치를 기억하고, *Chg 는 그날 중간에 바뀐 값(시트에 '값 → 변경값') */
-      cream: '', overrun: '', viscosity: '', tempC: '', cylinderTemp: '', mixSpeed: '',
-      creamChg: '', overrunChg: '', viscosityChg: '', tempCChg: '', cylinderTempChg: '', mixSpeedChg: '',
+      /* 프리저 셋팅값 — 품목별 마지막 수치를 기억하고, *Chg 는 그날 중간에 바뀐 값(시트에 '값 → 변경값') */
+      cream: '', overrun: '', viscosity: '', tempC: '',
+      creamChg: '', overrunChg: '', viscosityChg: '', tempCChg: '',
+      /* 아이스크림 포장 — 비닐(롤)·박스·아웃박스에 직접 적은 값. 비우면 생산량으로 자동 */
+      packTyped: {},
       totalPeople: savedTotalPeople(), currentPeople: '', excludedPeople: '', remark: '' },
     recipeId: '',
     recipeDraft: null,
@@ -2399,9 +2402,11 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       showPeople: '', showNote: '1',
       /* 아이스크림 출고 — 3P·이커머스 수량(ea)은 냉동실 앱에서 딸려온다 */
       p3Qty: '', ecomQty: '', p3Src: '',
-      /* 프리저·설비 셋팅값 — 품목별 마지막 수치를 기억하고, *Chg 는 그날 중간에 바뀐 값(시트에 '값 → 변경값') */
-      cream: '', overrun: '', viscosity: '', tempC: '', cylinderTemp: '', mixSpeed: '',
-      creamChg: '', overrunChg: '', viscosityChg: '', tempCChg: '', cylinderTempChg: '', mixSpeedChg: '',
+      /* 프리저 셋팅값 — 품목별 마지막 수치를 기억하고, *Chg 는 그날 중간에 바뀐 값(시트에 '값 → 변경값') */
+      cream: '', overrun: '', viscosity: '', tempC: '',
+      creamChg: '', overrunChg: '', viscosityChg: '', tempCChg: '',
+      /* 아이스크림 포장 — 비닐(롤)·박스·아웃박스에 직접 적은 값. 비우면 생산량으로 자동 */
+      packTyped: {},
       /* 냉동실 앱에서 받아 온 모나카과자 차감 → P박스 칸을 채운 근거(화면 표시용, 저장 안 함) */
       cookieSrc: '',
       /* 총원은 마지막으로 확정한 값을 그대로 시작값으로 — 매번 다시 치지 않게 */
@@ -2446,9 +2451,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     { k: 'cream', label: '크림', step: '0.01', unit: '' },
     { k: 'overrun', label: '오버런', step: '0.01', unit: '' },
     { k: 'viscosity', label: '점성', step: '0.01', unit: '' },
-    { k: 'tempC', label: '온도', step: '0.1', unit: '℃' },
-    { k: 'cylinderTemp', label: '실린더 온도', step: '0.1', unit: '℃' },
-    { k: 'mixSpeed', label: '믹스 속도', step: '0.1', unit: '' }
+    { k: 'tempC', label: '온도', step: '0.1', unit: '℃' }
   ];
   function readIceSet() {
     try { const v = JSON.parse(localStorage.getItem(LS.iceSet) || '{}'); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; }
@@ -2533,6 +2536,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
        저장본에 없는 칸은 이 품목의 기억값(blankReport 가 채운 값)을 그대로 둔다 */
     ['p3Qty', 'ecomQty'].concat(ICE_SETS.map(x => x.k), ICE_SETS.map(x => x.k + 'Chg')).forEach(k => {
       f[k] = (rep[k] === undefined || rep[k] === null || String(rep[k]) === '') ? (f[k] || '') : String(rep[k]);
+    });
+    /* 아이스크림 포장 — 그 일보에 적어 둔 포장재 사용량(직접 적은 칸)을 되살린다 */
+    f.packTyped = {};
+    Object.keys(rep.packUse || {}).forEach(n => {
+      const v = rep.packUse[n];
+      if (v !== null && v !== undefined && String(v).trim() !== '') f.packTyped[n] = String(v);
     });
     /* 인원 현황 — 이 일보에 저장된 총원을 그대로 쓰고, 열외로 현재인원을 다시 계산한다.
        (총원을 저장하지 않은 적힌 적 없는 일보는 빈칸 — 지어내지 않는다. 기본값은 새 일보에만) */
@@ -3059,6 +3068,57 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     return out;
   }
 
+  /* ───────── 포장재 자동 사용량 (2026-12-07) ─────────
+     생산일보가 쓴 포장재(비닐·박스·아웃박스)를 그날 수불일지 포장재 사용량에 자동으로 넣는다.
+     어떤 포장재를 얼마나 쓰는지는 품목마다 달라 앱 파일에는 규칙(op·per)만 두고,
+     실제 포장재 이름은 비공개 자료(products[].packLinks)에서만 온다(대외비 0건 유지).
+       mul      : 생산량 × per        (전병 비닐 = 박스수 × 8(24개입)·× 5(4구), 박스 = 박스수 × 1)
+       floorDiv : ⌊생산량 ÷ per⌋      (아웃박스 = 박스수 ÷ 10, 아이스크림 5개입box = ea ÷ 5)
+       div      : 생산량 ÷ per (롤)   (아이스크림 필름(비닐) 롤 = ea ÷ 1롤당 ea) */
+  const packLinksOf = (prod) => (prod && Array.isArray(prod.packLinks) ? prod.packLinks : [])
+    .filter(l => l && l.name && num(l.per, 0) > 0);
+  function packLinkQty(link, base) {
+    const per = num(link.per, 0), q = num(base, 0);
+    if (!(per > 0) || !(q > 0)) return 0;
+    const op = link.op || 'mul';
+    if (op === 'mul') return round(q * per, 4);
+    if (op === 'floorDiv') return Math.floor(q / per + 1e-9);
+    const d = Number(link.digits);
+    return round(q / per, isFinite(d) ? d : 2);
+  }
+  /* 생산일보 한 장이 쓰는 포장재 — 일보에 직접 적은 값(rep.packUse)이 있으면 그값이 우선 */
+  function reportPackMap(rep) {
+    const out = {};
+    const prod = rep ? productById(rep.productId) : null;
+    if (!prod) return out;
+    const base = num(rep.produced, 0);
+    packLinksOf(prod).forEach(l => {
+      const typed = (rep.packUse || {})[l.name];
+      const q = (typed === undefined || typed === null || String(typed).trim() === '')
+        ? packLinkQty(l, base) : num(typed);
+      if (q) out[l.name] = (out[l.name] || 0) + q;
+    });
+    return out;
+  }
+  /* 날짜별 포장재 자동 사용량 — 그날 생산일보 여러 장을 포장재 이름으로 합산 */
+  let _autoPackCache = {};
+  function clearAutoPackCache() { _autoPackCache = {}; }
+  function autoPackUsage(date) {
+    if (_autoPackCache[date]) return _autoPackCache[date];
+    const out = {};
+    reportsOf(date).forEach(rep => {
+      const m = reportPackMap(rep);
+      Object.keys(m).forEach(n => { out[n] = (out[n] || 0) + m[n]; });
+    });
+    _autoPackCache[date] = out;
+    return out;
+  }
+  /* 그 날짜 포장재의 사용량 — 손으로 넣은 값(packUsage)이 있으면 그것, 없으면 생산일보 자동값 */
+  function packUsageOf(rec, auto, name) {
+    const m = (rec && rec.packUsage) || {};
+    return Object.prototype.hasOwnProperty.call(m, name) ? num(m[name]) : num((auto || {})[name]);
+  }
+
   function usageByGroup(date) {
     const g = { monaka: 0, jeonbyeong: 0, icecream: 0 };
     reportsOf(date).forEach(rep => {
@@ -3132,9 +3192,14 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     });
     return { rows, rec, prevDate: prev };
   }
+  /* 포장재 수량 표기 — 롤처럼 소수가 있으면 1자리까지, 아니면 정수(개) */
+  const fmtPack = (v) => fmt(v, Math.abs(num(v) % 1) > 1e-9 ? 1 : 0);
+
   function packRows(date) {
     const rec = (S().ledger || {})[date] || {};
     const ps = rec.packStock || {};
+    const auto = autoPackUsage(date);
+    const seen = {};   /* 같은 이름이 두 줄 있는 시트가 있다 — 자동 사용량은 첫 줄에만 넣는다(두 번 빼지 않게) */
     return packItems().map(ing => {
       const hasPrev = Object.prototype.hasOwnProperty.call(ps, ing.name);
       const autoPrev = prevPackStock(date, ing.name);
@@ -3143,7 +3208,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const openManual = !!(rec.packOpenFixed && ing.name in rec.packOpenFixed);
       const prev = openManual ? num(rec.packOpenFixed[ing.name]) : basePrev;
       const inbound = num((rec.packInbound || {})[ing.name]);
-      const usage = num((rec.packUsage || {})[ing.name]);
+      /* 사용량 — 손으로 넣은 값이 있으면 그 값, 없으면 생산일보에서 자동으로 계산한 값 */
+      const manual = !!(rec.packUsage && Object.prototype.hasOwnProperty.call(rec.packUsage, ing.name));
+      const dup = !!seen[ing.name];
+      seen[ing.name] = true;
+      const autoQty = dup ? 0 : num(auto[ing.name]);
+      const usage = manual ? num(rec.packUsage[ing.name]) : autoQty;
       const returns = num((rec.packReturns || {})[ing.name]);
       const waste = num((rec.packWaste || {})[ing.name]);
       const isFixed = rec.packFixed && ing.name in rec.packFixed;
@@ -3154,6 +3224,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         prevManual: openManual,
         inbound: inbound,
         usage: usage,
+        auto: autoQty,
+        manual: manual,
         returns: returns,
         waste: waste,
         /* 전일재고 + 입고 − 사용 − 반품 − 폐기 = 재고. 직접 수정(packFixed)이 있으면 그 값 */
@@ -3173,7 +3245,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const base = (rec.packOpenFixed && name in rec.packOpenFixed) ? num(rec.packOpenFixed[name])
         : ((rec.packStock && name in rec.packStock) ? num(rec.packStock[name]) : null);
       if (base !== null) {
-        return base + num((rec.packInbound || {})[name]) - num((rec.packUsage || {})[name])
+        /* 그날 사용량 — 손으로 넣은 값, 없으면 그날 생산일보의 자동값(이월 재고에 같이 반영) */
+        return base + num((rec.packInbound || {})[name]) - packUsageOf(rec, autoPackUsage(ds[i]), name)
           - num((rec.packReturns || {})[name]) - num((rec.packWaste || {})[name]);
       }
     }
@@ -3188,7 +3261,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
      렌더링
      ═════════════════════════════════════════════════════════════ */
   function renderAll() {
-    App._stockCache = {};
+    App._stockCache = {}; clearAutoPackCache();
     $('#dateInput').value = App.date;
     /* 화면 아이콘 — 정적 HTML 의 [data-ic] 자리를 선형 SVG 로 채워 둔다 */
     hydrateIcons();
@@ -3450,7 +3523,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         done++;
       } catch (err) { toast(err.message, true); }
     }
-    App._stockCache = {};
+    App._stockCache = {}; clearAutoPackCache();
     closeModal();
     renderReport(); renderLedger(); renderTabCounts();
     if (done) toast(done + '건의 저장 일보를 삭제했습니다.');
@@ -3596,7 +3669,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
             <input type="number" id="inRpm" min="0" step="1" value="${esc(r.rpm)}" placeholder="0">
             <div class="hint">목표수량 = rpm × 4 × 64 × 가동시간 × 0.9</div>
           </div>
-        </div>` : `
+        </div>
+        ${icePackFieldsHtml(prod, r)}` : `
         <div class="inline${isPboxProduct(prod) ? ' wrap' : ''}">
           <div class="field">
             <label>${rpLabel}</label>
@@ -3687,6 +3761,16 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       if (el) el.addEventListener('input', e => {
         App.report[key] = e.target.value;
         if (key === 'machineHours' && isPboxProduct(prod)) applyMachBaseHours();
+        refreshReportLive();
+      });
+    });
+    /* 🍦 아이스크림 포장 칸 — 적으면 그 값, 비우면 생산량으로 자동 계산한 값이 쓰인다 */
+    $$('#reportInputs [data-packlink]').forEach(inp => {
+      inp.addEventListener('input', e => {
+        const name = inp.dataset.packname;
+        App.report.packTyped = App.report.packTyped || {};
+        const v = String(e.target.value == null ? '' : e.target.value).trim();
+        if (v === '') delete App.report.packTyped[name]; else App.report.packTyped[name] = v;
         refreshReportLive();
       });
     });
@@ -3838,6 +3922,69 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     return '× ' + fmt(c.perPbox, 0) + '개 = ' + fmt(c.cookieIn) + 'ea' + src;
   }
 
+  /* 아이스크림 포장 — 비닐(롤)·박스·아웃박스 자동값.
+     생산량(ea)에서 계산하고, 입력칸에 직접 적은 값(rep.packTyped)이 있으면 그 값을 쓴다.
+     포장재 이름은 비공개 자료(products[].packLinks)에서만 온다. */
+  const iceVinylLink = (prod) => packLinksOf(prod).find(l => (l.op || 'mul') === 'div') || null;
+  const packLinkName = (l) => (l.label || '') + (l.spec ? '(' + l.spec + ')' : '');
+  const packLinkUnit = (l) => ((l.op || 'mul') === 'div' ? '롤' : '개');
+  const packLinkDigits = (l) => ((l.op || 'mul') === 'div' ? 1 : 0);
+  /* 직접 적은 값만 모은다 — 빈 칸은 자동값을 쓴다 */
+  function packTypedOf(r) {
+    const src = (r && r.packTyped) || {};
+    const out = {};
+    Object.keys(src).forEach(n => {
+      const v = src[n];
+      if (v !== '' && v !== null && v !== undefined && isFinite(num(v, NaN))) out[n] = num(v);
+    });
+    return out;
+  }
+  function icePackAuto(prod, r) {
+    return reportPackMap({ productId: prod.id, produced: num(r && r.produced, 0), packUse: packTypedOf(r) });
+  }
+  function icePackHintText(prod, r) {
+    const m = icePackAuto(prod, r);
+    const parts = packLinksOf(prod).map(l => {
+      const q = num(m[l.name], 0);
+      if (!(q > 0)) return '';
+      return packLinkName(l) + ' ' + fmt(q, packLinkDigits(l)) + packLinkUnit(l);
+    }).filter(Boolean);
+    const typed = Object.keys(packTypedOf(r)).length > 0;
+    const head = typed ? '적은 값 + 생산량 자동' : '생산량에서 자동';
+    return parts.length ? head + ' — ' + parts.join(' · ')
+      : head + ' (생산량을 넣으면 채워집니다)';
+  }
+  /* 입력칸 — 포장재별로 하나씩. 비우면 생산량으로 자동 계산한 값이 쓰인다 */
+  function icePackFieldsHtml(prod, r) {
+    const auto = reportPackMap({ productId: prod.id, produced: num(r && r.produced, 0), packUse: {} });
+    const typed = (r && r.packTyped) || {};
+    if (!packLinksOf(prod).length) return '';
+    return `<div class="inline wrap">` + packLinksOf(prod).map((l, i) => {
+      const v = typed[l.name];
+      const a = num(auto[l.name], 0);
+      return `<div class="field">
+            <label>${esc(l.label || '')} 사용량 (${esc(packLinkUnit(l))})</label>
+            <input type="number" min="0" step="${packLinkDigits(l) ? '0.1' : '1'}" data-packlink="${i}" data-packname="${esc(l.name)}" value="${esc(v === undefined || v === null ? '' : v)}" placeholder="${esc(a ? fmt(a, packLinkDigits(l)) : '0')}">
+          </div>`;
+    }).join('') + `</div>
+        <div class="hint" id="vinylHint">${icePackHintText(prod, r)}</div>`;
+  }
+  /* 인쇄 시트 '■ 세부 내용' 맨 아래 줄 — 비닐(롤)·박스·아웃박스 사용량(전병 시트와 같은 모양) */
+  function icePackCells(prod, input) {
+    const m = icePackAuto(prod, input);
+    const links = packLinksOf(prod).slice(0, 3);
+    let html = '';
+    for (let i = 0; i < 3; i++) {
+      const l = links[i];
+      if (!l) { html += '<td class="h"></td><td class="n"></td>'; continue; }
+      const q = num(m[l.name], 0);
+      const isRoll = (l.op || 'mul') === 'div';
+      html += `<td class="h">${esc(l.label || '')}사용량${isRoll ? '(롤)' : ''}</td>` +
+        `<td class="n">${q ? fmt(q, isRoll ? 1 : 0) : ''}</td>`;
+    }
+    return html;
+  }
+
   function refreshReportLive() {
     const prod = productById(App.report.productId);
     if (!prod) return;
@@ -3853,6 +4000,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     if (ph && isPboxProduct(prod)) ph.textContent = pboxHintText(prod, App.report);
     const ch = $('#cookieHint');
     if (ch && prod.kind === 'icecream') ch.textContent = cookieHintText(prod, App.report);
+    const vh = $('#vinylHint');
+    if (vh && prod.kind === 'icecream') vh.textContent = icePackHintText(prod, App.report);
     const dh = $('#producedHint');
     if (dh && prod.kind !== 'icecream') dh.textContent = producedHintText(prod, App.report);
     const hr = $('#hrHint');
@@ -4203,9 +4352,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       -생산량/hr : 0000ea        * 이커머스 - 0ea   3P - 0ea
       *컨티뉴스 프리저 셋팅값
       -크림 : 0        -오버런 : 61 → 66        (그날 바뀐 칸은 '기존값 → 변경값'으로)
-      -점성 : 0        -온도 : 0℃        -실린더 온도 : 0℃        -믹스 속도 : 0
+      -점성 : 0        -온도 : 0℃
      생산량/hr 은 생산량 ÷ 기계가동시간으로 자동. 3P·이커머스는 냉동실 앱에서 딸려온 수량(ea).
-     불량수량 줄은 없앴다(2026-12-05 요청). */
+     불량수량 줄은 없앴다(2026-12-05 요청). 실린더 온도·믹스 속도 줄은 없앴다(2026-12-07 요청). */
   function iceNoteText(input) {
     const note = String(input.note == null ? '' : input.note);
     /* 예전 일보처럼 메모 칸에 이미 양식이 통째로 들어 있으면 그 글자를 그대로 쓴다 */
@@ -4228,9 +4377,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       ' -크림 : ' + val('cream'),
       ' -오버런 : ' + val('overrun'),
       ' -점성 : ' + val('viscosity'),
-      ' -온도 : ' + val('tempC', '℃'),
-      ' -실린더 온도 : ' + val('cylinderTemp', '℃'),
-      ' -믹스 속도 : ' + val('mixSpeed')
+      ' -온도 : ' + val('tempC', '℃')
     ];
     const memo = note.trim();
     return lines.join('\n').replace(/[ \t]+$/gm, '') + (memo ? '\n' + memo : '');
@@ -4269,7 +4416,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         <tr><td class="h">생산량(ea)</td><td class="n y">${fmt(c.produced)}</td><td class="n">${c.target ? pct(c.achievePct) : ''}</td><td class="h">생산 인원(명)</td><td class="n">${esc(input.people === undefined ? '' : input.people)}</td><td></td></tr>
         <tr><td class="h">믹스사용량(kg)</td><td class="n">${fmt(c.mixKg, 2)}</td><td>믹스손실율(%)</td><td class="n">${c.mixInKg ? fmt(c.mixLossPct, 2) : ''}</td><td class="h">기계가동시간</td><td class="n y">${esc(mh || '')}</td></tr>
         <tr><td class="h">최대 생산수량(ea)</td><td class="n">${c.maxEa ? fmt(c.maxEa, 2) : ''}</td><td>과자손실율(%)</td><td class="n">${c.cookieIn ? fmt(c.cookieLossPct, 2) : ''}</td><td class="h">급속냉동(분)</td><td class="n">${esc(input.freezeHours || '')}</td></tr>
-        <tr><td class="h">생산속도(rpm)</td><td class="n">${esc(input.rpm || '')}</td><td class="h">포장 종료시간</td><td class="n">${esc(input.packEnd || '')}</td><td class="h">과자 투입(ea)</td><td class="n">${fmt(c.cookieIn)}</td></tr>`;
+        <tr><td class="h">생산속도(rpm)</td><td class="n">${esc(input.rpm || '')}</td><td class="h">포장 종료시간</td><td class="n">${esc(input.packEnd || '')}</td><td class="h">과자 투입(ea)</td><td class="n">${fmt(c.cookieIn)}</td></tr>
+        <tr>${icePackCells(prod, input)}</tr>`;
     } else {
       const c = calcDough(prod, input.batches);
       if (!c) return '<div class="sheet">배합표가 연결되지 않은 품목입니다.</div>';
@@ -4428,6 +4576,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         rpm: num(App.report.rpm), machineHours: num(App.report.machineHours), freezeHours: num(App.report.freezeHours),
         start: App.report.start || '', end: App.report.end || '', packEnd: App.report.packEnd || '',
         people: num(App.report.people),
+        /* 포장재 사용량 — 입력칸에 직접 적은 값만 저장한다. 빈 칸은 생산량으로 자동 계산 */
+        packUse: packTypedOf(App.report),
         note: App.report.note || '', updatedAt: new Date().toISOString()
       };
       /* 아이스크림 — 출고(3P·이커머스) + 프리저 셋팅값(그날 중간 변경값 포함)도 함께 저장.
@@ -4509,7 +4659,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       if (!App.mock) {
         App.state.reports = (App.state.reports || []).filter(r => r.id !== rep.id).concat(rep);
       }
-      App._stockCache = {};
+      App._stockCache = {}; clearAutoPackCache();
       toast(App.mock ? '미리보기: 저장되었습니다(서버 전송 안 함)' : '생산일보를 저장했습니다.');
       renderReport(); renderLedger(); renderOrder();
     } catch (e) { toast(e.message, true); }
@@ -4599,7 +4749,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const isClosed = !!rec.closed;
     $('#ledgerNote').innerHTML =
       `${esc(dateLabel(App.date))} (${weekday(App.date)}) · 전일재고 기준 ${prevDate ? esc(dateLabel(prevDate)) : '—'} · ` +
-      (isClosed ? '<b>마감된 날짜</b> — 기록된 사용량·재고를 그대로 보여 줍니다.'
+      (isClosed ? '<b>마감된 날짜</b> — 기록된 사용량·재고를 그대로 보여 줍니다 (포장재 사용량은 생산일보에서 자동).'
         : '<b>진행 중</b> — 생산일보 저장 시 사용량과 재고량이 자동으로 다시 계산됩니다 · 전일재고 칸을 누르면 직접 수정할 수 있습니다.');
 
     const head = `<colgroup><col class="c-name"><col class="c-num"><col class="c-num"><col class="c-num"><col class="c-num"><col class="c-note"></colgroup>
@@ -4630,10 +4780,10 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       `<tr><th class="stick" style="border-top:2px solid #000">품목</th><th style="border-top:2px solid #000">재고량<br>(개/롤)</th><th style="border-top:2px solid #000">입고량<br>(개/롤)</th><th style="border-top:2px solid #000">사용량<br>(개/롤)</th><th style="border-top:2px solid #000">재고량<br>(개/롤)</th><th style="border-top:2px solid #000">재질</th></tr>` +
       packs.map((p, i) => `<tr${i >= 32 ? ' class="b"' : ''}>
         <td class="stick l"><b>${esc(p.name)}</b>${packMoveHtml(p)}</td>
-        <td class="n in-cell open-cell${p.prevManual ? ' fixed' : ''}" data-open="pack|${esc(p.name)}" tabindex="0" role="button" title="눌러서 ${esc(p.name)} 전일재고(재고량) 직접 수정">${fmt(p.prev)}${p.prevManual ? '<span class="man" title="직접 수정한 전일재고">✎</span>' : ''}</td>
-        <td class="n in-cell" data-inbound="pack|${esc(p.name)}" tabindex="0" role="button" title="눌러서 ${esc(p.name)} 입고 수량 넣기">${p.inbound ? fmt(p.inbound) : ''}</td>
-        <td class="n">${p.usage ? fmt(p.usage) : ''}</td>
-        <td class="n ${p.stock < 0 ? 'neg' : ''}">${fmt(p.stock)}</td>
+        <td class="n in-cell open-cell${p.prevManual ? ' fixed' : ''}" data-open="pack|${esc(p.name)}" tabindex="0" role="button" title="눌러서 ${esc(p.name)} 전일재고(재고량) 직접 수정">${fmtPack(p.prev)}${p.prevManual ? '<span class="man" title="직접 수정한 전일재고">✎</span>' : ''}</td>
+        <td class="n in-cell" data-inbound="pack|${esc(p.name)}" tabindex="0" role="button" title="눌러서 ${esc(p.name)} 입고 수량 넣기">${p.inbound ? fmtPack(p.inbound) : ''}</td>
+        <td class="n"${p.manual ? '' : ' title="생산일보에서 들어온 사용량입니다 — 수불일지에서 손으로 넣으면 그 값이 우선합니다"'}>${p.usage ? fmtPack(p.usage) : ''}${p.manual ? '' : (p.auto ? '<span class="autotag">자동</span>' : '')}</td>
+        <td class="n ${p.stock < 0 ? 'neg' : ''}">${fmtPack(p.stock)}</td>
         <td class="l"><input class="mini" type="text" data-material="${esc(p.name)}" value="${esc(p.material || '')}" title="재질을 적으면 그대로 저장됩니다"></td>
       </tr>`).join('') : '';
 
@@ -4751,7 +4901,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       await api('saveLedger', { date: App.date, ledger: rec });
       S().ledger = S().ledger || {};
       S().ledger[App.date] = rec;
-      App._stockCache = {};
+      App._stockCache = {}; clearAutoPackCache();
       closeModal();
       toast(v === ''
         ? `${name} 전일재고를 자동 이월로 돌렸습니다.`
@@ -4797,7 +4947,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       try {
         await api('saveLedger', { date: App.date, ledger: rec });
         S().ledger[App.date] = rec;
-        App._stockCache = {};
+        App._stockCache = {}; clearAutoPackCache();
         closeModal();
         toast(n + '개 품목의 재고를 수정했습니다.');
         renderLedger(); renderOrder();
@@ -5256,7 +5406,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       await api('saveLedger', { date: App.date, ledger: rec });
       S().ledger = S().ledger || {};
       S().ledger[App.date] = rec;
-      App._stockCache = {};
+      App._stockCache = {}; clearAutoPackCache();
       App.importXls = null;
       closeModal();
       renderLedger(); renderOrder(); renderTabCounts();
@@ -5555,7 +5705,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     try {
       await api('saveLedger', { date: date, ledger: rec });
       S().ledger[date] = rec;
-      App._stockCache = {};
+      App._stockCache = {}; clearAutoPackCache();
       if (App.date !== date) {
         App.date = date;
         try { localStorage.setItem(LS.date, date); } catch (e) { /* 무시 */ }
@@ -7242,7 +7392,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       for (let i = 0; i < dates.length; i++) {
         await api('saveLedger', { date: dates[i], ledger: S().ledger[dates[i]] });
       }
-      App._stockCache = {};
+      App._stockCache = {}; clearAutoPackCache();
       const store = receivedStore();
       /* 무슨 날짜에 무슨 품목을 몇 kg 넣었는지 그대로 남긴다 — [↩️ 입고 되돌리기]가 이 값을 빼서 되돌린다 */
       store[st.base] = { at: new Date().toISOString(), undone: false,
@@ -7299,7 +7449,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       for (let i = 0; i < dates.length; i++) {
         await api('saveLedger', { date: dates[i], ledger: S().ledger[dates[i]] });
       }
-      App._stockCache = {};
+      App._stockCache = {}; clearAutoPackCache();
       st.undone = true;
       st.undoneAt = new Date().toISOString();
       store[base] = st;
@@ -7871,7 +8021,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const dates = Object.keys(touched).sort();
       for (let i = 0; i < dates.length; i++) await api('saveLedger', { date: dates[i], ledger: touched[dates[i]] });
       dates.forEach(d => { S().ledger[d] = touched[d]; });
-      App._stockCache = {};
+      App._stockCache = {}; clearAutoPackCache();
       /* 실제로 맞았는지 확인 — 안 맞는 원료가 있으면 숨기지 않고 알린다 */
       const after = ledgerRows(App.date).rows;
       const bad = targets.filter(it => {
@@ -7913,9 +8063,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         <td class="note-cell">${ledgerNoteText(r, 2)}</td></tr>`).join('')
       + ledgerBlankRows(36 - rows.length);
     const packRowsHtml = packs.map(p => `<tr>
-        <td class="l">${esc(p.name)}${packMoveText(p)}</td><td class="n">${fmt(p.prev)}</td>
-        <td class="n">${p.inbound ? fmt(p.inbound) : ''}</td><td class="n">${p.usage ? fmt(p.usage) : ''}</td>
-        <td class="n">${fmt(p.stock)}</td><td>${esc(p.material || '')}</td></tr>`).join('')
+        <td class="l">${esc(p.name)}${packMoveText(p)}</td><td class="n">${fmtPack(p.prev)}</td>
+        <td class="n">${p.inbound ? fmtPack(p.inbound) : ''}</td><td class="n">${p.usage ? fmtPack(p.usage) : ''}</td>
+        <td class="n">${fmtPack(p.stock)}</td><td>${esc(p.material || '')}</td></tr>`).join('')
       + ledgerBlankRows(61 - packs.length);
     return `<div class="sheet doc compact ledger">
       <table class="xls lg lg-mat">
@@ -7944,9 +8094,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         <td class="n">${r.inbound ? fmt(r.inbound, 2) : ''}</td><td class="n">${r.usage ? fmt(r.usage, 2) : ''}</td>
         <td class="n">${fmt(r.stock, 2)}</td><td class="l">${ledgerNoteText(r, 2)}</td></tr>`).join('')
       + ledgerBlankRows(36 - rows.length);
-    const pack = packs.map(p => `<tr><td class="l">${esc(p.name)}${packMoveText(p)}</td><td class="n">${fmt(p.prev)}</td>
-        <td class="n">${p.inbound ? fmt(p.inbound) : ''}</td><td class="n">${p.usage ? fmt(p.usage) : ''}</td>
-        <td class="n">${fmt(p.stock)}</td><td>${esc(p.material || '')}</td></tr>`).join('')
+    const pack = packs.map(p => `<tr><td class="l">${esc(p.name)}${packMoveText(p)}</td><td class="n">${fmtPack(p.prev)}</td>
+        <td class="n">${p.inbound ? fmtPack(p.inbound) : ''}</td><td class="n">${p.usage ? fmtPack(p.usage) : ''}</td>
+        <td class="n">${fmtPack(p.stock)}</td><td>${esc(p.material || '')}</td></tr>`).join('')
       + ledgerBlankRows(61 - packs.length);
     return `<table>${LEDGER_COLS}
         <tr><td colspan="4" rowspan="2" class="ttl">원부재료 수불일지</td><th class="t">작 성</th><th class="t">승 인</th></tr>
@@ -8955,6 +9105,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     /* 전일재고 직접 수정 — 그 날짜의 기초/전일재고를 다른 전산 수량에 맞춘다 */
     opening: openOpeningStock, saveOpening: saveOpeningStock,
     rowsOf: ledgerRows, packsOf: packRows, stockOf: stockMap,
+    /* 포장재 자동 사용량(생산일보 → 수불일지) — 테스트 핸들 */
+    autoPack: autoPackUsage, reportPack: reportPackMap, packLinks: packLinksOf,
+    icePack: icePackAuto, iceCells: icePackCells,
     /* 📥 엑셀 기초재고 — 파일 읽기·비교·반영 (테스트에서 file input 으로도 돌린다) */
     importFile: importLedgerFile, compare: importCompare, applyImport: applyImportStock,
     book: () => App.importXls, pickSheet: (n) => { if (App.importXls) { App.importXls.picked = n; renderImportModal(); } },
