@@ -446,7 +446,6 @@ table.tbl td.act{text-align:right}
 .xls.screen .spec-edit .pen{font-size:9px;margin-left:3px;opacity:.55;vertical-align:top}
 .xls.screen .spec-edit.custom{color:#0f172a;border-bottom-style:solid;border-bottom-color:#94a3b8}
 .xls.screen .spec-edit.empty{font-size:9.5px;color:#9aa3ad;border-bottom-style:dotted}
-.xls.screen .spec-edit.empty .pen{margin-left:2px}
 /* 포장재 줄 — 스펙이 없을 때는 이름 옆에 작은 ✎ 만 (마우스를 올리면 보인다 · 손가락 화면에서는 늘 흐리게) */
 .xls.screen .spec-pen{display:inline;margin-left:5px;padding:0 2px;border:0;background:none;font-family:inherit;
   font-size:10px;line-height:1;color:#94a3b8;cursor:pointer;opacity:0;transition:opacity .12s}
@@ -3369,7 +3368,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   }
   /* ───────── 품목 이름 아래 기본 스펙 (2026-12-07) ─────────
      수불일지 표에서 품목 이름 밑에 보이는 스펙(포장 단위로 셈한 값)을 화면에서 바로 고칠 수 있게 한다.
-     현장 스펙이 포장 단위와 다르거나 비어 있는 품목이 있어, 화면에서 바로 고칠 수 있게 한다.
+     현장 스펙이 포장 단위와 달라 보이는 품목이 있다.
      · 고친 값은 품목 자료(ingredient.ledgerSpec)에 남겨 구글 시트에도 같이 저장한다 → 다음에 열어도 그대로.
      · 이 기기(localStorage)에도 한 벌 남겨, 연결이 끊겨 저장이 실패해도 화면에 남고 다음 로그인에 다시 올린다.
      · 비우거나 기본값과 같게 저장하면 고친 값을 지워 원래 기본값으로 돌린다.
