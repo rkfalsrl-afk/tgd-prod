@@ -434,6 +434,26 @@ table.tbl td.act{text-align:right}
 .xls.screen td.open-cell:focus{outline:2px solid #f59e0b;outline-offset:-2px}
 .xls.screen .man{font-size:9.5px;color:#b45309;margin-left:3px;font-weight:800;vertical-align:super}
 .xls.screen .autotag{font-size:9px;color:#0f766e;margin-left:3px;font-weight:700;vertical-align:super;letter-spacing:-.02em}
+/* 수불일지 — 품목 이름 아래 기본 스펙을 눌러 직접 고친다 (2026-12-07)
+   · 스펙 글자 자체가 단추다(점선 밑줄). 비어 있는 품목은 '＋ 스펙'으로 보인다.
+   · 직접 고친 품목은 밑줄을 실선으로 두고 ✎ 를 붙인다.
+   · 좁은 화면(640px 이하)에서는 지금처럼 스펙 글자를 숨기고 ✎ 만 남긴다. */
+.xls.screen .spec-edit{display:inline;margin-left:6px;padding:0;border:0;background:none;font-family:inherit;
+  font-size:10.5px;font-weight:600;color:var(--muted);line-height:1.3;text-align:left;white-space:nowrap;
+  cursor:pointer;border-bottom:1px dashed rgba(15,23,42,.28);border-radius:2px}
+.xls.screen .spec-edit:hover{color:#1d4ed8;border-bottom-color:#1d4ed8;background:rgba(29,78,216,.07)}
+.xls.screen .spec-edit:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
+.xls.screen .spec-edit .pen{font-size:9px;margin-left:3px;opacity:.55;vertical-align:top}
+.xls.screen .spec-edit.custom{color:#0f172a;border-bottom-style:solid;border-bottom-color:#94a3b8}
+.xls.screen .spec-edit.empty{font-size:9.5px;color:#9aa3ad;border-bottom-style:dotted}
+.xls.screen .spec-edit.empty .pen{margin-left:2px}
+/* 포장재 줄 — 스펙이 없을 때는 이름 옆에 작은 ✎ 만 (마우스를 올리면 보인다 · 손가락 화면에서는 늘 흐리게) */
+.xls.screen .spec-pen{display:inline;margin-left:5px;padding:0 2px;border:0;background:none;font-family:inherit;
+  font-size:10px;line-height:1;color:#94a3b8;cursor:pointer;opacity:0;transition:opacity .12s}
+.xls.screen tbody tr:hover .spec-pen{opacity:.85}
+.xls.screen .spec-pen:focus-visible{opacity:1;outline:2px solid #2563eb;outline-offset:1px}
+@media (hover:none){.xls.screen .spec-pen{opacity:.5}}
+@media (prefers-reduced-motion:reduce){.xls.screen .spec-pen{transition:none}}
 
 /* 배합표 양식 */
 .xls-form{background:#fff;border:1px solid var(--line);border-radius:10px;padding:3mm;overflow-x:auto}
@@ -1222,6 +1242,13 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   .xls.screen th,.xls.screen td{font-size:11px;padding:5px 4px}
   .xls.screen thead th{font-size:10px;line-height:1.2}
   .xls.screen .sub{display:none}
+  /* 기본 스펙 — 좁은 화면에서는 글자를 숨기고 ✎ 만 (표 너비는 그대로) */
+  .xls.screen .spec-edit{margin-left:3px;border-bottom:0;background:none;padding:2px 4px}
+  .xls.screen .spec-edit .spec-txt{display:none}
+  .xls.screen .spec-edit .pen{font-size:12px;margin-left:0;opacity:.55}
+  /* 스펙이 없던 품목은 좁은 화면에서 ＋ 만 남긴다 */
+  .xls.screen .spec-edit.empty::after{content:'＋';font-size:12px;line-height:1;vertical-align:top}
+  .xls.screen .spec-pen{padding:2px 4px;font-size:12px;opacity:.5}
   .xls.screen .subw{display:block;margin-left:0;font-size:9.5px;line-height:1.15;margin-top:1px}
   .xls.screen .adjbtn{font-size:9px;padding:1px 3px;margin-right:2px}
   .lg-screen .c-name{width:31%}
@@ -1626,6 +1653,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     closePack: 'sp_close_pack',
     /* 🍦 아이스크림 프리저·설비 셋팅값 — 품목별 마지막 수치(오버런·점성·온도 등)를 이 기기에 남긴다 */
     iceSet: 'tgd_sp_ice_set',
+    /* ✏️ 품목 기본 스펙 직접 수정 — 구글 시트에 아직 못 올렸거나 연결이 끊긴 값을 이 기기에 남긴다 */
+    itemSpec: 'sp_item_spec',
     /* 위 3가지(명단·주간 발주 계획·추가 품목)를 구글 시트와 맞추기 위한 이 기기 쪽 기록 시각 */
     auxMeta: 'sp_aux_meta'
   };
@@ -2298,6 +2327,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     if (!App.state || !App.state.products) throw new Error('데이터를 불러오지 못했습니다.');
     /* 1) 구글 시트에 더 새 값이 있으면 이 기기 값(명단·주간 발주 계획·추가 품목)을 그것으로 바꾼다 */
     App._auxAdopted = syncAuxFromServer(App.state.aux || {});
+    /* 1-b) 아직 못 올린 품목 기본 스펙(이 기기에만 있는 값)을 다시 올린다 */
+    syncPendingItemSpecs();
     /* 2) 발주서 [+ 품목 추가]로 이 기기에서 만든 품목을 다시 붙인다 */
     mergeAddedProducts();
   }
@@ -3336,6 +3367,37 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     App._stockCache[date] = map;
     return map;
   }
+  /* ───────── 품목 이름 아래 기본 스펙 (2026-12-07) ─────────
+     수불일지 표에서 품목 이름 밑에 보이는 스펙(포장 단위로 셈한 값)을 화면에서 바로 고칠 수 있게 한다.
+     현장 스펙이 포장 단위와 다르거나 비어 있는 품목이 있어, 화면에서 바로 고칠 수 있게 한다.
+     · 고친 값은 품목 자료(ingredient.ledgerSpec)에 남겨 구글 시트에도 같이 저장한다 → 다음에 열어도 그대로.
+     · 이 기기(localStorage)에도 한 벌 남겨, 연결이 끊겨 저장이 실패해도 화면에 남고 다음 로그인에 다시 올린다.
+     · 비우거나 기본값과 같게 저장하면 고친 값을 지워 원래 기본값으로 돌린다.
+     · 원료 이름·스펙 값은 코드에 적지 않는다 — 비공개 자료(S().ingredients)에서만 온다. */
+  function packSpecText(ing) {
+    const q = num(ing && ing.packQty);
+    return q >= 1000 ? `${fmt(q / 1000, 1)}kg/${(ing && ing.packUnit) || ''}` : '';
+  }
+  function readSpecStore() {
+    try { const v = JSON.parse(localStorage.getItem(LS.itemSpec) || '{}'); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; }
+  }
+  function writeSpecStore(o) {
+    try { localStorage.setItem(LS.itemSpec, JSON.stringify(o || {})); } catch (e) { /* 저장 실패는 무시 */ }
+  }
+  const specKeyOf = (kind, name) => kind + '|' + name;
+  function specTarget(kind, name) {
+    return (S().ingredients || []).find(i => i.name === name && (kind === 'pack' ? i.group === 'pack' : i.group === 'material')) || null;
+  }
+  /* 이름 밑 기본 스펙 단추 — 스펙 글자 자체가 단추다(누르면 수정 창). 스펙이 없으면 ‘＋ 스펙’으로 보인다. */
+  function specBtn(kind, name, spec, custom) {
+    const has = !!String(spec || '').trim();
+    const cls = 'spec-edit' + (custom ? ' custom' : '') + (has ? '' : ' empty');
+    const title = (custom ? '직접 고친 기본 스펙 — 눌러서 수정' : '기본 스펙을 눌러서 수정') + ' · ' + name;
+    return `<button type="button" class="${cls}" data-spec-edit="${esc(kind)}|${esc(name)}" title="${esc(title)}"` +
+      ` aria-label="${esc(name)} 기본 스펙 수정">` +
+      `<span class="spec-txt">${has ? esc(spec) : '＋ 스펙'}</span>${has ? '<span class="pen" aria-hidden="true">✎</span>' : ''}</button>`;
+  }
+
   function ledgerRows(date) {
     const rec = (S().ledger || {})[date] || {};
     const prev = prevLedgerDate(date);
@@ -3348,10 +3410,15 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const fixed = rec.fixed && name in rec.fixed;
       const openManual = !!(rec.openFixed && name in rec.openFixed);
       const alias = (ing.aliases || []).join(', ');
-      const packSub = num(ing.packQty) >= 1000 ? `${fmt(num(ing.packQty) / 1000, 1)}kg/${ing.packUnit || ''}` : '';
+      const specDef = packSpecText(ing);
+      const specCustom = ing.ledgerSpec != null;
       return {
         name, unit: ing.unit || 'kg',
-        sub: alias ? `별칭 ${alias}` : packSub,
+        /* 이름 아래 — ‘별칭 …’은 그대로 두고, 기본 스펙은 따로 한 칸으로 보인다(눌러서 수정) */
+        sub: alias ? `별칭 ${alias}` : '',
+        spec: specCustom ? String(ing.ledgerSpec) : specDef,
+        specDef: specDef,
+        specCustom: specCustom,
         /* 전일재고 — 직접 수정한 날은 그 값, 아니면 앞 날짜 재고 이월 */
         prev: openManual ? num(rec.openFixed[name]) : num(prevMap[name]),
         prevAuto: num(prevMap[name]),
@@ -3399,6 +3466,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const isFixed = rec.packFixed && ing.name in rec.packFixed;
       return {
         name: ing.name,
+        /* 이름 밑 기본 스펙 — 포장재는 품목 자료의 spec, 직접 고친 값이 있으면 그것 */
+        spec: ing.ledgerSpec != null ? String(ing.ledgerSpec) : String(ing.spec || ''),
+        specCustom: ing.ledgerSpec != null,
         prev: prev,
         prevAuto: basePrev,
         prevManual: openManual,
@@ -5200,7 +5270,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const body = rows.map(r => {
       const mismatch = r.manual && Math.abs(r.usage - r.auto) > 0.005;
       return `<tr>
-        <td class="stick l"><b>${esc(r.name)}</b>${mismatch ? `<span class="warn-dot" title="기록 ${fmt(r.usage, 2)}kg · 자동합산 ${fmt(r.auto, 2)}kg"></span>` : ''}${r.sub ? `<span class="sub">${esc(r.sub)}</span>` : ''}</td>
+        <td class="stick l"><b>${esc(r.name)}</b>${mismatch ? `<span class="warn-dot" title="기록 ${fmt(r.usage, 2)}kg · 자동합산 ${fmt(r.auto, 2)}kg"></span>` : ''}${r.sub ? `<span class="sub">${esc(r.sub)}</span>` : ''}${specBtn('material', r.name, r.spec, r.specCustom)}</td>
         <td class="n in-cell open-cell${r.prevManual ? ' fixed' : ''}" data-open="material|${esc(r.name)}" tabindex="0" role="button" title="눌러서 ${esc(r.name)} 전일재고 직접 수정">${fmt(r.prev, 2)}${r.prevManual ? '<span class="man" title="직접 수정한 전일재고">✎</span>' : ''}</td>
         <td class="n in-cell" data-inbound="material|${esc(r.name)}" tabindex="0" role="button" title="눌러서 ${esc(r.name)} 입고 수량 넣기">${r.inbound ? fmt(r.inbound, 2) : ''}</td>
         <td class="n in-cell open-cell" data-usage="material|${esc(r.name)}" tabindex="0" role="button" title="눌러서 ${esc(r.name)} 사용량 직접 수정 — 지금 ${r.manualRaw ? '기록된(직접 수정) 값' : '생산일보 자동값'} ${fmt(r.usage, 3)}kg">${r.usage ? fmt(r.usage, 3) : ''}${r.manualRaw ? '<span class="man" title="직접 수정한 사용량">✎</span>' : ''}</td>
@@ -5213,7 +5283,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const packHtml = packs.length ?
       `<tr><th class="stick" style="border-top:2px solid #000">품목</th><th style="border-top:2px solid #000">재고량<br>(개/롤)</th><th style="border-top:2px solid #000">입고량<br>(개/롤)</th><th style="border-top:2px solid #000">사용량<br>(개/롤)</th><th style="border-top:2px solid #000">재고량<br>(개/롤)</th><th style="border-top:2px solid #000">재질</th></tr>` +
       packs.map((p, i) => `<tr${i >= 32 ? ' class="b"' : ''}>
-        <td class="stick l"><b>${esc(p.name)}</b>${packMoveHtml(p)}</td>
+        <td class="stick l"><b>${esc(p.name)}</b>${p.spec ? specBtn('pack', p.name, p.spec, p.specCustom) : `<button type="button" class="spec-pen" data-spec-edit="pack|${esc(p.name)}" title="기본 스펙 넣기 — 눌러서 수정" aria-label="${esc(p.name)} 기본 스펙 수정">✎</button>`}${packMoveHtml(p)}</td>
         <td class="n in-cell open-cell${p.prevManual ? ' fixed' : ''}" data-open="pack|${esc(p.name)}" tabindex="0" role="button" title="눌러서 ${esc(p.name)} 전일재고(재고량) 직접 수정">${fmtPack(p.prev)}${p.prevManual ? '<span class="man" title="직접 수정한 전일재고">✎</span>' : ''}</td>
         <td class="n in-cell" data-inbound="pack|${esc(p.name)}" tabindex="0" role="button" title="눌러서 ${esc(p.name)} 입고 수량 넣기">${p.inbound ? fmtPack(p.inbound) : ''}</td>
         <td class="n in-cell open-cell" data-usage="pack|${esc(p.name)}" tabindex="0" role="button" title="눌러서 ${esc(p.name)} 사용량 직접 수정 — 지금 ${p.manual ? '직접 수정값' : '생산일보 자동값'} ${fmtPack(p.usage)}개">${p.usage ? fmtPack(p.usage) : ''}${p.manual ? '<span class="man" title="직접 수정한 사용량">✎</span>' : (p.auto ? '<span class="autotag">자동</span>' : '')}</td>
@@ -5423,6 +5493,102 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
           + (unpinned ? ' 실사(고정) 재고는 풀었습니다.' : ''));
       renderLedger(); renderOrder(); renderTabCounts();
     } catch (e) { toast(e.message, true); }
+  }
+
+  /* ───────── 품목 기본 스펙 직접 수정 (2026-12-07) ─────────
+     수불일지 표의 품목 이름 밑 스펙을 누르면 이 창이 열린다.
+     · 저장하면 품목 자료에 남기고(saveIngredient) 구글 시트에도 같이 들어간다 — 다음에 열어도 그대로.
+     · 연결이 끊겨 서버 저장이 실패하면 이 기기에 남겨 두고, 다음 로그인에 다시 올린다.
+     · 비우거나 기본값과 같게 두면 고친 값을 지워 원래 기본값으로 돌린다.
+     — window.prompt/confirm 금지(Android WebView), 자체 모달을 쓴다. */
+  function openSpecEdit(spec) {
+    const p = String(spec || '').split('|');
+    const kind = p[0] === 'pack' ? 'pack' : 'material';
+    const name = p.slice(1).join('|');
+    if (!name) return;
+    const ing = specTarget(kind, name);
+    if (!ing) { toast('품목을 찾을 수 없습니다.', true); return; }
+    const def = kind === 'pack' ? String(ing.spec || '') : packSpecText(ing);
+    const custom = ing.ledgerSpec != null;
+    const shown = custom ? String(ing.ledgerSpec) : def;
+    modal(`<div class="modal-h"><h3>기본 스펙 수정</h3><button class="x" data-close>×</button></div>
+      <div class="modal-b">
+        <p style="margin:0 0 10px"><b>${esc(name)}</b> · ${kind === 'pack' ? '포장재' : '원료'}</p>
+        <div class="field" style="margin:0">
+          <label for="specIn">이름 밑에 보이는 기본 스펙</label>
+          <input type="text" id="specIn" maxlength="40" value="${esc(shown)}" placeholder="${esc(def || '예) 1박스 = 10개')}" aria-label="${esc(name)} 기본 스펙">
+          <div class="hint">지금 기본값 <b>${esc(def || '없음')}</b> — 비우거나 기본값과 같게 저장하면 기본값으로 돌아갑니다.</div>
+        </div>
+        <p class="hint" style="margin-top:10px">고친 스펙은 이 앱의 수불일지에 쓰고, 구글 시트에도 같이 저장해 다음에 열어도 그대로 남습니다.<br>인쇄·엑셀 양식은 원본 모양을 지키려고 바뀌지 않습니다.</p>
+      </div>
+      <div class="modal-f">
+        <button class="btn" data-close>취소</button>
+        <button class="btn" id="specDefault" title="고친 값을 지우고 원래 기본값으로 돌린다">기본값으로</button>
+        <button class="btn primary" id="specSave">저장</button>
+      </div>`);
+    const inp = $('#specIn');
+    if (inp) { try { inp.focus(); if (inp.select) inp.select(); } catch (e) { /* 무시 */ } }
+    $('#specSave').addEventListener('click', () => saveItemSpec(kind, name, inp ? inp.value : ''));
+    $('#specDefault').addEventListener('click', () => saveItemSpec(kind, name, ''));
+    if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveItemSpec(kind, name, inp.value); } });
+  }
+  /* 스펙 저장 — ''이거나 기본값과 같으면 고친 값을 지운다 */
+  async function saveItemSpec(kind, name, value) {
+    const ing = specTarget(kind, name);
+    if (!ing) { toast('품목을 찾을 수 없습니다.', true); return; }
+    const def = kind === 'pack' ? String(ing.spec || '') : packSpecText(ing);
+    const v = String(value == null ? '' : value).replace(/\s+/g, ' ').trim().slice(0, 40);
+    const cleared = (v === '' || v === def);
+    const at = new Date().toISOString();
+    const key = specKeyOf(kind, name);
+    if (cleared) delete ing.ledgerSpec; else ing.ledgerSpec = v;
+    ing.ledgerSpecAt = at;
+    /* 이 기기에 한 벌 — 서버 저장이 실패해도 새로 고침에 남고, 다음 로그인에 다시 올린다 */
+    const store = readSpecStore();
+    if (cleared) delete store[key]; else store[key] = { v: v, at: at, kind: kind, name: name };
+    writeSpecStore(store);
+    closeModal();
+    renderLedger();
+    toast(cleared
+      ? `${name} 스펙을 기본값(${def || '없음'})으로 돌렸습니다.`
+      : `${name} 스펙을 '${v}'로 바꿨습니다 — 구글 시트에도 저장합니다.`);
+    try {
+      const res = await api('saveIngredient', { ingredient: ing });
+      if (res && res.ingredient) Object.assign(ing, res.ingredient);
+      const done = readSpecStore();
+      if (done[key] && done[key].at === at) { delete done[key]; writeSpecStore(done); }
+    } catch (e) {
+      toast(`${name} 스펙을 이 기기에만 저장했습니다 — 연결되면 다시 올립니다.`, true);
+    }
+    renderLedger();
+  }
+  /* 로그인해 자료를 받으면 — 아직 못 올린 스펙(이 기기에만 있는 값)을 다시 올린다.
+     구글 시트 값이 더 새로우면 그 값을 쓰고 이 기기 값은 버린다. */
+  function syncPendingItemSpecs() {
+    const store = readSpecStore();
+    const keys = Object.keys(store);
+    if (!keys.length) return;
+    keys.forEach(k => {
+      const p = k.split('|');
+      const kind = p[0] === 'pack' ? 'pack' : 'material';
+      const name = p.slice(1).join('|');
+      const ing = specTarget(kind, name);
+      if (!ing) { delete store[k]; return; }
+      const at = Date.parse((store[k] && store[k].at) || '') || 0;
+      const srvAt = Date.parse(ing.ledgerSpecAt || '') || 0;
+      if (srvAt >= at) { delete store[k]; return; }
+      if (store[k].v === '') delete ing.ledgerSpec; else ing.ledgerSpec = store[k].v;
+      ing.ledgerSpecAt = store[k].at;
+      try {
+        Promise.resolve(api('saveIngredient', { ingredient: ing }))
+          .then(() => {
+            const s2 = readSpecStore();
+            if (s2[k] && s2[k].at === store[k].at) { delete s2[k]; writeSpecStore(s2); }
+          })
+          .catch(() => { /* 오프라인이면 다음에 다시 */ });
+      } catch (e) { /* 주소가 없으면 이 기기에만 */ }
+    });
+    writeSpecStore(store);
   }
 
   /* 월말 재고 일괄 수정 */
@@ -9086,6 +9252,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       /* 사용량 칸을 누르면 그 품목의 사용량을 직접 수정하는 창이 열린다 */
       const use = e.target.closest('[data-usage]');
       if (use) openUsageEditModal(use.dataset.usage);
+      /* 이름 밑 기본 스펙을 누르면 스펙 수정 창이 열린다 */
+      const sp = e.target.closest('[data-spec-edit]');
+      if (sp) { e.preventDefault(); openSpecEdit(sp.dataset.specEdit); }
     });
     $('#ledgerTable').addEventListener('keydown', e => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -9673,6 +9842,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     opening: openOpeningStock, saveOpening: saveOpeningStock,
     /* 사용량 직접 수정 — 그 날짜만 생산일보 자동값 대신 실제 사용량으로 박는다 */
     usageOpen: openUsageEditModal, saveUsage: saveUsageQty,
+    /* 이름 밑 기본 스펙 직접 수정 (2026-12-07) — 테스트 핸들 */
+    specOpen: openSpecEdit, saveSpec: saveItemSpec, specDefault: packSpecText, specOf: specTarget,
+    specPending: readSpecStore, specSync: syncPendingItemSpecs,
     rowsOf: ledgerRows, packsOf: packRows, stockOf: stockMap,
     /* 포장재 자동 사용량(생산일보 → 수불일지) — 테스트 핸들 */
     autoPack: autoPackUsage, reportPack: reportPackMap, packLinks: packLinksOf,
