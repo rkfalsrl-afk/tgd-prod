@@ -7826,7 +7826,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   function setupPWA() {
     if (!/^https?:$/.test(location.protocol)) return;   /* 파일로 열면 조용히 넘긴다 */
     if ('serviceWorker' in navigator) {
-      try { navigator.serviceWorker.register('./sw.js').catch(() => {}); } catch (e) { /* 무시 */ }
+      /* 범위(scope)를 이 앱 폴더로 명시 — 같은 오리진의 냉동실 앱(tgd-freezer)과 섞이지 않게 */
+      try { navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(() => {}); } catch (e) { /* 무시 */ }
     }
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
