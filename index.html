@@ -2074,6 +2074,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     renderAll();
     clearLoginPin();
     setLockMsg('');
+    setRetryVisible(false);
     /* 구글 시트에 더 새 명단·주간 발주표가 있어 이 기기 값을 바꿨을 때만 알려 준다 */
     const adopted = App._auxAdopted || [];
     if (adopted.length && !App.mock) {
@@ -8159,6 +8160,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       else { App.state = null; App.user = null; App.mock = false; }
       $('#app').hidden = true; $('#lockScreen').hidden = false;
       clearLoginPin();
+      setRetryVisible(false);   /* 저장된 로그인을 지웠으니 [다시 시도]도 감춘다 */
       setLockMsg(preview ? '미리보기 데이터 · 비밀번호 ' + (App.mockPin || '0000') : '', preview);
       $('#modeChip').hidden = true;
     });
