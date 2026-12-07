@@ -325,9 +325,12 @@ table.tbl td.act{text-align:right}
 
 /* ───────── 생산일보 A4 시트 — 태극당 원본 엑셀 격자 그대로 (2026-12-07) ─────────
    칸 배치·열 폭·행 높이는 buildReportSheet 가 원본에서 잰 mm 값으로 직접 넣는다.
-   여기서는 선 굵기(원본 thin/hair 차이)·음영·글꼴만 맞춘다. */
+   여기서는 선 굵기(원본 thin/hair 차이)·음영·글꼴만 맞춘다.
+   글꼴은 원본 워크북(「태극당 광주공장_생산일보(26.12.03)모,초,땅콩,(4구)」·「신규 생산일보 모음집」)의
+   셀 서식 그대로 **굴림 10pt 굵게**(제목 16pt 굵게) — 윈도우에서 '굴림', 영문 윈도우에서 'Gulim' 으로 잡힌다. */
 .rpt-tbl{border-collapse:collapse;table-layout:fixed;background:#fff;color:#000;
-  font-family:"Gulim","굴림","Malgun Gothic","맑은 고딕",sans-serif}
+  font-family:"굴림","Gulim","굴림체","GulimChe","맑은 고딕","Malgun Gothic",
+  "Apple SD Gothic Neo","Noto Sans CJK KR","NanumGothic",sans-serif}
 .rpt-tbl td{padding:0 .4mm;text-align:center;vertical-align:middle;overflow:hidden;
   font-size:8.5pt;line-height:1.1;font-weight:700;white-space:nowrap;
   border:.15mm solid #000;background:#fff}
@@ -348,10 +351,19 @@ table.tbl td.act{text-align:right}
 .rpt-tbl td.note-line{text-align:left;padding-left:1mm;white-space:pre;line-height:1.15;overflow:hidden}
 .rpt-tbl .nl{overflow:hidden;white-space:pre;line-height:1.15}
 .rpt-tbl .nl:has(.note-in){white-space:pre-wrap}
+/* 특이사항 통짜 칸 — 메모 줄바꿈을 그대로 살리고 칸 안에서만 보이게 */
+.rpt-tbl td.note .nl{white-space:pre-wrap}
 .rpt-tbl td.note-line.wrap{white-space:pre-line}
+/* 특이사항 통짜 칸에 줄이 많으면 글자를 줄여 칸 안에 들어가게 한다(시트 배율 규칙보다 우선) */
+.rp-monaka .rpt-tbl td.note.note-sm,.rp-jeon .rpt-tbl td.note.note-sm,.rp-ice .rpt-tbl td.note.note-sm,
+.rpt-tbl td.note.note-sm{font-size:7pt;line-height:1.12}
+.rp-monaka .rpt-tbl td.note.note-xs,.rp-jeon .rpt-tbl td.note.note-xs,.rp-ice .rpt-tbl td.note.note-xs,
+.rpt-tbl td.note.note-xs{font-size:6.6pt;line-height:1.08;padding:.8mm 1.2mm}
 .rpt-tbl td.note-sm{font-size:7pt;line-height:1.12}
 .rpt-tbl .rp-logo{display:block;margin:0 auto;width:auto}
 .rpt-tbl td.rp-ttl{font-size:13.6pt;font-weight:800;letter-spacing:2px}
+/* 원본에서 굵기를 안 준 칸(작 성·승 인·반죽횟수)은 보통 굵기 */
+.rpt-tbl td.fw4{font-weight:400}
 .rpt-tbl .rp-lead{font-weight:400;font-size:8.6pt}
 /* 원본 시트별 인쇄 배율만큼 글자도 같이 줄인다(모나카 85% · 전병 87% · 아이스크림 93%) */
 .rp-monaka .rpt-tbl td{font-size:8.5pt}
@@ -797,7 +809,7 @@ table.xls.rc .rc-del{position:absolute;right:1px;top:50%;transform:translateY(-5
 .sheet-tabs.drag-on{background:#eef4ff}
 .sheet-tab:hover{border-color:#94a3b8;background:#f8fbfd}
 .sheet-tab.on{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 4px 12px -8px rgba(37,99,235,.9)}
-.sheet-tab .em{font-size:13px;line-height:1}
+.sheet-tab .em{font-size:15px;line-height:1}
 .sheet-tab .dot{width:6px;height:6px;border-radius:50%;background:#3b82f6;flex:0 0 auto}
 .sheet-tab.on .dot{background:#9ec2ff}
 @media(max-width:640px){
@@ -1332,6 +1344,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
 <linearGradient id="mgiBack" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#d6b07c"/><stop offset="1" stop-color="#a87e49"/></linearGradient>
 <linearGradient id="mgiShell" x1=".15" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="#f7e3c1"/><stop offset=".5" stop-color="#e5c089"/><stop offset="1" stop-color="#c7975a"/></linearGradient>
 <linearGradient id="mgiCell" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#fffbf2"/><stop offset=".45" stop-color="#f8e3c1"/><stop offset="1" stop-color="#dab47e"/></linearGradient>
+<linearGradient id="spJeonShell" x1=".15" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="#f0d09a"/><stop offset=".55" stop-color="#dfb371"/><stop offset="1" stop-color="#bf8d4a"/></linearGradient>
+<linearGradient id="spJeonCell" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#fff7e4"/><stop offset=".5" stop-color="#f6ddb2"/><stop offset="1" stop-color="#e0bb81"/></linearGradient>
+<clipPath id="spJeonClip"><circle cx="12" cy="12" r="8.55"/></clipPath>
 </defs></svg>
 
 <div id="app" hidden>
@@ -1434,7 +1449,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
             <h2>A4 인쇄 미리보기</h2>
             <span class="sub" id="previewName"></span>
             <div class="right">
-              <button class="btn sm primary" id="btnSaveReport" title="이 시트의 생산일보를 저장합니다"><span data-ic="save"></span>저장</button>
+              <button class="btn sm primary" id="btnSaveReport" title="그날 담긴 생산일보를 모두 저장합니다"><span data-ic="save"></span>저장</button>
               <button class="btn sm" id="btnPrintReport"><span data-ic="printer"></span>인쇄</button>
               <button class="btn sm" id="btnPrintAllReport"><span data-ic="printer"></span>전체 인쇄</button>
               <button class="btn sm" id="btnXlsReport"><span data-ic="sheet"></span>엑셀</button>
@@ -2323,8 +2338,28 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   const wfIcon = (size) => `<span class="ic" style="font-size:${size || 15}px">${SVG_WAFER_IC}</span>`;
   /** 냉동 모나카 아이스크림(웨이퍼 두 장 맞붙임) 아이콘 — size 는 px */
   const iceIcon = (size) => `<span class="ic" style="font-size:${size || 15}px">${SVG_ICE_IC}</span>`;
-  /** 분류 아이콘 — 과자류·아이스크림류는 위 SVG, 전병류는 선형 전병 아이콘 */
-  const catIcon = (key, size) => (key === 'icecream' ? iceIcon(size) : key === 'jeonbyeong' ? ic('cracker', size) : wfIcon(size));
+  /* 전병(동그란 전병 과자) — 원 안에 3×3 격자 눌린 자국. 작은 탭 아이콘에서도 모양이 살게
+     가는 선 대신 채운 칸으로 그렸다(2026-12-07 — 선형 아이콘이 13px 에서 뭉개 보이던 것 교체). */
+  const SVG_JEON_IC = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+    '<circle cx="12" cy="12" r="10.35" fill="url(#spJeonShell)" stroke="#9d7136" stroke-width="1.15"/>' +
+    '<g clip-path="url(#spJeonClip)" fill="url(#spJeonCell)" stroke="#b9873f" stroke-width=".5" stroke-linejoin="round">' +
+    '<rect x="3.75" y="3.75" width="4.9" height="4.9" rx=".95"/>' +
+    '<rect x="9.55" y="3.75" width="4.9" height="4.9" rx=".95"/>' +
+    '<rect x="15.35" y="3.75" width="4.9" height="4.9" rx=".95"/>' +
+    '<rect x="3.75" y="9.55" width="4.9" height="4.9" rx=".95"/>' +
+    '<rect x="9.55" y="9.55" width="4.9" height="4.9" rx=".95"/>' +
+    '<rect x="15.35" y="9.55" width="4.9" height="4.9" rx=".95"/>' +
+    '<rect x="3.75" y="15.35" width="4.9" height="4.9" rx=".95"/>' +
+    '<rect x="9.55" y="15.35" width="4.9" height="4.9" rx=".95"/>' +
+    '<rect x="15.35" y="15.35" width="4.9" height="4.9" rx=".95"/>' +
+    '</g>' +
+    '<circle cx="12" cy="12" r="8.55" fill="none" stroke="#a2763a" stroke-width=".85"/>' +
+    '<path d="M6.7 7.3a6.7 6.7 0 0 1 3.9-2.1" fill="none" stroke="#fff8ea" stroke-width="1.1" stroke-linecap="round" opacity=".85"/>' +
+    '</svg>';
+  /** 전병(동그란 과자) 아이콘 — size 는 px */
+  const jeonIcon = (size) => `<span class="ic" style="font-size:${size || 15}px">${SVG_JEON_IC}</span>`;
+  /** 분류 아이콘 — 과자류·아이스크림류·전병류 모두 원본 과자 모양 SVG */
+  const catIcon = (key, size) => (key === 'icecream' ? iceIcon(size) : key === 'jeonbyeong' ? jeonIcon(size) : wfIcon(size));
 
   /* ───────── 화면 아이콘 — 버튼·탭·제목의 기본 이모지를 선형 SVG 로 통일 (v19)
      Lucide 모양(24×24 · stroke 1.8 · currentColor)으로 앱 전체가 같은 결을 쓴다.
@@ -3855,7 +3890,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
             <label>${rpLabel}</label>
             ${rpQtyBarHtml(prod, r)}
             <input type="number" id="inBatches" min="0" step="0.1" value="${esc(r.batches)}">
-            <div class="hint">1회 = ${fmt(calcDough(prod, 1) ? calcDough(prod, 1).perBatch : 0)}g 배합</div>
+            <div class="hint">1회 = ${fmt(calcDough(prod, 1) ? calcDough(prod, 1).doughPerBatch : 0)}g 배합</div>
           </div>
           ${isPboxProduct(prod) ? `<div class="field">
             <label>P박스 수량 (개)</label>
@@ -4559,8 +4594,6 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
      불량수량 줄은 없앴다(2026-12-05 요청). 실린더 온도·믹스 속도 줄은 없앴다(2026-12-07 요청). */
   function iceNoteText(input) {
     const note = String(input.note == null ? '' : input.note);
-    /* 예전 일보처럼 메모 칸에 이미 양식이 통째로 들어 있으면 그 글자를 그대로 쓴다 */
-    if (/생산\s*량\s*\/\s*hr/.test(note)) return note;
     const h = num(input.machineHours, 0);
     const q = num(input.produced, 0);
     const hr = (h > 0 && q > 0) ? fmt(q / h) : '';
@@ -4573,8 +4606,17 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       return (a === '' ? '—' : a) + (b !== '' ? ' → ' + b : '') + (unit || '');
     };
     const ea = (v) => (pick(v) === '' ? '' : fmt(num(v, 0)) + 'ea');
+    /* 맨 윗줄은 **늘 지금 입력칸 값으로 새로 쓴다** — 예전 일보 메모에 박혀 있는 옛 숫자
+       (이커머스 0ea·3P 0ea)에 갇혀 입력한 수량이 안 바뀌던 문제 수정(2026-12-07 요청). */
+    const head = ' -생산량/hr : ' + hr + 'ea        * 이커머스 - ' + ea(input.ecomQty) + '   3P - ' + ea(input.p3Qty);
+    /* 예전 일보처럼 메모 칸에 이미 양식이 통째로 들어 있으면 그 글자를 그대로 쓰되,
+       생산량/hr·이커머스·3P 줄만은 지금 값으로 다시 쓴다 */
+    if (/생산\s*량\s*\/\s*hr/.test(note)) {
+      const rest = note.split('\n').filter(l => !/^\s*[-*]?\s*생산\s*량\s*\/\s*hr/.test(l));
+      return [head].concat(rest).join('\n').replace(/[ \t]+$/gm, '');
+    }
     const lines = [
-      ' -생산량/hr : ' + hr + 'ea        * 이커머스 - ' + ea(input.ecomQty) + '   3P - ' + ea(input.p3Qty),
+      head,
       ' *컨티뉴스 프리저 셋팅값',
       ' -크림 : ' + val('cream'),
       ' -오버런 : ' + val('overrun'),
@@ -4631,7 +4673,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     R.push(gap(4.9));
     R.push(row(17.45,
       cell(11, '<span class="rp-lead">아래와 같이 생산 작업일지를 제출합니다.</span>', 'nb', 2)
-      + cell(6, '작  성', 'ta h') + cell(6, '승  인', 'ta h')));
+      + cell(6, '작  성', 'ta h fw4') + cell(6, '승  인', 'ta h fw4')));
     R.push(row(69.8, cell(6, '', 'ta') + cell(6, '', 'ta')));
 
     /* ③ 날짜 · 제품명 (+ 반죽횟수 — 아이스크림 원본에는 없다) */
@@ -4640,7 +4682,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     R.push(row(24.95, isIce
       ? cell(8, '생산 제품명', 'h tb tl') + cell(15, esc(prod.name), 'tb tr')
       : cell(8, '생산 제품명', 'h tb tl') + cell(5, esc(prod.name), 'tb')
-        + cell(5, '반죽횟수', 'h tb') + cell(5, esc(fmt(num(input.batches, 0), 1)), 'tb tr')));
+        + cell(5, '반죽횟수', 'h tb fw4') + cell(5, esc(fmt(num(input.batches, 0), 1)), 'tb tr')));
     R.push(gap(4.9));
 
     /* ④ ■ 배 합 비 율 — 원본은 이 줄만 위쪽에 가는 선을 긋는다 */
@@ -4654,9 +4696,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const mixOut = c.mixInKg || c.mixKg;
       const rows = [
         ['아이스크림 믹스(kg)', fmt(c.gramPerEa, 1) + ' g/ea', fmt(mixOut, 2)],
-        [esc(c.cookieName || '모나카과자') + '(ea)', fmt(perEa, 0) + ' ea/ea', fmt(c.cookieIn, 0)],
-        ['P박스(개)', '', c.pboxes ? fmt(c.pboxes, 1) : '']
+        [esc(c.cookieName || '모나카과자') + '(ea)', fmt(perEa, 0) + ' ea/ea', fmt(c.cookieIn, 0)]
       ];
+      /* 'P박스(개)' 줄은 인쇄·미리보기에서 뺐다(2026-12-07 요청). 입력 폼의 P박스 계산은 그대로. */
       const slots = Math.max(10, rows.length);
       for (let i = 0; i < slots; i++) {
         const it = rows[i];
@@ -4793,23 +4835,27 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       R.push(row(53.45, cell(10, clip(53.45, `<div class="note-in">${esc(noteLines)}</div>`, 2.2), 'note ta')
         + cell(1, '비고', 'h ta') + cell(12, esc(input.remark || ''), 'l ta')));
     } else if (!showPpl) {
-      /* 전병·아이스크림 원본: 머리 한 줄 + 줄마다 한 줄씩 적는 빈 칸.
-         아이스크림은 7줄(생산량/hr·불량·프리저 셋팅값 4줄) + 맨 아래 최대 생산수량. */
-      const lines = (isIce ? iceNoteText(input) : String(input.note || '')).split('\n');
+      /* 전병·아이스크림 원본: 머리 한 줄 + 그 아래는 **안쪽 가로선이 없는 통짜 빈 칸 하나**.
+         원본 엑셀도 특이사항 칸 안에는 가로 구분선을 긋지 않는다(2026-12-07 요청).
+         여러 줄 메모는 칸 안에서 pre-wrap 으로 줄바꿈해 흐르고, 넘치면 칸 안에서 자른다.
+         칸 높이는 원본 행 높이 합(전병 4줄×16.15pt · 아이스크림 6줄×15pt) 그대로 둬 A4 1쪽을 지킨다.
+         아이스크림 맨 아래 '최대 생산수량(ea)' 줄은 원본에서도 특이사항 칸과 선으로 나뉜 별도 칸이다. */
+      const noteText = isIce ? iceNoteText(input) : String(input.note || '');
+      const lines = noteText.split('\n');
       const slots = isIce ? 6 : 4;
-      const dense = lines.length > slots ? ' note-sm' : '';
+      const linePt = isIce ? 15 : 16.15;
+      const boxPt = linePt * slots;
+      const dense = lines.length > slots * 2 ? ' note-xs' : (lines.length > slots ? ' note-sm' : '');
+      /* 보이는 줄을 칸 높이에 맞춰 통째로 자른다 — 반 줄이 잘려 보이지 않게 줄 높이의 배수로 max-height 를 준다 */
+      const fsPt = dense === ' note-xs' ? 6.6 : (dense === ' note-sm' ? 7 : (isIce ? 9.3 : 8.7));
+      const lhF = dense === ' note-xs' ? 1.08 : (dense === ' note-sm' ? 1.12 : 1.2);
+      const lhPx = fsPt * 96 / 72 * lhF;
+      const padMm = dense === ' note-xs' ? 1.6 : 2;
+      const fitLines = Math.max(1, Math.floor((boxPt * RP_PT2MM * s - padMm) * 96 / 25.4 / lhPx));
       R.push(row(isIce ? 24.95 : 18, cell(23, '특  이  사  항', 'h ta')));
-      for (let i = 0; i < slots; i++) {
-        const last = i === slots - 1;
-        const txt = last ? lines.slice(i).join('\n') : (lines[i] || '');
-        R.push(row(isIce ? 15 : 16.15, cell(23, clip(isIce ? 15 : 16.15, esc(txt), 0.3),
-          `l note-line${dense}${last ? ' wrap tb' : ''}`)));
-      }
-      if (isIce) {
-        const c = calcIce(prod, input.produced, input.pboxes, iceOptsOf(input));
-        R.push(row(15, cell(8, '최대 생산수량(ea)', 'h ta tb') + cell(1, c.maxEa ? fmt(c.maxEa, 2) : '', 'ta tb')
-          + cell(14, '', 'ta tb')));
-      }
+      R.push(row(boxPt, cell(23, `<div class="nl" style="max-height:${(fitLines * lhPx).toFixed(2)}px">${esc(noteText)}</div>`,
+        'l note' + dense)));
+      /* 아이스크림 맨 아래 '최대 생산수량(ea)' 줄은 2026-12-07 요청으로 뺐다 */
     } else {
       /* 인원 현황을 체크한 전병·아이스크림 — 특이사항 왼쪽, 인원 현황 오른쪽(앱에서 켠 칸) */
       const lines = (isIce ? iceNoteText(input) : String(input.note || '')).split('\n');
@@ -4825,11 +4871,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         const right = pr ? cell(3, pr[0], 'h ta') + cell(5, esc(pr[1]), pr[2]) : (i < 3 ? cell(8, '', 'ta') : '');
         R.push(row(15, left + right));
       }
-      if (isIce) {
-        const c = calcIce(prod, input.produced, input.pboxes, iceOptsOf(input));
-        R.push(row(15, cell(8, '최대 생산수량(ea)', 'h ta tb') + cell(1, c.maxEa ? fmt(c.maxEa, 2) : '', 'ta tb')
-          + cell(14, '', 'ta tb')));
-      }
+      /* 아이스크림 맨 아래 '최대 생산수량(ea)' 줄은 2026-12-07 요청으로 뺐다 */
     }
 
     return `<div class="sheet doc rp-${kind}"><table class="rpt-tbl" style="width:${(RP_COLS.reduce((a, b) => a + b, 0) * RP_PX2MM * s).toFixed(2)}mm">`
@@ -4846,13 +4888,15 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     if (btn) btn.hidden = !saved;
   }
 
-  async function saveReport() {
-    const prod = productById(App.report.productId);
-    if (!prod) { toast('품목을 선택하세요.', true); return; }
+  /* ───────── 생산일보 저장 ─────────
+     한 품목의 저장본(rep)을 만드는 규칙은 한 곳에만 둔다 —
+     [저장]은 그날 담긴 품목 전부를 이 규칙으로 저장한다(2026-12-07 요청). */
+  function buildReportRecord(prod, form) {
+    const f = form || {};
     let rep;
     if (prod.kind === 'icecream') {
-      const c = calcIce(prod, App.report.produced, App.report.pboxes, iceOptsOf(App.report));
-      if (!c.produced) { toast('완제품 생산량을 입력하세요.', true); return; }
+      const c = calcIce(prod, f.produced, f.pboxes, iceOptsOf(f));
+      if (!c.produced) return { error: '완제품 생산량을 입력하세요.' };
       rep = {
         id: `rep_${App.date.replace(/-/g, '')}_${prod.id}`,
         date: App.date, productId: prod.id, productName: prod.name, kind: 'icecream',
@@ -4863,96 +4907,149 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         targetEa: round(c.target, 4), achievePct: isFinite(c.achievePct) ? round(c.achievePct, 4) : null,
         maxEa: round(c.maxEa, 4),
         cookieName: c.cookieName, cookieEa: c.cookieIn, cookiePboxes: c.pboxes, cookiePerPbox: c.perPbox,
-        rpm: num(App.report.rpm), machineHours: num(App.report.machineHours), freezeHours: num(App.report.freezeHours),
-        start: App.report.start || '', end: App.report.end || '', packEnd: App.report.packEnd || '',
-        people: num(App.report.people),
+        rpm: num(f.rpm), machineHours: num(f.machineHours), freezeHours: num(f.freezeHours),
+        start: f.start || '', end: f.end || '', packEnd: f.packEnd || '',
+        people: num(f.people),
         /* 포장재 사용량 — 입력칸에 직접 적은 값만 저장한다. 빈 칸은 생산량으로 자동 계산 */
-        packUse: packTypedOf(App.report),
-        note: App.report.note || '', updatedAt: new Date().toISOString()
+        packUse: packTypedOf(f),
+        note: f.note || '', updatedAt: new Date().toISOString()
       };
       /* 아이스크림 — 출고(3P·이커머스) + 프리저 셋팅값(그날 중간 변경값 포함)도 함께 저장.
          저장한 셋팅값은 그 품목의 다음 기본값이 된다(이 기기 + 구글 시트 aux). */
       ['p3Qty', 'ecomQty']
         .concat(ICE_SETS.map(x => x.k), ICE_SETS.map(x => x.k + 'Chg'))
         .forEach(k => {
-          rep[k] = App.report[k] === undefined || App.report[k] === null ? '' : String(App.report[k]).trim();
+          rep[k] = f[k] === undefined || f[k] === null ? '' : String(f[k]).trim();
         });
-      rememberIceSet(prod.id, App.report);
     } else {
-      const c = calcDough(prod, App.report.batches);
-      if (!c || !c.batches) { toast('반죽횟수를 입력하세요.', true); return; }
+      const c = calcDough(prod, f.batches);
+      if (!c || !c.batches) return { error: '반죽횟수를 입력하세요.' };
       rep = {
         id: `rep_${App.date.replace(/-/g, '')}_${prod.id}`,
         date: App.date, productId: prod.id, productName: prod.name, kind: 'dough',
-        batches: c.batches, produced: num(App.report.produced), outputUnit: prod.outputUnit,
+        batches: c.batches, produced: num(f.produced), outputUnit: prod.outputUnit,
         splitWeight: prod.splitWeight, items: c.items, totalG: round(c.totalG, 2),
         doughG: round(c.doughG, 2), toppingG: round(c.toppingG, 2),
         target: round(c.target, 2),
-        start: App.report.start || '', end: App.report.end || '', people: num(App.report.people),
-        machineHours: num(App.report.machineHours),
-        note: App.report.note || '', updatedAt: new Date().toISOString()
+        start: f.start || '', end: f.end || '', people: num(f.people),
+        machineHours: num(f.machineHours),
+        note: f.note || '', updatedAt: new Date().toISOString()
       };
       /* 전병류 — 포장 시작·종료도 함께 저장해 다시 열 때 그대로 살아나게 한다 */
       if (isJeonProduct(prod)) {
-        rep.packStart = App.report.packStart || '';
-        rep.packEnd = App.report.packEnd || '';
+        rep.packStart = f.packStart || '';
+        rep.packEnd = f.packEnd || '';
       }
       /* 모나카·과자류 — P박스 수량도 함께 저장해야 불러오기에서 그대로 되살아난다 */
       if (isPboxProduct(prod)) {
-        const pb = pboxCalc(prod, App.report);
+        const pb = pboxCalc(prod, f);
         rep.cookiePboxes = pb.pboxes;
         rep.cookiePerPbox = pb.per;
         rep.producedPbox = pb.pboxes;
       }
     }
-    rep.s1Qty = num(App.report.s1Qty); rep.s1Hours = num(App.report.s1Hours);
-    rep.s3Qty = num(App.report.s3Qty); rep.s3Hours = num(App.report.s3Hours);
+    rep.s1Qty = num(f.s1Qty); rep.s1Hours = num(f.s1Hours);
+    rep.s3Qty = num(f.s3Qty); rep.s3Hours = num(f.s3Hours);
     /* 모나카·과자류 — 호기별 체크·가동시간·생산량·고정여부를 함께 저장 */
     if (isPboxProduct(prod)) {
       MACH_DEFS.forEach(m => {
-        rep[m.on] = machOn(App.report, m) ? 1 : 0;
-        rep[m.h] = machNum(App.report, m, 'h');
-        rep[m.q] = machNum(App.report, m, 'q');
-        rep[m.fx] = App.report[m.fx] === '1' ? 1 : 0;
-        rep[m.hx] = App.report[m.hx] === '1' ? 1 : 0;
+        rep[m.on] = machOn(f, m) ? 1 : 0;
+        rep[m.h] = machNum(f, m, 'h');
+        rep[m.q] = machNum(f, m, 'q');
+        rep[m.fx] = f[m.fx] === '1' ? 1 : 0;
+        rep[m.hx] = f[m.hx] === '1' ? 1 : 0;
       });
-      rep.machSeed = num(App.report.machSeed, 0);
+      rep.machSeed = num(f.machSeed, 0);
     }
     /* 인원 현황 — 열외인원에서 현재인원을 계산해 함께 저장한다 */
-    const ppl = peopleCalc(App.report.totalPeople, App.report.excludedPeople);
+    const ppl = peopleCalc(f.totalPeople, f.excludedPeople);
     rep.totalPeople = ppl.total === '' ? '' : num(ppl.total);
     rep.excludedPeople = ppl.total === '' ? '' : (ppl.excluded === '' ? 0 : num(ppl.excluded));
     rep.currentPeople = ppl.current === '' ? '' : num(ppl.current);
-    rep.remark = App.report.remark || '';
+    rep.remark = f.remark || '';
     /* 👥 연차·반차·결근 — 담긴 목록·마지막 반영 글도 함께 저장해야 [⤵ 오늘 인원 불러오기]와 재개방에서
        이름·사유가 그대로 살아난다 */
-    rep.leaves = (Array.isArray(App.report.leaves) ? App.report.leaves : [])
+    rep.leaves = (Array.isArray(f.leaves) ? f.leaves : [])
       .filter(x => x && String(x.name || '').trim() && String(x.reason || '').trim())
       .map(x => ({ name: String(x.name).trim(), reason: String(x.reason).trim(), team: x.team || '' }));
-    rep.leaveRemark = App.report.leaveRemark || '';
-    rep.leaveApplied = num(App.report.leaveApplied, 0);
-    rep.leaveManualEx = num(App.report.leaveManualEx, 0);
+    rep.leaveRemark = f.leaveRemark || '';
+    rep.leaveApplied = num(f.leaveApplied, 0);
+    rep.leaveManualEx = num(f.leaveManualEx, 0);
     /* 전병·아이스크림 — 특이사항은 원본 시트대로 늘 출력하므로 늘 저장하고,
        인원 현황은 체크한 때만 저장한다 (체크 안 한 칸은 빈 값) */
-    rep.showPeople = (isPboxProduct(prod) || App.report.showPeople === '1') ? 1 : 0;
+    rep.showPeople = (isPboxProduct(prod) || f.showPeople === '1') ? 1 : 0;
     rep.showNote = 1;
     if (!isPboxProduct(prod) && !rep.showPeople) {
       rep.totalPeople = ''; rep.excludedPeople = ''; rep.currentPeople = ''; rep.remark = '';
       rep.leaves = []; rep.leaveRemark = ''; rep.leaveApplied = 0; rep.leaveManualEx = 0;
     }
-    /* 저장한 품목은 그날 시트 목록에 들어 있고, 시트도 열려 있는 상태로 둔다 */
+    return { rep };
+  }
+
+  /* 저장본 내용 비교용 서명 — updatedAt 만 다르면 '안 고친 것'으로 본다(키 순서는 무시) */
+  function reportSignature(r) {
+    if (!r) return '';
+    return JSON.stringify(Object.keys(r).filter(k => k !== 'updatedAt').sort().map(k => [k, r[k]]));
+  }
+
+  /* [저장] — 그날(App.date) 담긴 품목 전부를 한 번에 저장한다.
+     · 아직 저장 안 한 탭, 값을 고친 탭만 저장하고 이미 같은 내용이면 건너뛴다.
+     · 수불일지·발주는 저장이 끝난 뒤 한 번만 다시 그린다. */
+  async function saveReport() {
     syncForms();
-    if (!isPicked(prod.id)) App.picked = (App.picked || []).concat([prod.id]);
-    App.generated = true;
-    try {
-      await api('saveReport', { report: rep });
-      if (!App.mock) {
-        App.state.reports = (App.state.reports || []).filter(r => r.id !== rep.id).concat(rep);
+    const activeId = App.report && App.report.productId;
+    const ids = [];
+    (App.picked && App.picked.length ? App.picked : [activeId]).forEach(id => {
+      if (id && ids.indexOf(id) < 0) ids.push(id);
+    });
+    if (activeId && ids.indexOf(activeId) < 0) ids.push(activeId);
+    if (!ids.length) { toast('품목을 선택하세요.', true); return; }
+
+    const savedNames = [], sameNames = [], emptyNames = [];
+    let firstError = '';
+    for (const id of ids) {
+      const prod = productById(id);
+      if (!prod) continue;
+      const form = formOf(id);
+      const built = buildReportRecord(prod, form);
+      if (built.error) {
+        emptyNames.push(prod.name);
+        if (id === activeId && !firstError) firstError = built.error;
+        continue;
       }
-      App._stockCache = {}; clearAutoPackCache();
-      toast(App.mock ? '미리보기: 저장되었습니다(서버 전송 안 함)' : '생산일보를 저장했습니다.');
-      renderReport(); renderLedger(); renderOrder();
-    } catch (e) { toast(e.message, true); }
+      const rep = built.rep;
+      const prev = (App.state.reports || []).find(r => r.id === rep.id);
+      if (prev && reportSignature(prev) === reportSignature(rep)) { sameNames.push(prod.name); continue; }
+      try {
+        await api('saveReport', { report: rep });
+        if (!App.mock) {
+          App.state.reports = (App.state.reports || []).filter(r => r.id !== rep.id).concat(rep);
+        }
+        if (prod.kind === 'icecream') rememberIceSet(prod.id, form);
+        savedNames.push(prod.name);
+      } catch (e) {
+        toast(e.message, true);
+        return;
+      }
+    }
+
+    /* 저장한 품목은 그날 시트 목록에 들어 있고, 시트도 열려 있는 상태로 둔다 */
+    if (savedNames.length) {
+      App.generated = true;
+      ids.forEach(id => { if (!isPicked(id)) App.picked = (App.picked || []).concat([id]); });
+    }
+    App._stockCache = {}; clearAutoPackCache();
+    if (savedNames.length) {
+      const head = App.mock ? '미리보기: ' : '';
+      toast(`${head}생산일보 ${savedNames.length}건을 저장했습니다. — ${savedNames.join(', ')}`);
+    } else if (firstError) {
+      toast(firstError, true);
+    } else if (sameNames.length) {
+      toast('이미 모두 저장되어 있습니다. — ' + sameNames.join(', '));
+    } else {
+      toast('저장할 생산일보가 없습니다.', true);
+    }
+    if (savedNames.length || sameNames.length) { renderReport(); renderLedger(); renderOrder(); }
   }
 
   /* ───────── 2. 수불일지 ───────── */
@@ -8542,11 +8639,15 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     + 'vertical-align:middle;mso-number-format:"\\@";word-break:keep-all}'
     + 'th,.h{background:#d9d9d9;font-weight:800}.g{background:#d7e4bd}.y{background:#ffff00}.b{background:#dce6f1}'
     + '.n{text-align:right}.l{text-align:left}.t{background:#fff}'
-    + '.note{text-align:left;vertical-align:top;white-space:pre-wrap}'
+    + '.note{text-align:left;vertical-align:top;white-space:pre-wrap}.fw4{font-weight:400}'
     + 'h2{font-size:15pt;text-align:center;letter-spacing:6pt;width:137mm;margin:0 0 3mm}'
     + 'p{margin:1.4mm 0 0.6mm;font-weight:800;font-size:9pt;width:137mm}'
     + '.pgbreak{page-break-before:always;height:0}'
     + 'br{mso-data-placement:same-cell}';
+  /* 생산일보 엑셀(.xls) — 원본 생산일보 워크북의 셀 글꼴이 '굴림'이라 생산일보만 따로 둔다.
+     (배합표·발주서 원본은 '맑은 고딕' → 그쪽은 XLS_STYLE 그대로) */
+  const REPORT_XLS_STYLE = XLS_STYLE.replace('font-family:"Malgun Gothic","맑은 고딕",sans-serif',
+    'font-family:"굴림","Gulim","굴림체","GulimChe","맑은 고딕","Malgun Gothic",sans-serif');
   function downloadExcel(name, html, style, sheetName) {
     const css = style || XLS_STYLE;
     const sheet = sheetName || '생산일보';
@@ -8877,7 +8978,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const p = productById(App.report.productId);
       if (!p) { toast('품목을 선택하세요.', true); return; }
       printExcelFromSheet(buildReportSheet(p, App.report),
-        `태극당 광주공장_생산일보(${reportFileDate()})${shortNamesOf([p])}.xls`);
+        `태극당 광주공장_생산일보(${reportFileDate()})${shortNamesOf([p])}.xls`, REPORT_XLS_STYLE);
     });
     /* 담긴 품목 전체를 엑셀 한 파일로 — 품목마다 한 장씩, 파일명은 약자 목록 */
     $('#btnXlsAllReport').addEventListener('click', () => {
@@ -8887,7 +8988,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const bodies = picked.map(p => excelBodyFromSheet(buildReportSheet(p, formOf(p.id))));
       const shorts = shortNamesOf(picked);
       downloadExcel(`태극당 광주공장_생산일보(${reportFileDate()})${shorts}.xls`,
-        bodies.join('<div class="pgbreak"></div>'));
+        bodies.join('<div class="pgbreak"></div>'), REPORT_XLS_STYLE);
     });
 
     /* [🗑 삭제] — 지금 연 시트의 저장본을 지운다. '이 날짜의 일보' 목록 카드는 없애고 이 버튼 하나로 대신한다 */
@@ -9157,8 +9258,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const title = ($('.doc-title', tmp) || $('.od-head .ttl', tmp) || $('.xls .ttl', tmp) || $('.lg-title', tmp) || {}).textContent || '';
     return `<h2>${esc((title || '').trim())}</h2>${blocks.join('')}${memoTable}`;
   }
-  function printExcelFromSheet(sheetHtml, filename) {
-    downloadExcel(filename, excelBodyFromSheet(sheetHtml));
+  function printExcelFromSheet(sheetHtml, filename, style) {
+    downloadExcel(filename, excelBodyFromSheet(sheetHtml), style);
   }
   /* 파일 이름 — 원본과 비슷하게: 태극당 광주공장_생산일보(26.12.05)모,초,옛.xls */
   function reportFileDate() { return String(App.date || '').slice(2).replace(/-/g, '.'); }
