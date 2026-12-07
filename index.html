@@ -1204,6 +1204,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       <button type="submit" class="btn primary lock-btn" id="loginBtn">로그인</button>
     </form>
     <div class="lock-foot">
+      <button type="button" class="linkbtn" id="btnRetryAuto" hidden>저장된 로그인으로 다시 시도</button>
       <button class="linkbtn" id="btnApiSetup">연결 설정</button>
       <span class="lock-note" style="margin:0">비밀번호 4~20자</span>
     </div>
@@ -1915,15 +1916,39 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     if (App.mock) return mockApi(action, payload);
     if (!App.api) throw new Error('연결 주소가 없습니다. 연결 설정에서 Apps Script 주소를 넣어 주세요.');
     const body = JSON.stringify(Object.assign({ action: action, token: App.token }, payload || {}));
-    const res = await fetch(App.api, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: body,
-      redirect: 'follow'
-    });
-    if (!res.ok) throw new Error('서버 응답 ' + res.status);
-    const json = await res.json();
-    if (!json || json.ok !== true) throw new Error((json && json.error) || '요청 실패');
+    let res;
+    try {
+      res = await fetch(App.api, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: body,
+        redirect: 'follow'
+      });
+    } catch (e) {
+      /* 네트워크 끊김·시간 초과 — 서버가 세션 만료라고 한 것이 아니다 */
+      const err = new Error('서버에 연결하지 못했습니다.');
+      err.code = 'network';
+      throw err;
+    }
+    if (!res.ok) {
+      /* 502·503 같은 일시적 게이트웨이 오류 — 세션이 끊긴 것은 아니다 */
+      const e = new Error('서버 응답 ' + res.status);
+      e.code = 'http_' + res.status;
+      throw e;
+    }
+    let json;
+    try { json = await res.json(); } catch (e) {
+      /* 응답이 JSON 이 아님(로그인 페이지·점검 화면 등) — 연결이 잠깐 끊긴 경우로 본다 */
+      const err = new Error('서버 응답을 읽지 못했습니다.');
+      err.code = 'bad_response';
+      throw err;
+    }
+    if (!json || json.ok !== true) {
+      const err = new Error((json && json.error) || '요청 실패');
+      /* 서버가 알려 준 사유 코드(unauthorized·locked·bad_pin …)를 그대로 실어 보낸다 */
+      err.code = json && json.code;
+      throw err;
+    }
     return json;
   }
 
@@ -2471,7 +2496,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
 
   /* 전병 반죽에 섞이지 않고 고명으로 뿌려 올리는 원료 — 정확히 이 이름들만 해당한다.
      (배합비율 표의 T's(g)·총 사용량, 원재료 사용량 표, 수불일지 차감, 발주 소요량에는 그대로 들어가고
-      '반죽량' 합계에서만 뺀다 — 2026-12-07 사용자 요청. 부분 일치로 하면 크리미땅콩버터·김치 같은
+      '반죽량' 합계에서만 뺀다 — 2026-12-07 사용자 요청. 부분 일치로 하면 땅콩버터·김치 같은
       다른 원료까지 걸리므로 이름을 공백·괄호만 지운 뒤 통째로 비교한다.) */
   const DOUGH_TOPPING_NAMES = ['김', '재래김', '돌김', '조미김', '잣', '땅콩', '땅콩분태'];
   function isDoughTopping(name) {
@@ -3631,6 +3656,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         <div class="box"><div class="k">믹스 손실</div><div class="v">${c.mixInKg ? fmt(c.mixLossPct, 2) : '—'}<small>%</small></div></div>`;
     }
     const c = calcDough(prod, App.report.batches);
+    /* 배합총량 카드 — 전병은 고명(잣·김·땅콩분태)을 뺀 반죽 중량(doughG)으로 보여 준다.
+       모나카·과자류는 고명이 없어 doughG = totalG 그대로다. (2026-12-07 사용자 요청) */
+    const mixG = c ? (c.doughG === undefined ? c.totalG : c.doughG) : 0;
     /* 전병류(box 품목) — 큰 숫자는 총 낱개(ea), 보조 줄에 box 환산을 둔다 */
     const boxPieces = prod.outputUnit === 'box' && !isPboxProduct(prod);
     const unit = (prod.outputUnit === 'box' && !boxPieces) ? 'box' : 'ea';
@@ -3640,7 +3668,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     else if (boxPieces) sub = boxPiecesText(c, prod);
     const targetNum = boxPieces ? (c ? c.pieces : 0) : (c ? c.target : 0);
     return `
-      <div class="box"><div class="k">배합총량</div><div class="v">${kg(c ? c.totalG : 0, 2)}<small>kg</small></div></div>
+      <div class="box"><div class="k">배합총량</div><div class="v">${kg(mixG, 2)}<small>kg</small></div></div>
       <div class="box"><div class="k">목표수량</div><div class="v">${fmt(targetNum, 0)}<small>${unit}</small></div>${kpiSubHtml(sub)}</div>
       <div class="box"><div class="k">달성율</div><div class="v">${c && c.target ? pct(num(App.report.produced) / c.target * 100) : '—'}<small>%</small></div></div>
       <div class="box"><div class="k">분할중량</div><div class="v">${fmt(prod.splitWeight, 1)}<small>g</small></div></div>`;
@@ -4091,8 +4119,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const batches = num(input.batches, 0);
       const split = num(prod.splitWeight, 0);
       const usedG = produced * (prod.outputUnit === 'box' ? num(prod.boxQty, 24) : 1) * split;
-      const totalG = c.totalG;                                  /* 배합총량 — 고명(잣·김·땅콩분태) 포함 */
-      /* 반죽량 — 전병은 고명을 뺀 반죽만 센다(사용량·손실·손실율·목표수량의 기준) */
+      const totalG = c.totalG;                                  /* 배합표 원료 합계 — 고명(잣·김·땅콩분태) 포함 */
+      /* 반죽량 — 전병은 고명을 뺀 반죽만 센다(배합총량 표기·사용량·손실·손실율·목표수량의 기준) */
       const doughG = (c.doughG === undefined ? c.totalG : c.doughG);
       const lossG = doughG - usedG;
       const target = c.target;
@@ -4103,7 +4131,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       mixBody = items.map(it => it
         ? `<tr><td class="h">${esc(it.name)}</td><td class="n">${fmt(it.base, 2)}</td><td class="n">${fmt(it.total, 2)}</td><td></td><td></td><td></td></tr>`
         : '<tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>').join('');
-      mixFoot = `<tr><td class="h">배합총량</td><td></td><td class="n">${fmt(totalG, 2)}</td><td class="h">분할중량(g)</td><td class="n">${split ? num(split).toFixed(1) : ''}</td><td></td></tr>`;
+      /* 배합총량 = 고명을 뺀 반죽 중량(doughG) — 2026-12-07 사용자 요청.
+         표 안의 원료 줄(김·잣·땅콩분태)과 수불일지 차감·발주 소요량은 그대로 고명을 포함한다. */
+      mixFoot = `<tr><td class="h">배합총량</td><td></td><td class="n">${fmt(doughG, 2)}</td><td class="h">분할중량(g)</td><td class="n">${split ? num(split).toFixed(1) : ''}</td><td></td></tr>`;
       const unit = prod.outputUnit === 'box' ? 'box' : 'ea';
       /* 전병류(box) — 원본 엑셀 '■ 세부 내용' 6줄 그대로.
          비닐사용량 = 생산량(box) × 8 (4구처럼 박스당수량이 15인 시트는 × 5),
@@ -5652,7 +5682,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     });
   }
 
-  /* 배합표 제목 — 원본 시트에 적힌 제목(`1_1. 모나카 과자`)이 있으면 그것을, 없으면 목록 번호.
+  /* 배합표 제목 — 원본 시트에 적힌 제목(`1_1. ○○`)이 있으면 그것을, 없으면 목록 번호.
      앱 파일에는 실제 제목을 넣지 않고 대외비 자료(recipes[].sheetTitle)에서만 가져온다. */
   function recipeSheetTitle(d, idx) {
     const t = String((d && d.sheetTitle) || '').trim();
@@ -7849,6 +7879,14 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     }
     $('#btnApiSetup').addEventListener('click', openSettings);
     $('#btnSettings').addEventListener('click', openSettings);
+    /* 저장된 로그인으로 다시 시도 — 네트워크 오류로 자동 잠금 해제가 막혔을 때만 보인다 */
+    const retryBtn = $('#btnRetryAuto');
+    if (retryBtn) retryBtn.addEventListener('click', async () => {
+      if (App.loggingIn) return;
+      retryBtn.disabled = true;
+      setLockMsg('저장된 로그인으로 다시 확인하는 중...', true);
+      try { await autoLogin(); } finally { retryBtn.disabled = false; }
+    });
 
     $('#dateInput').addEventListener('change', e => {
       goDate(e.target.value || todayISO());
@@ -8475,6 +8513,46 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   }
 
   /* ───────── 부팅 ───────── */
+  /* 저장된 로그인이 만료됐다고 서버가 분명히 알려 줬을 때(unauthorized)만 토큰을 지운다.
+     폰에서 새로고침할 때 연결이 잠깐 끊기거나 응답이 늦는 것만으로 '이 기기에서 로그인 유지'가
+     풀리지 않도록, 그런 경우에는 토큰을 그대로 두고 [다시 시도]만 띄운다. (2026-12-07 사용자 요청) */
+  function setRetryVisible(on) {
+    const b = $('#btnRetryAuto');
+    if (b) b.hidden = !on;
+  }
+  function showApp() {
+    $('#lockScreen').hidden = true;
+    $('#app').hidden = false;
+    $('#userName').textContent = (App.user && (App.user.label || App.user.name)) || '관리자';
+    $('#userAvatar').textContent = ((App.user && (App.user.name || '관')) || '관').slice(0, 1);
+    renderAll(); switchTab(App.tab);
+  }
+  async function autoLogin() {
+    const tok = readToken();
+    if (!tok || !App.api) return false;
+    App.token = tok;
+    try {
+      await loadAll();
+    } catch (e) {
+      if (e && e.code === 'unauthorized') {
+        /* 서버가 세션 만료라고 했다 — 이때만 저장된 토큰을 지운다 */
+        clearToken();
+        App.token = null;
+        setRetryVisible(false);
+        setLockMsg('저장된 로그인이 만료되었습니다. 비밀번호를 다시 입력하세요.');
+      } else {
+        /* 네트워크 끊김·응답 지연·서버 일시 오류 — 저장된 로그인은 그대로 둔다 */
+        App.token = tok;
+        setRetryVisible(true);
+        setLockMsg('서버에 연결하지 못했습니다. 잠시 뒤 [저장된 로그인으로 다시 시도]를 눌러 주세요. 이 기기의 로그인은 지우지 않았습니다.', true);
+      }
+      return false;
+    }
+    setRetryVisible(false);
+    setLockMsg('');
+    showApp();
+    return true;
+  }
   async function boot() {
     bind();
     hydrateIcons();          /* 잠금 화면 아이콘부터 바로 채운다 */
@@ -8493,26 +8571,11 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       return;
     }
     // 세션이 남아 있으면 자동 잠금 해제 시도 (이 기기 유지 localStorage → 창 세션 sessionStorage)
-    const tok = readToken();
-    if (tok && App.api) {
-      try {
-        App.token = tok;
-        await loadAll();
-        $('#lockScreen').hidden = true;
-        $('#app').hidden = false;
-        $('#userName').textContent = (App.user && (App.user.label || App.user.name)) || '관리자';
-        $('#userAvatar').textContent = ((App.user && (App.user.name || '관')) || '관').slice(0, 1);
-        renderAll(); switchTab(App.tab);
-      } catch (e) {
-        clearToken();
-        App.token = null;
-        setLockMsg('저장된 로그인이 만료되었습니다. 비밀번호를 다시 입력하세요.');
-      }
-    }
+    await autoLogin();
   }
 
   // 테스트에서 명시적으로 호출할 수 있게 노출 (데이터는 담지 않음)
-  window.__SP_APP__ = { app: App, login: doLogin, render: renderAll, switchTab: switchTab, goDate: goDate };
+  window.__SP_APP__ = { app: App, login: doLogin, render: renderAll, switchTab: switchTab, goDate: goDate, autoLogin: autoLogin };
   /* 🍪 아이콘 원문 — 냉동실 앱과 같은 글자인지 대조하는 테스트 핸들 */
   window.__SP_APP__.icons = { wafer: SVG_WAFER_IC, ice: SVG_ICE_IC, wf: wfIcon, iceIc: iceIcon, cat: catIcon };
   /* 새 생산일보 화면(분류 체크 → 담기 → 생성 → 수정)을 직접 다루는 테스트 핸들 — 데이터는 담지 않음 */
