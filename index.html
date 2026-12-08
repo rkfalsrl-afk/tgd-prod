@@ -9979,6 +9979,42 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     reqHead: reqHeadValues, reqWeek: () => reqWeekData()
   };
 
+  /* =========================================================
+     모바일 뒤로가기 2번 종료 가드
+     - 열린 창(모달)이 있으면 그것만 닫는다
+     - 없으면 첫 뒤로가기는 막고 '한 번 더 누르면 나갑니다'
+     - 2초 안에 두 번째 뒤로가기가 오면 그대로 나간다
+     ========================================================= */
+  (function installExitGuard() {
+    const GAP = 2000;
+    let lastAt = 0;
+    let off = false;
+    const push = () => { try { history.pushState({ _exitGuard: 1 }, '', location.href); } catch (e) {} };
+    const modalOpen = () => { const r = $('#modalRoot'); return !!(r && r.classList.contains('open')); };
+    window.addEventListener('popstate', () => {
+      if (off) return;
+      if (modalOpen()) {
+        try { closeModal(); } catch (e) {}
+        lastAt = 0;
+        push();
+        return;
+      }
+      const now = Date.now();
+      if (lastAt && now - lastAt < GAP) {
+        off = true;
+        lastAt = 0;
+        try { history.back(); } catch (e) {}
+        return;
+      }
+      lastAt = now;
+      try { toast('한 번 더 누르면 나갑니다'); } catch (e) {}
+      push();
+    });
+    const arm = () => { try { if (!(history.state && history.state._exitGuard)) push(); } catch (e) {} };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arm);
+    else arm();
+  })();
+
   document.addEventListener('DOMContentLoaded', boot);
 })();
 </script>
