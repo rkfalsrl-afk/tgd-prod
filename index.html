@@ -2511,7 +2511,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     /* 구글 시트에 더 새 명단·주간 발주표가 있어 이 기기 값을 바꿨을 때만 알려 준다 */
     const adopted = App._auxAdopted || [];
     if (adopted.length && !App.mock) {
-      const say = adopted.map(k => (k === 'staff' ? '직원 명단' : k === 'orderWeek' ? '주간 발주 계획' : '발주서 추가 품목'));
+      const say = adopted.map(k => (k === 'staff' ? '직원 명단' : k === 'orderWeek' ? '주간 발주 계획·발주서' : '발주서 추가 품목'));
       toast('구글 시트에서 ' + say.join(' · ') + '을(를) 불러왔습니다.');
     }
     App._auxAdopted = [];
@@ -8323,7 +8323,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   let reqPushTimer = 0;
   function reqPushSoon() {
     if (reqPushTimer) clearTimeout(reqPushTimer);
-    reqPushTimer = setTimeout(() => { reqPushTimer = 0; try { reqPushWeek(); } catch (e) { /* 무시 */ } }, 1200);
+    reqPushTimer = setTimeout(() => { reqPushTimer = 0; try { reqPushWeek(); } catch (e) { /* 무시 */ } }, 2000);
   }
   /* 서버(weeklyOrder) 값을 이 기기로 받아들인 뒤 — 규격·소비기한 저장값도 맞추고 고치던 발주서를 다시 읽는다 */
   function reqOnAuxAdopted() {
