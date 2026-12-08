@@ -8927,7 +8927,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   /* [↩️ 입고 되돌리기] — 방금(또는 이번 주) 반영한 수량만큼 수불일지 입고에서 되돌린다.
      입고 창에서 여러 날짜에 나눠 넣었으면 날짜별로 나눠 빼고, 화면 재고도 다시 계산한다. */
   async function undoOrderReceive() {
-    const base = (App.orderWeek && App.orderWeek.base) || defaultOrderBase();
+    /* 방금 입고 창에서 반영한 주(그 창의 base)를 먼저 본다 — 저장본을 고치는 중이면 주간 계획 base 와 다를 수 있다 */
+    const base = (App.orderReceive && App.orderReceive.base)
+      || (App.orderWeek && App.orderWeek.base) || defaultOrderBase();
     const store = receivedStore();
     const st = store[base];
     if (!st || !Array.isArray(st.items) || !st.items.length) {
