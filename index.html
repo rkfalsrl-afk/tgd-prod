@@ -737,6 +737,16 @@ table.xls.rc .rc-del{position:absolute;right:1px;top:50%;transform:translateY(-5
 #loadBar #btnLoadRetry{margin-left:auto;background:#fff;color:#0f2a4a;border-color:#fff;min-height:28px}
 #loadBar.err{background:#7f1d1d}
 #loadBar.err .spin{display:none}
+/* 로그인 유지 — 남은 기간과 [30일 연장] */
+#tokenBar{display:flex;align-items:center;gap:8px;padding:7px 14px;background:#eef4fb;color:#1e3a5f;
+  font-size:12.5px;font-weight:700;border-bottom:1px solid #d8e4f2}
+#tokenBar[hidden]{display:none !important}
+#tokenBar .tb-ic{display:inline-flex;align-items:center;color:#2563eb}
+#tokenBar #tokenBarText{flex:1 1 auto;min-width:0}
+#tokenBar .btn{margin-left:auto;min-height:28px;padding:3px 12px;font-size:12px;white-space:nowrap}
+#tokenBar.warn{background:#fdecec;color:#8a1c1c;border-bottom-color:#f3c9c9}
+#tokenBar.warn .tb-ic{color:#c81e1e}
+#tokenBar.warn .btn{background:#c81e1e;border-color:#c81e1e;color:#fff}
 /* 자료가 오기 전에는 본문을 살짝 가라앉혀 잘못 누르는 일을 막는다(띠·상단바는 그대로) */
 #app.loading main{pointer-events:none;opacity:.55}
 
@@ -1367,7 +1377,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         <label for="loginPin">비밀번호</label>
         <input id="loginPin" type="password" maxlength="20" autocomplete="current-password" placeholder="비밀번호 4~20자" autocapitalize="off" autocorrect="off" spellcheck="false">
       </div>
-      <label class="lock-remember" for="loginRemember"><input id="loginRemember" type="checkbox" checked> 이 기기에서 로그인 유지</label>
+      <label class="lock-remember" for="loginRemember"><input id="loginRemember" type="checkbox" checked> 이 기기에서 30일 동안 유지</label>
       <p class="lock-msg" id="lockMsg" role="status" aria-live="polite"></p>
       <button type="submit" class="btn primary lock-btn" id="loginBtn">로그인</button>
       <button type="button" class="btn lock-btn lock-retry" id="btnRetryAuto" hidden>저장된 로그인으로 다시 시도</button>
@@ -1423,6 +1433,13 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     <span class="spin" aria-hidden="true"></span>
     <span id="loadBarText">구글 시트에서 자료를 불러오는 중…</span>
     <button type="button" class="btn sm" id="btnLoadRetry" hidden>다시 시도</button>
+  </div>
+
+  <!-- 로그인 유지 안내·30일 연장 — 로그인(서버 세션)이 있으면 늘 보인다 -->
+  <div id="tokenBar" hidden role="status" aria-live="polite">
+    <span class="tb-ic" aria-hidden="true"><span data-ic="refresh" data-ic-size="14"></span></span>
+    <span id="tokenBarText">로그인 유지 기간을 확인하는 중…</span>
+    <button type="button" class="btn sm" id="btnExtendToken">30일 연장</button>
   </div>
 
   <nav class="tabs" id="tabs">
@@ -1662,7 +1679,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     /* ✏️ 품목 기본 스펙 직접 수정 — 구글 시트에 아직 못 올렸거나 연결이 끊긴 값을 이 기기에 남긴다 */
     itemSpec: 'sp_item_spec',
     /* 위 3가지(명단·주간 발주 계획·추가 품목)를 구글 시트와 맞추기 위한 이 기기 쪽 기록 시각 */
-    auxMeta: 'sp_aux_meta'
+    auxMeta: 'sp_aux_meta',
+    /* 로그인 만료 시각(ms) — 앱의 [30일 연장] 띠가 남은 날짜를 세는 데 쓴다 */
+    tokenExp: 'sp_token_exp'
   };
   /* 총원 기본값 — 새 일보는 12명에서 시작한다. [수정]으로 다른 숫자를 확정하면 그 값이 이 기기에 남는다. */
   const DEFAULT_TOTAL_PEOPLE = '12';
@@ -2196,6 +2215,14 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         const fz = (window.__SP_MOCK__ || {}).freezer;
         return resolve(fz || { ok: false, mock: true, code: 'not_configured' });
       }
+      /* 로그인 30일 연장·남은 기간 — 미리보기에서도 같은 모양으로 답한다 */
+      if (action === 'extendToken' || action === 'refreshToken' || action === 'extend') {
+        return resolve({ ok: true, mock: true, extended: true, expiresIn: 30 * 24 * 3600, expiresAt: Date.now() + 30 * 24 * 3600 * 1000 });
+      }
+      if (action === 'tokenInfo' || action === 'sessionInfo') {
+        const exp = Date.now() + 30 * 24 * 3600 * 1000;
+        return resolve({ ok: true, mock: true, expiresAt: exp, expiresIn: 30 * 24 * 3600 });
+      }
       resolve({ ok: true, mock: true });
     }, 60));
   }
@@ -2217,12 +2244,32 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   }
   /* 체크 → 이 기기에 유지(localStorage) · 해제 → 창을 닫으면 사라짐(sessionStorage) */
   function rememberWanted() { const el = $('#loginRemember'); return el ? !!el.checked : true; }
-  function saveToken(tok) {
+  /* 서버가 준 만료 시각 — expiresAt(ms) 또는 expiresIn(초) 중 있는 것을 쓴다 */
+  function expFrom(res) {
+    const r = res || {};
+    const at = Number(r.expiresAt);
+    if (at > 0) return at > 1e12 ? at : at * 1000;
+    const inSec = Number(r.expiresIn);
+    if (inSec > 0) return Date.now() + inSec * 1000;
+    return Date.now() + 30 * 24 * 3600 * 1000;
+  }
+  function saveTokenExp(exp) {
+    try {
+      const v = Number(exp) || 0;
+      if (v > 0) localStorage.setItem(LS.tokenExp, String(v));
+      else localStorage.removeItem(LS.tokenExp);
+    } catch (e) { /* 무시 */ }
+  }
+  function readTokenExp() {
+    try { return Number(localStorage.getItem(LS.tokenExp)) || 0; } catch (e) { return 0; }
+  }
+  function saveToken(tok, exp) {
     if (!tok) return;
     try {
       if (rememberWanted()) { localStorage.setItem(LS.token, tok); sessionStorage.removeItem(LS.token); }
       else { sessionStorage.setItem(LS.token, tok); localStorage.removeItem(LS.token); }
     } catch (e) { /* 저장 실패는 무시 — 이번 화면에서는 그대로 사용 */ }
+    saveTokenExp(exp);
   }
   function readToken() {
     try { return sessionStorage.getItem(LS.token) || localStorage.getItem(LS.token) || ''; }
@@ -2231,11 +2278,74 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   function clearToken() {
     try { sessionStorage.removeItem(LS.token); } catch (e) { /* 무시 */ }
     try { localStorage.removeItem(LS.token); } catch (e) { /* 무시 */ }
+    saveTokenExp(0);
   }
   function setLoginBusy(on) {
     App.loggingIn = !!on;
     const b = $('#loginBtn');
     if (b) { b.disabled = !!on; b.textContent = on ? '확인 중...' : '로그인'; }
+  }
+
+  /* ───────── 로그인 유지 30일 · [30일 연장] ─────────
+     · 서버(Code.gs)가 발급한 토큰은 30일 동안 유효하고, [30일 연장]을 누르면 그 시점부터 다시 30일이 된다.
+     · 만료까지 5일 이하로 남으면 띠가 빨갗게 바뀌어 눈에 띄게 안내한다. */
+  const TOKEN_WARN_DAYS = 5;
+  function tokenDaysLeft(exp) {
+    const v = Number(exp) || readTokenExp();
+    if (!v) return null;
+    const ms = v - Date.now();
+    if (ms <= 0) return 0;
+    return Math.ceil(ms / 86400000);
+  }
+  function renderTokenBar() {
+    const bar = $('#tokenBar');
+    if (!bar) return;
+    const on = !!App.token && !App.mock && !$('#app').hidden;
+    bar.hidden = !on;
+    if (!on) return;
+    const d = tokenDaysLeft();
+    const txt = $('#tokenBarText');
+    bar.classList.toggle('warn', d != null && d <= TOKEN_WARN_DAYS);
+    if (txt) {
+      if (d == null) txt.textContent = '로그인 유지 기간을 확인하지 못했습니다 · [30일 연장]으로 다시 맞출 수 있습니다';
+      else if (d <= 0) txt.textContent = '로그인이 만료되었습니다 · 다시 로그인해 주세요';
+      else if (d <= TOKEN_WARN_DAYS) txt.textContent = '로그인 만료까지 ' + d + '일 남았습니다 — 연장해 주세요';
+      else txt.textContent = '로그인 유지 · 만료까지 ' + d + '일';
+    }
+  }
+  /* 남은 기간을 모를 때(예전 관본으로 로그인했을 때) 서버에 물어 한 번 맞춘다 */
+  async function syncTokenInfo() {
+    if (App.mock || !App.token || readTokenExp()) return;
+    try {
+      const res = await api('tokenInfo', {});
+      saveTokenExp(expFrom(res));
+      renderTokenBar();
+    } catch (e) { /* 만료·미지원이면 띠는 그대로 둔다 */ }
+  }
+  async function extendLogin() {
+    if (!App.token) { setLockMsg('다시 로그인해 주세요.'); return false; }
+    const btn = $('#btnExtendToken');
+    if (btn && btn.disabled) return false;
+    if (btn) { btn.disabled = true; btn.textContent = '연장 중…'; }
+    try {
+      const res = App.mock ? { ok: true, expiresIn: 30 * 24 * 3600 } : await api('extendToken', {});
+      saveTokenExp(expFrom(res));
+      renderTokenBar();
+      toast('로그인이 30일 연장되었습니다');
+      return true;
+    } catch (err) {
+      if (err && err.code === 'unauthorized') {
+        clearToken(); App.token = null;
+        $('#app').hidden = true; $('#lockScreen').hidden = false;
+        renderTokenBar();
+        setLockMsg('로그인 유지 기간이 끝났습니다. 다시 로그인해 주세요.');
+        return false;
+      }
+      toast((err && err.message) || '연장하지 못했습니다', true);
+      return false;
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '30일 연장'; }
+    }
   }
 
   /* pinArg 를 넘기면(테스트·자동화) 그 값을, 없으면 입력칸 값을 쓴다 */
@@ -2254,8 +2364,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       }
       if (!App.api) { setLockMsg('먼저 연결 설정에서 Apps Script 주소를 입력하세요.'); openSettings(); return; }
       const res = await api('login', { pin: pin });
-      saveToken(res.token);
+      saveToken(res.token, expFrom(res));
       await finishLogin(res.token, res.user);
+      renderTokenBar();
     } catch (err) {
       setLockMsg(err.message || '잠금 해제 실패');
       clearLoginPin();
@@ -2317,6 +2428,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         $('#app').hidden = true; $('#lockScreen').hidden = false;
         setLoadBar(false);
         setRetryVisible(false);
+        renderTokenBar();
         setLockMsg('저장된 로그인이 만료되었습니다. 비밀번호를 다시 입력하세요.');
         return false;
       }
@@ -2329,6 +2441,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     clearLoginPin();
     setLockMsg('');
     setRetryVisible(false);
+    renderTokenBar();
+    syncTokenInfo();
     /* 구글 시트에 더 새 명단·주간 발주표가 있어 이 기기 값을 바꿨을 때만 알려 준다 */
     const adopted = App._auxAdopted || [];
     if (adopted.length && !App.mock) {
@@ -9162,6 +9276,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     }
     $('#btnApiSetup').addEventListener('click', openSettings);
     $('#btnSettings').addEventListener('click', openSettings);
+    /* 로그인 30일 연장 */
+    const extendBtn = $('#btnExtendToken');
+    if (extendBtn) extendBtn.addEventListener('click', () => { extendLogin(); });
     /* 저장된 로그인으로 다시 시도 — 네트워크 오류로 자동 잠금 해제가 막혔을 때만 보인다 */
     const retryBtn = $('#btnRetryAuto');
     if (retryBtn) retryBtn.addEventListener('click', async () => {
@@ -9487,6 +9604,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       $('#app').hidden = true; $('#lockScreen').hidden = false;
       clearLoginPin();
       setRetryVisible(false);   /* 저장된 로그인을 지웠으니 [다시 시도]도 감춘다 */
+      renderTokenBar();
       setLockMsg(preview ? '미리보기 데이터 · 비밀번호 ' + (App.mockPin || '0000') : '', preview);
       $('#modeChip').hidden = true;
     });
@@ -9868,6 +9986,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     $('#userName').textContent = (App.user && (App.user.label || App.user.name)) || '관리자';
     $('#userAvatar').textContent = ((App.user && (App.user.name || '관')) || '관').slice(0, 1);
     renderAll(); switchTab(App.tab);
+    renderTokenBar();
   }
   async function autoLogin() {
     const tok = readToken();
@@ -9899,6 +10018,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
 
   // 테스트에서 명시적으로 호출할 수 있게 노출 (데이터는 담지 않음)
   window.__SP_APP__ = { app: App, login: doLogin, render: renderAll, switchTab: switchTab, goDate: goDate, autoLogin: autoLogin };
+  /* 로그인 유지 30일 — 테스트·검수 핸들 */
+  window.__SP_APP__.session = {
+    extend: extendLogin, daysLeft: tokenDaysLeft, exp: readTokenExp,
+    bar: () => { const b = $('#tokenBar'); return b ? { hidden: b.hidden, warn: b.classList.contains('warn'), text: ($('#tokenBarText') || {}).textContent || '' } : null; },
+    info: syncTokenInfo, warnDays: TOKEN_WARN_DAYS
+  };
   /* 🍪 아이콘 원문 — 냉동실 앱과 같은 글자인지 대조하는 테스트 핸들 */
   window.__SP_APP__.icons = { wafer: SVG_WAFER_IC, ice: SVG_ICE_IC, wf: wfIcon, iceIc: iceIcon, cat: catIcon };
   /* 새 생산일보 화면(분류 체크 → 담기 → 생성 → 수정)을 직접 다루는 테스트 핸들 — 데이터는 담지 않음 */
