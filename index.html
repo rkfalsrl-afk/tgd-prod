@@ -8024,14 +8024,24 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     return w;
   }
   /* 발주요청서에 세우는 원료 — 자료에 표시(orderReq)가 붙은 원료를 reqSort 순서대로 전부.
-     표시가 없는 옛 자료는 재고관리 원재료 20종을 그대로 세운다(규격·소비기한은 화면에서 적어 저장). */
+     표시가 없는 옛 자료는 재고관리 원재료 20종을 그대로 세운다(규격·소비기한은 화면에서 적어 저장).
+     표시가 10개 미만이면(옛 자료 20종에 슈퍼코트 같은 한두 개만 표시된 경우) 옛 20종 뒤에
+     아직 없는 표시 항목만 reqSort 순서대로 이어 붙인다 — 표시 몇 개 때문에 옛 목록이 통째로 가려지지 않게. */
   function reqBaseIngredients() {
     const all = (S().ingredients || []).filter(i => i && i.active !== false);
-    const flagged = all.filter(i => i.orderReq === true);
-    if (flagged.length) {
-      return flagged.slice().sort((a, b) => num(a.reqSort, num(a.sort, 999)) - num(b.reqSort, num(b.sort, 999)));
-    }
-    return all.filter(i => i.group === 'material' && i.tracked !== false).slice(0, 20);
+    const byReqSort = (a, b) => num(a.reqSort, num(a.sort, 999)) - num(b.reqSort, num(b.sort, 999));
+    const flagged = all.filter(i => i.orderReq === true).slice().sort(byReqSort);
+    if (flagged.length >= 10) return flagged;
+    const base = all.filter(i => i.group === 'material' && i.tracked !== false).slice(0, 20);
+    const seen = {};
+    base.forEach(i => { seen[String(i.name || '')] = true; });
+    flagged.forEach(i => {
+      const n = String(i.name || '');
+      if (seen[n]) return;
+      seen[n] = true;
+      base.push(i);
+    });
+    return base;
   }
   function reqRowOf(ing, byName, meta, week, extra) {
     const line = byName[ing.name] || null;
