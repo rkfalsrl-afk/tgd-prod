@@ -1386,7 +1386,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   .rp-qbtn{min-height:42px;padding:0 12px}
 }
 
-/* ───────── v20 발주요청서 [💾 저장]·[📂 저장된 발주서] · 저장 날짜 칩 ───────── */
+/* ───────── v20 발주요청서 [💾 저장]·[📂 저장된 발주서] · v21 엑셀 시트 날짜 탭 ───────── */
 .req-saved{display:flex;align-items:flex-start;gap:8px;padding:8px 12px;background:#f8fafc;border-top:1px solid var(--line);flex-wrap:wrap}
 .rs-lb{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;color:var(--muted);white-space:nowrap;padding-top:4px}
 .rs-chips{display:flex;gap:5px;flex-wrap:wrap;flex:1 1 auto;min-width:0}
@@ -1412,7 +1412,18 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
 .req-item .ri-btns{display:flex;gap:5px;flex-wrap:wrap;margin-left:auto}
 .req-confirm{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto;font-size:12px;font-weight:800;color:#b91c1c}
 .req-empty{padding:20px 4px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
-@media print{.req-saved,.req-editing{display:none !important}}
+/* v21 — 저장된 발주서를 수불일지와 같은 엑셀 시트 탭(.dt-tab/.dt-bar)으로 */
+.req-dtabs{padding:8px 12px 0;background:var(--surface2);border-top:1px solid var(--line);border-bottom:0}
+.req-dtabs .dt-bar{align-items:flex-end}
+.req-dtabs .rs-lb{padding:0 4px 9px 0;display:inline-flex;align-items:center;gap:5px;
+  font-size:11.5px;font-weight:800;color:var(--muted);white-space:nowrap}
+.req-dtabs .dt-tab{min-width:48px;justify-content:center}
+.req-dtabs .dt-tab .dt-n{font-size:10.5px;font-weight:800;color:#1d4ed8;font-variant-numeric:tabular-nums;font-style:normal;margin-left:3px}
+.req-dtabs .dt-tab.on .dt-n{color:var(--brand2)}
+.req-dtabs .dt-empty{padding:0 4px 9px;font-size:11.5px;font-weight:700;color:var(--muted)}
+.req-dtabs .dt-today{gap:4px}
+@media(max-width:520px){.req-dtabs{padding:6px 8px 0}.req-dtabs .rs-lb{display:none}}
+@media print{.req-saved,.req-editing,.req-dtabs{display:none !important}}
 
 </style>
 </head>
@@ -1678,19 +1689,22 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
             <div class="od-tools">
               <button class="btn sm dark" id="btnReqSaveDoc" title="지금 작성 중인 발주요청서를 저장합니다. 불러와 고치던 발주서면 그 발주서에 덮어씁니다"><span data-ic="save"></span>발주서 저장</button>
               <button class="btn sm dark" id="btnReqSavedList" title="저장해 둔 발주서 목록을 열어 불러와 수정하거나 삭제합니다"><span data-ic="archive"></span>저장된 발주서</button>
-              <button class="btn sm" id="btnReqRound" title="직접 고친 수량을 지우고 계산값을 반올림한 수로 다시 채웁니다"><span data-ic="undo"></span>반올림으로 다시 채우기</button>
               <button class="btn sm" id="btnReqReceive" title="발주요청서에 적힌 주문수량·입고일로 수불일지 입고를 반영합니다"><span data-ic="package"></span>입고 확인</button>
               <button class="btn sm primary" id="btnReqPrint"><span data-ic="printer"></span>발주요청서 인쇄</button>
               <button class="btn sm" id="btnReqXls"><span data-ic="sheet"></span>발주요청서 엑셀</button>
             </div>
           </div>
-          <!-- 저장해 둔 발주서 — 작성일 날짜 칩(최신순). 칩을 누르면 바로 열려 고칠 수 있다 -->
-          <div class="req-saved" id="orderReqSavedBar" hidden>
-            <span class="rs-lb"><span data-ic="archive" data-ic-size="13"></span>저장된 발주서</span>
-            <div class="rs-chips" id="orderReqSavedChips"></div>
-          </div>
           <div class="req-editing" id="orderReqEditingBar" hidden></div>
-          <div class="section-note" id="orderReqNote">위에서 넣은 생산 계획으로 계산한 <b>발주량(소수)</b>과 <b>반올림 주문수량</b>을 나란히 보여 줍니다. <b>수량 칸</b>을 눌러 숫자를 고치면 그 값이 이번 주 발주 수량이 되고(<b>✎</b> 표시), 인쇄·엑셀에는 원본 양식대로 <b>품목명·규격·수량·소비기한</b> 4칸만 나갑니다. 규격·소비기한도 칸을 눌러 고칠 수 있고, 고친 내용은 이 기기에 저장됩니다. <b>[발주서 저장]</b>을 누르면 그 날짜의 발주서로 남아 위 <b>날짜 칩</b>에 쌓이고, 칩을 누르면 언제든 다시 불러와 고칠 수 있습니다.</div>
+          <div class="section-note" id="orderReqNote">위에서 넣은 생산 계획으로 계산한 <b>발주량(소수)</b>과 <b>반올림 주문수량</b>을 나란히 보여 줍니다. <b>수량 칸</b>을 눌러 숫자를 고치면 그 값이 그날 실제로 발주한 <b>주문 수량</b>이 되고(<b>✎</b> 표시), <b>[입고 확인]</b>은 이 주문 수량만 수불일지 입고에 넣습니다(계산값은 쓰지 않습니다). 인쇄·엑셀에는 원본 양식대로 <b>품목명·규격·수량·소비기한</b> 4칸만 나갑니다. 규격·소비기한도 칸을 눌러 고칠 수 있고, 고친 내용은 이 기기에 저장됩니다. <b>[발주서 저장]</b>을 누르면 그 날짜의 발주서로 남아 아래 <b>날짜 탭</b>에 쌓이고, 탭을 누르면 언제든 바로 다시 불러와 고칠 수 있습니다.</div>
+          <!-- 저장해 둔 발주서 — 엑셀 시트 탭처럼 작성일 순서대로. 탭을 누르면 그 발주서가 바로 열려 고칠 수 있다 -->
+          <div class="dtabs req-dtabs" id="orderReqSavedBar">
+            <div class="dt-bar">
+              <span class="rs-lb"><span data-ic="archive" data-ic-size="13"></span>저장된 발주서</span>
+              <div class="dt-scroll" id="orderReqSavedChips" role="tablist" aria-label="발주요청서 작성일"></div>
+              <button type="button" class="dt-today" id="btnReqNewDoc" title="저장본에서 빠져나와 오늘 날짜로 새 발주서를 씁니다"><span data-ic="plus" data-ic-size="12"></span>새 발주서</button>
+              <span class="dt-mon" id="orderReqMonth"></span>
+            </div>
+          </div>
           <div class="panel-b">
             <div class="req-wrap"><div class="req-screen"><div id="orderReqSheet"></div></div></div>
           </div>
@@ -8494,27 +8508,50 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     }
     return lab;
   }
-  /* 발주요청서 카드 상단 — 저장된 발주서 날짜 칩(최신순). 누르면 바로 열린다 */
+  /* 발주요청서 — 저장된 발주서를 수불일지와 같은 엑셀 시트 탭으로 놓는다.
+     · 왼쪽이 오래된 작성일, 오른쪽이 최신(2026-12-08 요청: "날짜별로 볼 수 있게")
+     · 탭을 누르면 그 발주서를 바로 불러와 고치고 [발주서 저장]으로 덮어쓴다
+     · 같은 작성일이 여러 장이면 ①② 로 가른다 */
+  function reqSavedChrono() {
+    return reqSavedAll().slice().sort((a, b) =>
+      String(a.writeDate || '').localeCompare(String(b.writeDate || '')) ||
+      String(a.savedAt || '').localeCompare(String(b.savedAt || '')) ||
+      String(a.updatedAt || '').localeCompare(String(b.updatedAt || '')));
+  }
+  /* 탭을 가운데로 — 화면 폭이 0인 동안(숨은 탭)에는 건드리지 않는다 */
+  function centerReqDocTab() {
+    const sc = $('#orderReqSavedChips');
+    const cur = sc && sc.querySelector('.dt-tab.on');
+    if (!sc || !cur || !sc.clientWidth) return;
+    sc.scrollLeft = Math.max(0, cur.offsetLeft - Math.round((sc.clientWidth - cur.offsetWidth) / 2));
+  }
   function renderReqSavedBar() {
-    const bar = $('#orderReqSavedBar'), box = $('#orderReqSavedChips');
+    const bar = $('#orderReqSavedBar'), box = $('#orderReqSavedChips'), mon = $('#orderReqMonth');
     if (!bar || !box) return;
-    const list = reqSavedSorted();
-    if (!list.length) { bar.hidden = true; box.innerHTML = ''; return; }
-    bar.hidden = false;
+    bar.hidden = false;                 /* 저장본이 없어도 [+ 새 발주서] 자리는 보이게 둔다 */
+    const list = reqSavedChrono();
+    if (!list.length) {
+      box.innerHTML = '<span class="dt-empty">저장된 발주서가 없습니다 — [발주서 저장]을 누르면 작성일 탭이 여기에 쌓입니다.</span>';
+      if (mon) mon.textContent = '';
+      return;
+    }
     const seen = {}, nth = {};
     list.forEach(d => { const k = String(d.writeDate || ''); seen[k] = (seen[k] || 0) + 1; });
-    const MAXCHIP = 8;
-    const shown = list.slice(0, MAXCHIP);
-    box.innerHTML = shown.map(d => {
+    box.innerHTML = list.map(d => {
       const lab = reqChipLabel(d, seen, nth);
       const n = num(d.count, 0);
       const on = !!(App.reqDoc && App.reqDoc.id === d.id);
-      const tip = `${d.writeDate ? dateLabel(d.writeDate) : '작성일 없음'} 작성 · 입고 ${d.inDate ? dateLabel(d.inDate) : '-'} · 수량 ${n}종 · 마지막 수정 ${reqStamp(d.updatedAt)}`;
-      return `<button type="button" class="req-chip${on ? ' on' : ''}" data-req-doc="${esc(d.id)}" title="${esc(tip)}" aria-label="${esc(tip)}" aria-pressed="${on ? 'true' : 'false'}">${esc(lab)} <b>(${n}종)</b></button>`;
-    }).join('') +
-      (list.length > MAXCHIP ? `<button type="button" class="req-chip rs-more" data-req-all="1" title="저장된 발주서 전체 보기">+${list.length - MAXCHIP}</button>` : '');
+      const tip = `${d.writeDate ? dateLabel(d.writeDate) : '작성일 없음'} 작성 · 입고 ${d.inDate ? dateLabel(d.inDate) : '-'} · 수량 ${n}종 · 마지막 수정 ${reqStamp(d.updatedAt)} — 누르면 이 발주서를 불러와 고집니다`;
+      return `<button type="button" class="dt-tab${on ? ' on' : ''}" data-req-doc="${esc(d.id)}" data-req-date="${esc(d.writeDate || '')}" role="tab"` +
+        ` aria-selected="${on ? 'true' : 'false'}" title="${esc(tip)}" aria-label="${esc(tip)}">` +
+        `${esc(lab)}<i class="dt-n" aria-hidden="true">${n}</i></button>`;
+    }).join('');
+    const lastD = list[list.length - 1] || {};
+    const p = String(lastD.writeDate || '').split('-');
+    if (mon) mon.textContent = p.length === 3 ? `${p[0]}.${p[1]}` : '';
+    centerReqDocTab();
   }
-  /* 지금 어떤 저장본을 고치는 중인지 — 배지 + [새로 작성] */
+  /* 지금 어떤 저장본을 고치는 중인지 — 배지([+ 새 발주서]는 아래 탭 줄에 있다) */
   function renderReqEditingBar() {
     const bar = $('#orderReqEditingBar');
     if (!bar) return;
@@ -8523,10 +8560,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     bar.hidden = false;
     const n = num(d.count, 0);
     bar.innerHTML = `<span>${ic('pencil', 13)} ${esc(d.writeDate ? monthDay(d.writeDate) : '')} 발주서(${n}종)를 불러와 고치는 중</span>` +
-      `<span class="hint">마지막 수정 ${esc(reqStamp(d.updatedAt))} · 고친 뒤 [발주서 저장]</span>` +
-      `<span class="grow"><button type="button" class="btn sm" id="btnReqNewDoc">새로 작성</button></span>`;
-    const b = $('#btnReqNewDoc');
-    if (b) b.addEventListener('click', reqNewDoc);
+      `<span class="hint">마지막 수정 ${esc(reqStamp(d.updatedAt))} · 고친 뒤 [발주서 저장]</span>`;
   }
   /* 📂 저장된 발주서 목록 창 — 불러와 수정 · 삭제(2단계 확인) */
   function openReqSavedList() {
@@ -8611,29 +8645,13 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   }
 
   /* ── [📦 입고 확인] — 발주한 원료를 수불일지 입고량에 자동으로 넣는다 ──
-     품목별 기본 입고일은 문서 날짜(발주 계산은 기준일, 발주요청서는 작성일) 기준
+     품목별 기본 입고일은 발주요청서 작성일 기준
      냉장 = +2일(수) · 나머지 = +3일(목). 창에서 [날짜 수정]·[묶음 날짜]로 바꿀 수 있다. */
+  /* ── [📦 입고 확인] — 발주서(발주 계산 탭)·발주요청서 어느 쪽에서 열어도
+     '발주요청서에 적은 주문 수량'만 넣는다. 계산 발주량(소수 kg)은 쓰지 않는다.
+     (2026-12-08 사용자 확정: "발주서에 입고요청에는 우리가 시킨 수량만 들어가야 해 — 계산값으로 들어가면 안 돼") */
   function openOrderReceive() {
-    const res = App.orderResult || computeWeeklyOrder();
-    if (!res.perProduct.length) { toast('요일별 반죽·배합 수를 먼저 입력하세요.', true); return; }
-    const lines = orderLines(res).filter(l => l.packs > 0 && l.tracked !== false);
-    if (!lines.length) { toast('발주할 원료가 없습니다.', true); return; }
-    const docDate = res.base || reqBase();
-    const dates = inboundDates(docDate);
-    App.orderReceive = {
-      base: res.base,
-      dates: dates,
-      docDate: docDate,
-      fromReq: false,
-      skipped: 0,
-      bulkDates: {},
-      items: lines.map(l => ({
-        name: l.name, kg: round(l.kg, 3), packs: l.packs, unit: l.unit, chilled: l.chilled,
-        perKg: num(l.packQty) > 0 ? round(num(l.packQty) / 1000, 3) : 0,
-        date: inboundDefaultDate(l, dates), on: true, edit: false
-      }))
-    };
-    renderOrderReceive();
+    openReqReceive();
   }
 
   /* 발주요청서의 주문수량(포대·통·box) → kg. 1포대 중량(kg)을 알면 곱하고, 모르면 수량을 그대로 kg으로 본다. */
@@ -8654,9 +8672,13 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const write = head.write || todayISO();
     const dates = inboundDates(write);
     const items = [];
-    let skipped = 0;
+    let skipped = 0, empty = 0;
     reqRows().rows.forEach(r => {
-      if (!(num(r.value, 0) > 0)) return;
+      if (!(num(r.value, 0) > 0)) {
+        /* 계산값(발주량)은 있는데 주문 수량을 비워 둔 줄 — 계산값으로 대신 채우지 않고 뺀다 */
+        if (num(r.calc, 0) > 0) empty++;
+        return;
+      }
       const ing = ingredientOf(r.name);
       /* 수불일지에 기록하지 않는 품목(예: 이형제·슈퍼코트)은 입고 확인에서 뺀다 — 대장이 꼬이지 않게 */
       if (ing && ing.tracked === false) { skipped++; return; }
@@ -8678,6 +8700,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       fromReq: true,
       write: write,
       skipped: skipped,
+      empty: empty,
       bulkDates: {},
       items: items
     };
@@ -8719,8 +8742,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     modal(`<div class="modal-h"><h3>${ic('package', 16)}입고 확인</h3><button class="x" data-close>×</button></div>
       <div class="modal-b" id="rcvBody">
         <p class="hint" style="margin-top:0">${st.fromReq
-          ? `발주요청서에 적은 <b>주문수량</b>을 kg으로 환산해 넣었습니다. 기본 입고일은 작성일(${esc(dateLabel(st.write || dates.wed))}) 기준 — 냉장은 <b>작성일+2일</b>(${esc(dateLabel(dates.wed))} ${esc(weekday(dates.wed))}), 나머지는 <b>작성일+3일</b>(${esc(dateLabel(dates.thu))} ${esc(weekday(dates.thu))})입니다. 실제와 다르면 <b>수량(kg)·날짜</b>를 고친 뒤 [입고 반영]을 누르세요.`
+          ? `발주요청서에 적은 <b>주문 수량만</b> kg으로 환산해 넣었습니다 — 계산 발주량(소수)은 쓰지 않습니다. 기본 입고일은 작성일(${esc(dateLabel(st.write || dates.wed))}) 기준 — 냉장은 <b>작성일+2일</b>(${esc(dateLabel(dates.wed))} ${esc(weekday(dates.wed))}), 나머지는 <b>작성일+3일</b>(${esc(dateLabel(dates.thu))} ${esc(weekday(dates.thu))})입니다. 실제와 다르면 <b>수량(kg)·날짜</b>를 고친 뒤 [입고 반영]을 누르세요.`
           : '발주한 원재료를 수불일지 <b>입고량</b>에 넣습니다. 냉장(전란액 등)은 <b>수요일</b>, 나머지는 <b>목요일</b>이 기본입니다. 실제와 다르면 <b>수량(kg)·날짜</b>를 고친 뒤 [입고 반영]을 누르세요.'}</p>
+        ${st.empty ? `<p class="hint" style="margin-top:0">계산값은 있지만 <b>주문 수량이 비어 있는 ${st.empty}종</b>은 입고 확인에서 뺐습니다 — 발주요청서에 수량을 적으면 같이 들어갑니다.</p>` : ''}
         ${done && !done.undone ? `<p class="hint" style="color:#b45309;margin-top:0">이 주문은 ${esc(String(done.at || '').slice(0, 16).replace('T', ' '))}에 입고 반영했습니다 — 다시 누르면 같은 수량이 한 번 더 더해집니다. <button type="button" class="btn sm" data-rcv-undo="1" style="margin-left:6px;vertical-align:middle">↩️ 입고 되돌리기</button></p>` : ''}
         ${done && done.undone ? '<p class="hint" style="margin-top:0">이 주문의 입고 반영은 되돌렸습니다 — 다시 반영하면 새로 더해집니다.</p>' : ''}
         ${st.skipped ? `<p class="hint" style="margin-top:0">수불일지에 기록하지 않는 품목(재고외·이형제 등) <b>${st.skipped}종</b>은 입고 확인에서 뺐습니다.</p>` : ''}
@@ -10194,16 +10218,14 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const by = e.target.closest('[data-req-by]');
       if (by) reqSetHead('by', by.value);
     });
-    /* 💾 저장 · 📂 목록 · 날짜 칩(누르면 바로 그 발주서가 열린다) */
+    /* 💾 저장 · 📂 목록 · 날짜 탭(누르면 그 발주서가 바로 열린다) · [+ 새 발주서] */
     $('#btnReqSaveDoc').addEventListener('click', saveCurrentOrderDoc);
     $('#btnReqSavedList').addEventListener('click', openReqSavedList);
     $('#orderReqSavedChips').addEventListener('click', e => {
-      const all = e.target.closest('[data-req-all]');
-      if (all) { openReqSavedList(); return; }
       const c = e.target.closest('[data-req-doc]');
       if (c) loadReqDoc(c.dataset.reqDoc);
     });
-    $('#btnReqRound').addEventListener('click', reqFillRound);
+    $('#btnReqNewDoc').addEventListener('click', reqNewDoc);
     $('#btnReqReceive').addEventListener('click', openReqReceive);
     $('#btnReqPrint').addEventListener('click', () => {
       renderOrderReq();
