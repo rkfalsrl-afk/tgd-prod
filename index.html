@@ -1386,6 +1386,34 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   .rp-qbtn{min-height:42px;padding:0 12px}
 }
 
+/* ───────── v20 발주요청서 [💾 저장]·[📂 저장된 발주서] · 저장 날짜 칩 ───────── */
+.req-saved{display:flex;align-items:flex-start;gap:8px;padding:8px 12px;background:#f8fafc;border-top:1px solid var(--line);flex-wrap:wrap}
+.rs-lb{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;color:var(--muted);white-space:nowrap;padding-top:4px}
+.rs-chips{display:flex;gap:5px;flex-wrap:wrap;flex:1 1 auto;min-width:0}
+.req-chip{display:inline-flex;align-items:center;gap:4px;border:1px solid #d7dfe9;background:#fff;color:#334155;
+  border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;cursor:pointer;line-height:1.2;
+  font-variant-numeric:tabular-nums;min-height:30px}
+.req-chip b{font-weight:800;color:#1d4ed8;font-size:11px}
+.req-chip:hover{background:#eff4fb;border-color:#b9cbe6}
+.req-chip.on{background:#1d4ed8;border-color:#1d4ed8;color:#fff;box-shadow:0 1px 4px rgba(29,78,216,.28)}
+.req-chip.on b{color:#dbeafe}
+.rs-more{border-style:dashed;color:#475569;font-weight:800}
+.req-editing{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;
+  background:#fffbeb;border-top:1px solid #f3e2b8;font-size:12px;color:#92400e;font-weight:800}
+.req-editing .grow{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.req-editing .hint{font-weight:600;color:#a16207}
+.req-list{display:flex;flex-direction:column;gap:8px}
+.req-item{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;
+  display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.req-item.on{border-color:#1d4ed8;box-shadow:0 0 0 3px rgba(29,78,216,.09)}
+.req-item .ri-main{flex:1 1 190px;min-width:0}
+.req-item .ri-t{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13.5px;font-weight:800;color:var(--ink)}
+.req-item .ri-m{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.5;font-variant-numeric:tabular-nums}
+.req-item .ri-btns{display:flex;gap:5px;flex-wrap:wrap;margin-left:auto}
+.req-confirm{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto;font-size:12px;font-weight:800;color:#b91c1c}
+.req-empty{padding:20px 4px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
+@media print{.req-saved,.req-editing{display:none !important}}
+
 </style>
 </head>
 <body>
@@ -1648,13 +1676,21 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
             <h2>📋 발주요청서</h2>
             <span class="sub" id="orderReqSummary"></span>
             <div class="od-tools">
+              <button class="btn sm dark" id="btnReqSaveDoc" title="지금 작성 중인 발주요청서를 저장합니다. 불러와 고치던 발주서면 그 발주서에 덮어씁니다"><span data-ic="save"></span>발주서 저장</button>
+              <button class="btn sm dark" id="btnReqSavedList" title="저장해 둔 발주서 목록을 열어 불러와 수정하거나 삭제합니다"><span data-ic="archive"></span>저장된 발주서</button>
               <button class="btn sm" id="btnReqRound" title="직접 고친 수량을 지우고 계산값을 반올림한 수로 다시 채웁니다"><span data-ic="undo"></span>반올림으로 다시 채우기</button>
-              <button class="btn sm dark" id="btnReqReceive" title="발주요청서에 적힌 주문수량·입고일로 수불일지 입고를 반영합니다"><span data-ic="package"></span>입고 확인</button>
+              <button class="btn sm" id="btnReqReceive" title="발주요청서에 적힌 주문수량·입고일로 수불일지 입고를 반영합니다"><span data-ic="package"></span>입고 확인</button>
               <button class="btn sm primary" id="btnReqPrint"><span data-ic="printer"></span>발주요청서 인쇄</button>
               <button class="btn sm" id="btnReqXls"><span data-ic="sheet"></span>발주요청서 엑셀</button>
             </div>
           </div>
-          <div class="section-note" id="orderReqNote">위에서 넣은 생산 계획으로 계산한 <b>발주량(소수)</b>과 <b>반올림 주문수량</b>을 나란히 보여 줍니다. <b>수량 칸</b>을 눌러 숫자를 고치면 그 값이 이번 주 발주 수량이 되고(<b>✎</b> 표시), 인쇄·엑셀에는 원본 양식대로 <b>품목명·규격·수량·소비기한</b> 4칸만 나갑니다. 규격·소비기한도 칸을 눌러 고칠 수 있고, 고친 내용은 이 기기에 저장됩니다.</div>
+          <!-- 저장해 둔 발주서 — 작성일 날짜 칩(최신순). 칩을 누르면 바로 열려 고칠 수 있다 -->
+          <div class="req-saved" id="orderReqSavedBar" hidden>
+            <span class="rs-lb"><span data-ic="archive" data-ic-size="13"></span>저장된 발주서</span>
+            <div class="rs-chips" id="orderReqSavedChips"></div>
+          </div>
+          <div class="req-editing" id="orderReqEditingBar" hidden></div>
+          <div class="section-note" id="orderReqNote">위에서 넣은 생산 계획으로 계산한 <b>발주량(소수)</b>과 <b>반올림 주문수량</b>을 나란히 보여 줍니다. <b>수량 칸</b>을 눌러 숫자를 고치면 그 값이 이번 주 발주 수량이 되고(<b>✎</b> 표시), 인쇄·엑셀에는 원본 양식대로 <b>품목명·규격·수량·소비기한</b> 4칸만 나갑니다. 규격·소비기한도 칸을 눌러 고칠 수 있고, 고친 내용은 이 기기에 저장됩니다. <b>[발주서 저장]</b>을 누르면 그 날짜의 발주서로 남아 위 <b>날짜 칩</b>에 쌓이고, 칩을 누르면 언제든 다시 불러와 고칠 수 있습니다.</div>
           <div class="panel-b">
             <div class="req-wrap"><div class="req-screen"><div id="orderReqSheet"></div></div></div>
           </div>
@@ -1740,6 +1776,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     order: {},
     orderResult: null,
     orderWeek: null,        // 이번에 보고 있는 주간 발주 계획 { base, days, ice }
+    reqDoc: null,           // 📂 불러와 고치는 중인 저장된 발주서(없으면 지금 계산값으로 새로 쓰는 중)
     orderReceive: null,     // [📦 입고 확인] 창의 체크·날짜 상태
     orderMemo: readMemoStore(),
     lastReport: null,
@@ -1841,6 +1878,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         pushAux(key);       /* 이 기기가 더 새 값이면 서버를 맞춘다 */
       }
     });
+    /* 주간 발주 계획(weeklyOrder) 안에 발주요청서 저장본·규격 저장값이 같이 실려 있다 — 그것도 이 기기에 맞춘다 */
+    if (adopted.indexOf('orderWeek') >= 0) { try { reqOnAuxAdopted(); } catch (e) { /* 무시 */ } }
     return adopted;
   }
 
@@ -8014,8 +8053,10 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   }
   function reqSaveStore() {
     try { localStorage.setItem(LS_REQ, JSON.stringify(reqStoreRef())); } catch (e) { /* 저장 실패는 무시 */ }
+    reqPushSoon();   /* 주간 발주 계획(weeklyOrder) 값 안에도 함께 실어 두고, 잠깐 뒤 구글 시트로 올린다 */
   }
-  const reqBase = () => (App.orderWeek && App.orderWeek.base) || defaultOrderBase();
+  /* 기준일 — 저장된 발주서를 불러와 고치는 중이면 그 발주서의 기준일을 쓴다 */
+  const reqBase = () => (App.reqDoc && App.reqDoc.base) || (App.orderWeek && App.orderWeek.base) || defaultOrderBase();
   function reqWeekData() {
     const st = reqStoreRef(), b = reqBase();
     if (!st.weeks[b] || typeof st.weeks[b] !== 'object') st.weeks[b] = {};
@@ -8063,11 +8104,35 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       extra: !!extra
     };
   }
-  /* 이번 주 발주요청서 줄 — 자료에 있는 20종 + 이번 주 소요가 생긴 다른 원료(동적 행) */
+  /* 이번 주 발주요청서 줄 — 자료에 있는 20종 + 이번 주 소요가 생긴 다른 원료(동적 행)
+     💾 저장된 발주서를 불러와 고치는 중(App.reqDoc)이면 그 발주서에 적힌 줄을 그대로 세운다. */
   function reqRows() {
     const res = App.orderResult || computeWeeklyOrder();
     const byName = {};
     orderLines(res).forEach(l => { byName[l.name] = l; });
+    const doc = App.reqDoc;
+    if (doc && Array.isArray(doc.items)) {
+      return { rows: doc.items.map(it => {
+        const line = byName[it.name] || null;
+        const calc = line ? num(line.packs, 0) : 0;
+        const rnd = Math.round(calc);
+        const raw = (it.qty === undefined || it.qty === null) ? '' : String(it.qty).trim();
+        const value = (raw === '' || num(raw, 0) <= 0) ? '' : String(Math.round(num(raw, 0)));
+        return {
+          name: String(it.name || ''),
+          label: String(it.label || it.name || ''),
+          unit: String(it.unit || (line ? line.unit : '') || ''),
+          spec: String(it.spec == null ? '' : it.spec),
+          expiry: String(it.expiry == null ? '' : it.expiry),
+          calc: calc,
+          rnd: rnd,
+          value: value,
+          man: value !== '' && num(value, 0) !== rnd,
+          hi: !!it.hi,
+          extra: !!it.extra
+        };
+      }), res: res };
+    }
     const meta = reqStoreRef().meta, week = reqWeekData();
     const base = reqBaseIngredients();
     const rows = base.map(i => reqRowOf(i, byName, meta, week, false));
@@ -8084,6 +8149,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
      입고일을 직접 고친 값(w.in)이 있으면 그 값을 그대로 쓰고, 고치지 않았으면 작성일을 바꿀 때마다 +2일로 따라간다.
      (2026-12-08 요청 — 예전에는 무조건 이번 발주 목요일이었다) */
   function reqHeadValues() {
+    const doc = App.reqDoc;
+    if (doc) return { in: String(doc.inDate || ''), write: String(doc.writeDate || ''),
+                      by: String(doc.by == null ? '' : doc.by) };
     const w = reqWeekData();
     const write = w.write || todayISO();
     return {
@@ -8147,15 +8215,27 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     if (el) {
       const filled = rows.filter(r => r.value !== '' && num(r.value, 0) > 0).length;
       const man = rows.filter(r => r.man).length;
-      el.innerHTML = `<span class="chip">품목 <b>${rows.length}</b>종</span>` +
+      const doc = App.reqDoc;
+      el.innerHTML = (doc ? `<span class="chip amber">${ic('pencil', 12)} ${esc(doc.writeDate ? monthDay(doc.writeDate) : '')} 저장본</span>` : '') +
+        `<span class="chip">품목 <b>${rows.length}</b>종</span>` +
         `<span class="chip">수량 적힌 칸 <b>${filled}</b></span>` +
         (man ? `<span class="chip teal">직접 고친 칸 <b>${man}</b></span>` : '<span class="chip">모두 반올림값</span>');
     }
+    renderReqSavedBar();
+    renderReqEditingBar();
   }
-  /* 수량 고치기 — 계산 반올림값과 같아지면 고친 표시를 지우고 자동 값으로 돌린다. 빈칸도 자동 값으로 돌림. */
+  /* 수량 고치기 — 계산 반올림값과 같아지면 고친 표시를 지우고 자동 값으로 돌린다. 빈칸도 자동 값으로 돌림.
+     저장본을 불러와 고치는 중이면 그 발주서의 수량을 바꾸고 그 발주서에 바로 기록한다. */
   function reqSetQty(name, raw) {
     const row = reqRows().rows.find(r => r.name === name);
     if (!row) return null;
+    if (App.reqDoc) {
+      const it = (App.reqDoc.items || []).find(x => String(x.name) === String(name));
+      if (!it) return null;
+      it.qty = (raw === '' || raw == null || num(raw, 0) <= 0) ? '' : String(Math.round(num(raw, 0)));
+      reqDocTouch();
+      return reqRows().rows.find(r => r.name === name) || null;
+    }
     const w = reqWeekData();
     if (raw === '' || raw == null) delete w.qty[name];
     else {
@@ -8166,11 +8246,368 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     return reqRows().rows.find(r => r.name === name) || null;
   }
   function reqFillRound() {
+    if (App.reqDoc) {
+      const rows = reqRows().rows;
+      App.reqDoc.items.forEach(it => {
+        const r = rows.find(x => x.name === it.name);
+        it.qty = (r && r.rnd > 0) ? String(r.rnd) : '';
+      });
+      reqDocTouch();
+      renderOrderReq();
+      toast('계산값을 반올림한 수량으로 다시 채웠습니다.');
+      return;
+    }
     const w = reqWeekData();
     w.qty = {};
     reqSaveStore();
     renderOrderReq();
     toast('계산값을 반올림한 수량으로 다시 채웠습니다.');
+  }
+
+  /* ═════ 💾 발주서 저장 · 📂 저장된 발주서 (v20) ═════
+     저장본은 '이 기기(localStorage)'와 '구글 시트 aux(weeklyOrder)' 두 곳에 같은 모양으로 남긴다.
+     Code.gs 는 건드리지 않는다 — 이미 허용된 weeklyOrder 값(객체) 안에 두 엷을 같이 실어 보낸다.
+       · reqSaved : 저장된 발주서 목록 [{ id, savedAt, updatedAt, writeDate, inDate, by, base, count, items }]
+       · reqStore : 지금 화면의 규격·소비기한·수량·작성일 저장값(LS_REQ) 사본
+     App.reqDoc 이 있으면 '그 발주서를 불러와 고치는 중' — 화면은 그 저장본을 그리고,
+     수량·날짜·규격·소비기한을 고치면 그 발주서에 바로 들어간다([새로 작성]을 누르면 빠져나온다). */
+  const REQ_SAVED_MAX = 10;      /* 한 번에 남기는 발주서 수 — 시트 한 칸(45,000자)을 넘지 않게 */
+  const REQ_PAYLOAD_MAX = 40000;
+  const reqNowIso = () => new Date().toISOString();
+  /* ISO 시각 → '12.08 14:20' (이 기기 시간대) */
+  function reqStamp(iso) {
+    const d = new Date(iso || '');
+    if (!iso || isNaN(d.getTime())) return '-';
+    const p = (n) => String(n).padStart(2, '0');
+    return `${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+  /* 저장된 발주서 목록 — 주간 발주 계획(weeklyOrder) 값 안의 reqSaved */
+  function reqSavedAll() {
+    const st = weekStore();
+    return Array.isArray(st.reqSaved) ? st.reqSaved.filter(d => d && d.id) : [];
+  }
+  /* 최신순 — 작성일 고 다음 마지막 수정 */
+  function reqSavedSorted() {
+    return reqSavedAll().slice().sort((a, b) =>
+      String(b.writeDate || '').localeCompare(String(a.writeDate || '')) ||
+      String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+  }
+  /* 목록을 주간 발주 계획 값과 이 기기에 같이 쓴다. 시트 한 칸 한도(45,000자)를 넘지 않게 오래된 것부터 덜어 낸다. */
+  function reqSavedWrite(list) {
+    const st = weekStore();
+    let out = reqSavedSorted0(list).slice(0, REQ_SAVED_MAX);
+    st.reqSaved = out;
+    try { st.reqStore = reqStoreRef(); } catch (e) { /* 무시 */ }
+    let json = JSON.stringify(st);
+    while (json.length > REQ_PAYLOAD_MAX && out.length > 1) {
+      out = out.slice(0, out.length - 1);
+      st.reqSaved = out;
+      json = JSON.stringify(st);
+    }
+    try { localStorage.setItem(LS.orderWeek, JSON.stringify(st)); } catch (e) { /* 저장 실패는 무시 */ }
+    return out;
+  }
+  function reqSavedSorted0(list) {
+    return (list || []).slice().sort((a, b) =>
+      String(b.writeDate || '').localeCompare(String(a.writeDate || '')) ||
+      String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+  }
+  /* weeklyOrder 값에 발주요청서 엷을 실어 즉시 구글 시트로 올린다 */
+  function reqPushWeek() {
+    const st = weekStore();
+    try { st.reqStore = reqStoreRef(); } catch (e) { /* 무시 */ }
+    try { localStorage.setItem(LS.orderWeek, JSON.stringify(st)); } catch (e) { /* 무시 */ }
+    pushAux('orderWeek');
+  }
+  /* 글자를 치는 동안 매번 올리지 않게 — 잠깐 뒤에 한 번만 */
+  let reqPushTimer = 0;
+  function reqPushSoon() {
+    if (reqPushTimer) clearTimeout(reqPushTimer);
+    reqPushTimer = setTimeout(() => { reqPushTimer = 0; try { reqPushWeek(); } catch (e) { /* 무시 */ } }, 1200);
+  }
+  /* 서버(weeklyOrder) 값을 이 기기로 받아들인 뒤 — 규격·소비기한 저장값도 맞추고 고치던 발주서를 다시 읽는다 */
+  function reqOnAuxAdopted() {
+    const st = weekStore();
+    if (st.reqStore && typeof st.reqStore === 'object') {
+      try { localStorage.setItem(LS_REQ, JSON.stringify(st.reqStore)); } catch (e) { /* 무시 */ }
+    }
+    App.reqStore = null;
+    if (App.reqDoc) {
+      const again = reqSavedAll().find(d => d.id === App.reqDoc.id);
+      App.reqDoc = again ? JSON.parse(JSON.stringify(again)) : null;
+    }
+  }
+  /* 지금 화면 → 발주서 한 장 (저장 모양) */
+  function reqCurrentSnapshot() {
+    const head = reqHeadValues();
+    const rows = reqRows().rows;
+    const now = reqNowIso();
+    return {
+      id: 'rq_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      savedAt: now,
+      updatedAt: now,
+      writeDate: String(head.write || ''),
+      inDate: String(head.in || ''),
+      by: String(head.by || ''),
+      base: reqBase(),
+      count: rows.filter(r => num(r.value, 0) > 0).length,
+      items: rows.map(r => ({
+        name: r.name, label: r.label, unit: r.unit, spec: r.spec, expiry: r.expiry,
+        qty: (r.value === '' || num(r.value, 0) <= 0) ? '' : String(Math.round(num(r.value, 0))),
+        hi: !!r.hi, extra: !!r.extra
+      }))
+    };
+  }
+  /* 지금 화면 모습을 불러와 고치던 발주서에 그대로 적는다 */
+  function reqApplyToDoc(doc) {
+    const snap = reqCurrentSnapshot();
+    doc.writeDate = snap.writeDate;
+    doc.inDate = snap.inDate;
+    doc.by = snap.by;
+    doc.count = snap.count;
+    doc.items = snap.items;
+    doc.updatedAt = reqNowIso();
+    return doc;
+  }
+  /* 고치던 발주서를 목록·이 기기에 바로 적는다(구글 시트는 잠깐 뒤) */
+  function reqDocTouch() {
+    const doc = App.reqDoc;
+    if (!doc || !doc.id) return;
+    doc.count = reqRows().rows.filter(r => num(r.value, 0) > 0).length;
+    doc.updatedAt = reqNowIso();
+    reqSavedWrite(reqSavedAll().filter(d => d.id !== doc.id).concat([doc]));
+    reqPushSoon();
+  }
+  /* 발주서 한 장을 목록에 넣기(같은 id 는 교체) + 구글 시트 동기화 */
+  function reqSavedPut(doc) {
+    const kept = reqSavedWrite(reqSavedAll().filter(d => d.id !== doc.id).concat([doc]));
+    reqPushWeek();
+    return kept.some(d => d.id === doc.id);
+  }
+  function reqSavedDel(id) {
+    const doc = reqSavedAll().find(d => d.id === id) || null;
+    reqSavedWrite(reqSavedAll().filter(d => d.id !== id));
+    if (App.reqDoc && App.reqDoc.id === id) App.reqDoc = null;
+    reqPushWeek();
+    renderOrderReq();
+    toast(`${doc && doc.writeDate ? monthDay(doc.writeDate) + ' ' : ''}발주서를 목록에서 지웠습니다.`);
+    return true;
+  }
+  /* 💾 [발주서 저장] — 불러와 고치던 저장본이면 그 발주서에 덮어쓰고, 새 문서면 목록에 더한다 */
+  function saveCurrentOrderDoc() {
+    const rows = reqRows().rows;
+    const filled = rows.filter(r => num(r.value, 0) > 0).length;
+    if (!filled) { toast('수량이 적힌 품목이 없습니다. 발주 수량을 먼저 채운 뒤 저장해 주세요.', true); return null; }
+    const head = reqHeadValues();
+    if (!head.write) { toast('작성일을 먼저 넣어 주세요.', true); return null; }
+    const doc = App.reqDoc;
+    if (doc) {
+      reqApplyToDoc(doc);
+      doc.savedAt = doc.savedAt || doc.updatedAt;
+      reqSavedPut(doc);
+      App.reqDoc = JSON.parse(JSON.stringify(doc));
+      renderOrderReq();
+      toast('발주요청서를 저장했습니다');
+      return App.reqDoc;
+    }
+    const snap = reqCurrentSnapshot();
+    const same = reqSavedSorted().filter(d => String(d.writeDate || '') === snap.writeDate);
+    if (same.length) { openReqSaveAsk(snap, same); return null; }
+    reqSavedPut(snap);
+    App.reqDoc = JSON.parse(JSON.stringify(snap));
+    renderOrderReq();
+    toast('발주요청서를 저장했습니다');
+    return App.reqDoc;
+  }
+  /* 같은 작성일 발주서가 이미 있을 때 — 덮어쓸지 한 장 더 남길지 (자체 확인 창) */
+  function openReqSaveAsk(snap, same) {
+    const d = same[0];
+    const n = num(d.count, 0);
+    modal(`<div class="modal-h"><h3>${ic('save', 16)}같은 날짜 발주서가 있습니다</h3><button class="x" data-close>×</button></div>
+      <div class="modal-b">
+        <p style="margin:0 0 10px"><b>${esc(dateLabel(snap.writeDate))}(${esc(weekday(snap.writeDate))})</b> 작성 발주서가 이미 ${same.length}장 저장되어 있습니다.</p>
+        <p class="hint" style="margin:0 0 12px">저장된 발주서 — 수량 적힌 칸 <b>${n}종</b> · 마지막 수정 ${esc(reqStamp(d.updatedAt))}</p>
+        <p class="hint" style="margin:0">[같은 발주서에 덮어쓰기]는 그 발주서를 지금 화면 내용으로 바꿉니다. [새 발주서로 저장]은 따로 한 장 더 남깁니다.</p>
+      </div>
+      <div class="modal-f">
+        <button class="btn" data-close>취소</button>
+        <button class="btn" id="reqSaveNew">새 발주서로 저장</button>
+        <button class="btn primary" id="reqSaveOver">같은 발주서에 덮어쓰기</button>
+      </div>`);
+    $('#reqSaveOver').addEventListener('click', () => {
+      closeModal();
+      const target = JSON.parse(JSON.stringify(d));
+      target.items = snap.items;
+      target.writeDate = snap.writeDate;
+      target.inDate = snap.inDate;
+      target.by = snap.by;
+      target.base = snap.base;
+      target.count = snap.count;
+      target.savedAt = target.savedAt || snap.savedAt;
+      target.updatedAt = reqNowIso();
+      reqSavedPut(target);
+      App.reqDoc = JSON.parse(JSON.stringify(target));
+      renderOrderReq();
+      toast('발주요청서를 저장했습니다');
+    });
+    $('#reqSaveNew').addEventListener('click', () => {
+      closeModal();
+      const fresh = JSON.parse(JSON.stringify(snap));
+      reqSavedPut(fresh);
+      App.reqDoc = JSON.parse(JSON.stringify(fresh));
+      renderOrderReq();
+      toast('발주요청서를 저장했습니다');
+    });
+  }
+  /* 📂 저장본을 발주요청서 화면에 그대로 불러와 고치기 */
+  function loadReqDoc(id) {
+    const d = reqSavedAll().find(x => x.id === id);
+    if (!d) { toast('발주서를 찾지 못했습니다. 목록을 다시 열어 주세요.', true); renderOrderReq(); return null; }
+    App.reqDoc = JSON.parse(JSON.stringify(d));
+    closeModal();
+    renderOrderReq();
+    const bar = $('#orderReqEditingBar');
+    if (bar && bar.scrollIntoView) { try { bar.scrollIntoView({ block: 'nearest' }); } catch (e) { /* 무시 */ } }
+    toast(`${d.writeDate ? monthDay(d.writeDate) + ' ' : ''}발주서를 불러왔습니다 — 수량·날짜를 고친 뒤 [발주서 저장]을 누르세요.`);
+    return App.reqDoc;
+  }
+  /* 새로 작성 — 저장본에서 빠져나와 계산값으로 새로 채운다 */
+  function reqNewDoc() {
+    App.reqDoc = null;
+    const w = reqWeekData();
+    w.qty = {};
+    w.write = todayISO();
+    w.in = '';
+    reqSaveStore();
+    renderOrderReq();
+    toast('새 발주서로 바꿨습니다 — 계산값으로 새로 채웠습니다.');
+    return null;
+  }
+  /* 날짜 앞에 세우는 짧은 이름 — 여러 장이 같은 날이면 ①② 로 가른다 */
+  function reqChipLabel(d, seen, nth) {
+    const k = String(d.writeDate || '');
+    let lab = k ? monthDay(k) : '날짜 없음';
+    if (seen[k] > 1) {
+      nth[k] = (nth[k] || 0) + 1;
+      const mark = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'][nth[k] - 1];
+      lab += ' ' + (mark || '(' + nth[k] + ')');
+    }
+    return lab;
+  }
+  /* 발주요청서 카드 상단 — 저장된 발주서 날짜 칩(최신순). 누르면 바로 열린다 */
+  function renderReqSavedBar() {
+    const bar = $('#orderReqSavedBar'), box = $('#orderReqSavedChips');
+    if (!bar || !box) return;
+    const list = reqSavedSorted();
+    if (!list.length) { bar.hidden = true; box.innerHTML = ''; return; }
+    bar.hidden = false;
+    const seen = {}, nth = {};
+    list.forEach(d => { const k = String(d.writeDate || ''); seen[k] = (seen[k] || 0) + 1; });
+    const MAXCHIP = 8;
+    const shown = list.slice(0, MAXCHIP);
+    box.innerHTML = shown.map(d => {
+      const lab = reqChipLabel(d, seen, nth);
+      const n = num(d.count, 0);
+      const on = !!(App.reqDoc && App.reqDoc.id === d.id);
+      const tip = `${d.writeDate ? dateLabel(d.writeDate) : '작성일 없음'} 작성 · 입고 ${d.inDate ? dateLabel(d.inDate) : '-'} · 수량 ${n}종 · 마지막 수정 ${reqStamp(d.updatedAt)}`;
+      return `<button type="button" class="req-chip${on ? ' on' : ''}" data-req-doc="${esc(d.id)}" title="${esc(tip)}" aria-label="${esc(tip)}" aria-pressed="${on ? 'true' : 'false'}">${esc(lab)} <b>(${n}종)</b></button>`;
+    }).join('') +
+      (list.length > MAXCHIP ? `<button type="button" class="req-chip rs-more" data-req-all="1" title="저장된 발주서 전체 보기">+${list.length - MAXCHIP}</button>` : '');
+  }
+  /* 지금 어떤 저장본을 고치는 중인지 — 배지 + [새로 작성] */
+  function renderReqEditingBar() {
+    const bar = $('#orderReqEditingBar');
+    if (!bar) return;
+    const d = App.reqDoc;
+    if (!d) { bar.hidden = true; bar.innerHTML = ''; return; }
+    bar.hidden = false;
+    const n = num(d.count, 0);
+    bar.innerHTML = `<span>${ic('pencil', 13)} ${esc(d.writeDate ? monthDay(d.writeDate) : '')} 발주서(${n}종)를 불러와 고치는 중</span>` +
+      `<span class="hint">마지막 수정 ${esc(reqStamp(d.updatedAt))} · 고친 뒤 [발주서 저장]</span>` +
+      `<span class="grow"><button type="button" class="btn sm" id="btnReqNewDoc">새로 작성</button></span>`;
+    const b = $('#btnReqNewDoc');
+    if (b) b.addEventListener('click', reqNewDoc);
+  }
+  /* 📂 저장된 발주서 목록 창 — 불러와 수정 · 삭제(2단계 확인) */
+  function openReqSavedList() {
+    const list = reqSavedSorted();
+    const rows = list.map(d => {
+      const on = !!(App.reqDoc && App.reqDoc.id === d.id);
+      const n = num(d.count, 0);
+      const ask = App.reqDelAsk === d.id;
+      return `<div class="req-item${on ? ' on' : ''}" data-ri="${esc(d.id)}">
+        <div class="ri-main">
+          <div class="ri-t">${esc(d.writeDate ? dateLabel(d.writeDate) : '작성일 없음')}
+            <span class="badge">${n}종</span>${on ? '<span class="badge ok">수정 중</span>' : ''}</div>
+          <div class="ri-m">입고일 ${esc(d.inDate ? dateLabel(d.inDate) : '-')} · 작성자 ${esc(d.by || '-')} · 마지막 수정 ${esc(reqStamp(d.updatedAt))}</div>
+        </div>
+        ${ask
+          ? `<span class="req-confirm">이 발주서를 지울까요?<button class="btn sm danger" data-ri-del-ok="${esc(d.id)}">삭제 확인</button><button class="btn sm" data-ri-del-no="1">취소</button></span>`
+          : `<div class="ri-btns"><button class="btn sm primary" data-ri-load="${esc(d.id)}">불러와 수정</button><button class="btn sm danger" data-ri-del="${esc(d.id)}">삭제</button></div>`}
+      </div>`;
+    }).join('');
+    const body = list.length
+      ? `<p class="hint" style="margin:0 0 10px">최신순입니다. [불러와 수정]을 누르면 발주요청서 화면에 그대로 열립니다. 위 날짜 칩을 눌러도 바로 열립니다.</p><div class="req-list">${rows}</div>`
+      : '<div class="req-empty">아직 저장한 발주서가 없습니다.<br>[발주서 저장]을 누르면 그 날짜로 여기에 쌓입니다.</div>';
+    modal(`<div class="modal-h"><h3>${ic('archive', 16)}저장된 발주서</h3><button class="x" data-close>×</button></div>
+      <div class="modal-b">${body}</div>
+      <div class="modal-f"><span class="hint" style="margin-right:auto;align-self:center">${list.length}장</span><button class="btn" data-close>닫기</button></div>`);
+    bindReqSavedList();
+  }
+  /* 목록 창의 버튼 — 한 번만 걸어 두고 innerHTML 만 바뀌게 한다 */
+  function bindReqSavedList() {
+    const box = $('#modalBox');
+    if (!box || box.dataset.reqBound === '1') return;
+    box.dataset.reqBound = '1';
+    box.addEventListener('click', e => {
+      const ld = e.target.closest('[data-ri-load]');
+      if (ld) { loadReqDoc(ld.dataset.riLoad); return; }
+      const del = e.target.closest('[data-ri-del]');
+      if (del) { App.reqDelAsk = del.dataset.riDel; openReqSavedList(); return; }
+      const ok = e.target.closest('[data-ri-del-ok]');
+      if (ok) { App.reqDelAsk = ''; const id = ok.dataset.riDelOk; reqSavedDel(id); openReqSavedList(); return; }
+      const no = e.target.closest('[data-ri-del-no]');
+      if (no) { App.reqDelAsk = ''; openReqSavedList(); }
+    });
+  }
+
+  /* 머리줄(입고일·작성일·작성자) 고치기 — 저장본을 고치는 중이면 그 발주서에 적는다 */
+  function reqSetHead(which, val) {
+    const doc = App.reqDoc;
+    if (doc) {
+      if (which === 'in') doc.inDate = String(val || '');
+      else if (which === 'write') doc.writeDate = String(val || '');
+      else doc.by = String(val == null ? '' : val);
+      reqDocTouch();
+      return;
+    }
+    const w = reqWeekData();
+    if (which === 'in') w.in = val || '';
+    else if (which === 'write') w.write = val || '';
+    else w.by = val;
+    reqSaveStore();
+  }
+  /* 규격·소비기한 고치기 — 저장본을 고치는 중이면 그 발주서 줄에 적는다 */
+  function reqSetMeta(kind, name, val) {
+    const doc = App.reqDoc;
+    if (doc) {
+      const it = (doc.items || []).find(x => String(x.name) === String(name));
+      if (!it) return;
+      if (kind === 'spec') it.spec = val; else it.expiry = val;
+      reqDocTouch();
+      return;
+    }
+    const meta = reqStoreRef().meta;
+    if (kind === 'spec') meta.spec[name] = val; else meta.expiry[name] = val;
+    reqSaveStore();
+  }
+
+  /* 다시 그리기를 잠깐 뒤로 — 칸에서 손을 팔 때(change·blur) 표를 통째로 갈아치우면
+     브라우저가 '지우려는 칸이 이미 부모에서 벗어났다'며 오류를 낼 수 있어서 */
+  let reqRenderTimer = 0;
+  function reqRenderSoon() {
+    if (reqRenderTimer) clearTimeout(reqRenderTimer);
+    reqRenderTimer = setTimeout(() => { reqRenderTimer = 0; renderOrderReq(); }, 0);
   }
 
   /* ── [📦 입고 확인] — 발주한 원료를 수불일지 입고량에 자동으로 넣는다 ──
@@ -9743,19 +10180,28 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     });
     $('#orderReqSheet').addEventListener('change', e => {
       const q = e.target.closest('[data-req-qty]');
-      if (q) { reqSetQty(q.dataset.reqQty, q.value); renderOrderReq(); return; }
+      if (q) { reqSetQty(q.dataset.reqQty, q.value); reqRenderSoon(); return; }
       const din = e.target.closest('[data-req-in]');
-      if (din) { reqWeekData().in = din.value || ''; reqSaveStore(); renderOrderReq(); return; }
+      if (din) { reqSetHead('in', din.value); reqRenderSoon(); return; }
       const dw = e.target.closest('[data-req-write]');
-      if (dw) { reqWeekData().write = dw.value || ''; reqSaveStore(); renderOrderReq(); }
+      if (dw) { reqSetHead('write', dw.value); reqRenderSoon(); }
     });
     $('#orderReqSheet').addEventListener('input', e => {
       const s = e.target.closest('[data-req-spec]');
-      if (s) { reqStoreRef().meta.spec[s.dataset.reqSpec] = s.value; reqSaveStore(); return; }
+      if (s) { reqSetMeta('spec', s.dataset.reqSpec, s.value); return; }
       const x = e.target.closest('[data-req-exp]');
-      if (x) { reqStoreRef().meta.expiry[x.dataset.reqExp] = x.value; reqSaveStore(); return; }
+      if (x) { reqSetMeta('expiry', x.dataset.reqExp, x.value); return; }
       const by = e.target.closest('[data-req-by]');
-      if (by) { reqWeekData().by = by.value; reqSaveStore(); }
+      if (by) reqSetHead('by', by.value);
+    });
+    /* 💾 저장 · 📂 목록 · 날짜 칩(누르면 바로 그 발주서가 열린다) */
+    $('#btnReqSaveDoc').addEventListener('click', saveCurrentOrderDoc);
+    $('#btnReqSavedList').addEventListener('click', openReqSavedList);
+    $('#orderReqSavedChips').addEventListener('click', e => {
+      const all = e.target.closest('[data-req-all]');
+      if (all) { openReqSavedList(); return; }
+      const c = e.target.closest('[data-req-doc]');
+      if (c) loadReqDoc(c.dataset.reqDoc);
     });
     $('#btnReqRound').addEventListener('click', reqFillRound);
     $('#btnReqReceive').addEventListener('click', openReqReceive);
@@ -9764,7 +10210,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       printHtml(reqSheetHtml(reqRows().rows, false));
     });
     $('#btnReqXls').addEventListener('click', () => {
-      printExcelFromSheet(reqSheetHtml(reqRows().rows, false), `발주요청서_${reqBase()}.xls`);
+      const h = reqHeadValues();
+      printExcelFromSheet(reqSheetHtml(reqRows().rows, false), `발주요청서_${h.write || reqBase()}.xls`);
     });
     /* 좁은 화면에서 발주요청서로 바로 내려가는 짧은 길 */
 
@@ -10290,7 +10737,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     /* 📋 발주요청서 — 테스트에서 직접 다루는 핸들 */
     reqRows: () => reqRows().rows, reqSheet: reqSheetHtml, reqRender: renderOrderReq,
     reqSet: reqSetQty, reqFillRound: reqFillRound, reqBase: reqBaseIngredients,
-    reqHead: reqHeadValues, reqWeek: () => reqWeekData(), reqReceive: openReqReceive, reqKg: reqLineKg
+    reqHead: reqHeadValues, reqWeek: () => reqWeekData(), reqReceive: openReqReceive, reqKg: reqLineKg,
+    /* 💾 저장·📂 불러오기 (v20) — 테스트 핸들 */
+    reqSaved: reqSavedAll, reqSavedSorted: reqSavedSorted, reqDoc: () => App.reqDoc,
+    reqSave: saveCurrentOrderDoc, reqList: openReqSavedList, reqLoad: loadReqDoc,
+    reqDel: reqSavedDel, reqNew: reqNewDoc, reqAsk: () => App.reqDelAsk || '',
+    reqPush: reqPushWeek, reqAdopt: reqOnAuxAdopted, reqStamp: reqStamp, reqChips: renderReqSavedBar
   };
 
   /* =========================================================
@@ -10327,6 +10779,19 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const arm = () => { try { if (!(history.state && history.state._exitGuard)) push(); } catch (e) {} };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arm);
     else arm();
+    /* 안드로이드 크롬·홈 화면 앱(PWA)은 '사용자 손짓 없이' 페이지를 열 때 부른 history.pushState 로
+       쌓은 칸을 첫 뒤로가기에서 건너뛸 수 있다(History Manipulation Intervention).
+       그래서 첫 터치·클릭 순간에 가드 칸이 없으면 한 번 더 쌓아, 손짓이 있는 정상 히스토리로 만든다. */
+    const armByGesture = () => {
+      try { if (!off && !(history.state && history.state._exitGuard)) push(); } catch (e) { /* 무시 */ }
+    };
+    try {
+      window.addEventListener('pointerdown', armByGesture, { once: true, capture: true, passive: true });
+      window.addEventListener('touchstart', armByGesture, { once: true, capture: true, passive: true });
+    } catch (e) {
+      window.addEventListener('pointerdown', armByGesture, { once: true, capture: true });
+      window.addEventListener('touchstart', armByGesture, { once: true, capture: true });
+    }
   })();
 
   document.addEventListener('DOMContentLoaded', boot);
