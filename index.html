@@ -1127,6 +1127,19 @@ details.more .field{margin-top:10px}
   display:block;zoom:.58}
 @media(max-width:900px){.sheet.doc:not(.compact){zoom:.48}}
 @media(max-width:560px){.sheet.doc:not(.compact){zoom:.40}}
+/* PC — 입력 칸을 스크롤해도 A4 미리보기는 화면에 고정 (2026-12-08 요청)
+   · 왼쪽 입력 패널이 길어져도 오른쪽 [A4 인쇄 미리보기] 패널이 상단 바 아래에 붙어 따라온다
+   · A4 한 장이 화면보다 크면 미리보기 안에서만 스크롤한다(바깥 페이지 스크롤과 분리)
+   · sticky 는 부모에 overflow 가 없어야 산다 — #reportSheets·main 모두 overflow 없음
+   · 상단 바 높이는 JS(syncChromeVar)가 --chrome-h 로 넣는다(알림 띠·탭 줄이 늘거나 줄면 같이 맞춤) */
+@media(min-width:1080px){
+  .grid.report > .report-preview{position:sticky;align-self:start;
+    top:calc(var(--chrome-h,114px) + 12px);
+    max-height:calc(100vh - var(--chrome-h,114px) - 26px);
+    display:flex;flex-direction:column}
+  .grid.report > .report-preview > .panel-b{flex:1 1 auto;min-height:0;display:flex}
+  .grid.report > .report-preview .sheet-wrap{flex:1 1 auto;max-height:100%;align-items:flex-start}
+}
 @media(max-width:900px){.sheet{zoom:.55}.sheet.landscape{zoom:.45}}
 @media(max-width:560px){.sheet{zoom:.42}.sheet.landscape{zoom:.34}}
 .empty-sheet{min-height:120mm;display:grid;place-items:center;background:repeating-linear-gradient(45deg,#fbfdff,#fbfdff 10px,#f4f8fc 10px,#f4f8fc 20px)}
@@ -1217,6 +1230,10 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   /* 담긴 품목 전체 인쇄 — 한 품목이 한 장씩 */
   #printArea .print-page{break-after:page;page-break-after:always}
   #printArea .print-page:last-child{break-after:auto;page-break-after:auto}
+  /* 화면용 미리보기 고정(sticky·내부 스크롤)은 종이에는 절대 남기지 않는다 */
+  .grid.report > .report-preview{position:static !important;max-height:none !important;display:block !important}
+  .grid.report > .report-preview > .panel-b{display:block !important;padding:0 !important}
+  .grid.report > .report-preview .sheet-wrap{max-height:none !important;overflow:visible !important;display:block !important;padding:0 !important;background:#fff !important}
 }
 @media(max-width:640px){
   main{padding:10px}
@@ -1505,7 +1522,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
           </div>
         </div>
 
-        <div class="panel">
+        <div class="panel report-preview" id="reportPreviewPanel">
           <div class="panel-h">
             <h2>A4 인쇄 미리보기</h2>
             <span class="sub" id="previewName"></span>
@@ -9996,7 +10013,22 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     enterApp();            /* 저장된 로그인 — 기다리지 않고 바로 메인 화면 */
     return await loadAndRender();
   }
+  /* PC 미리보기 고정 — 상단 바(.chrome)가 실제로 차지한 높이를 CSS 변수로 넘긴다.
+     sticky top 을 114px 로 박아 두면 알림 띠가 뜨거나 탭 줄이 접힐 때 미리보기가 바를 덮는다. */
+  function syncChromeVar() {
+    const ch = $('.chrome');
+    if (!ch) return;
+    const h = Math.round(ch.getBoundingClientRect().height);
+    if (h > 0) document.documentElement.style.setProperty('--chrome-h', h + 'px');
+  }
+
   async function boot() {
+    syncChromeVar();
+    if (window.ResizeObserver) {
+      const ch = $('.chrome');
+      if (ch) new ResizeObserver(syncChromeVar).observe(ch);
+    }
+    window.addEventListener('orientationchange', syncChromeVar);
     bind();
     hydrateIcons();          /* 잠금 화면 아이콘부터 바로 채운다 */
     setupPWA();              /* https 로 열렸을 때만 서비스워커·설치 안내를 준비한다 */
