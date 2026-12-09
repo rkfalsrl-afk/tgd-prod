@@ -336,6 +336,9 @@ table.tbl td.act{text-align:right}
    글꼴은 원본 워크북(「태극당 광주공장_생산일보(26.12.03)모,초,땅콩,(4구)」·「신규 생산일보 모음집」)의
    셀 서식 그대로 **굴림 10pt 굵게**(제목 16pt 굵게) — 윈도우에서 '굴림', 영문 윈도우에서 'Gulim' 으로 잡힌다. */
 .rpt-tbl{border-collapse:collapse;table-layout:fixed;background:#fff;color:#000;
+  /* A4 한 장 안에서 표를 가로 가운데로 — 왼쪽으로 붙어 오른쪽만 비어 보이던 것(2026-12-09 요청).
+     화면 미리보기·인쇄 모두 같은 규칙을 쓴다(표 폭이 인쇄 폭보다 좁을 때 좌우 여백이 같아진다). */
+  margin-left:auto;margin-right:auto;
   font-family:"굴림","Gulim","굴림체","GulimChe","맑은 고딕","Malgun Gothic",
   "Apple SD Gothic Neo","Noto Sans CJK KR","NanumGothic",sans-serif}
 .rpt-tbl td{padding:0 .4mm;text-align:center;vertical-align:middle;overflow:hidden;
@@ -5020,6 +5023,41 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
      엑셀 내보내기는 이 px 를 그대로 쓴다(화면에서 다시 재지 않는다). */
   const RP_FIX_PX = [19, 19, 19, 19, 19, 19, 19, 19, 114, 114, 96, 19, 19, 19, 20, 20, 20, 20, 20, 20, 20, 20, 20];
   const RP_SCALE = { monaka: 0.85, jeon: 0.87, ice: 0.93 };
+  /* 원본 엑셀(.xlsx)의 행 번호별 높이(pt) — 원본 worksheet XML 의 <row ht="…"> 값을
+     소수점 자리까지 그대로 옮겼다(2026-12-09 사용자 요청 "행숫자 행 픽셀 똑같게").
+       · 생산일보 모나카 43행 · 아이스크림(초코모나카) 44행 · 전병 47행
+     엑셀 내보내기는 잰 높이 대신 이 값을 그대로 적는다(화면 인쇄는 위 줄 높이를 mm 로 환산해 쓴다). */
+  /* 화면·인쇄에는 넣지 않고 엑셀에만 붙이는 꼬리 빈 줄 — 원본 시트 맨 아래 행 수·높이를 맞춘다.
+       · 모나카 43행 숨은 줄(0.6pt, 최대 생산수량) · 아이스크림 44행(15pt)
+       · 전병 45·46행(16.9pt) + 47행(15pt) */
+  const RP_TAIL_ROWS = {
+    monaka: [{ h: 0.6, hidden: true }],
+    jeon: [{ h: 16.9 }, { h: 16.9 }, { h: 15 }],
+    ice: [{ h: 15 }]
+  };
+  const RP_HTS = {
+    monaka: ['15', '15', '15', '15', '4.9000000000000004', '17.45', '17.45', '17.45', '17.45', '17.45',
+      '4.9000000000000004', '24.95', '24.95', '4.9000000000000004', '17.45',
+      '24.95', '24.95', '24.95', '24.95', '24.95', '24.95', '24.95', '24.95', '24.95', '24.95', '24.95', '24.95', '24.95',
+      '4.9000000000000004', '17.45',
+      '24.95', '24.95', '24.95', '24.95', '24.95',
+      '4.9000000000000004', '24.95', '24.95', '24.6', '24.6', '24.6', '53.45', '0.6'],
+    ice: ['15', '15', '15', '15', '4.9000000000000004', '17.45', '17.45', '17.45', '17.45', '17.45',
+      '4.9000000000000004', '24.95', '24.95', '4.9000000000000004', '17.45',
+      '24.95', '24.95', '24.95', '24.95', '24.95', '24.95', '24.95', '24.6', '24.95', '24.95', '24.95',
+      '4.9000000000000004', '17.45',
+      '24.6', '24.6', '24.6', '24.6', '24.6', '24.6',
+      '4.9000000000000004', '24.95',
+      '15', '15', '15', '15', '15', '15', '15', '15'],
+    jeon: ['15', '15', '15', '15', '4.9000000000000004', '17.45', '17.45', '17.45', '17.45', '17.45',
+      '4.9000000000000004', '24.95', '24.95', '4.9000000000000004', '17.45',
+      '24.95', '24.95', '24.95', '24.95', '24.95', '24.95', '24.95', '24.95', '24.95', '24.95', '24.95', '24.95', '24.95', '24.95', '24.95',
+      '5.0999999999999996', '17.45',
+      '25.15', '25.15', '25.15', '25.15', '25.15', '25.15',
+      '4.9000000000000004', '18',
+      '16.149999999999999', '16.149999999999999', '16.149999999999999', '16.149999999999999',
+      '16.899999999999999', '16.899999999999999', '15']
+  };
   const RP_PX2MM = 25.4 / 96, RP_PT2MM = 25.4 / 72;
   /* 제목 왼쪽 무궁화 — 원본 시트에 박혀 있는 그림 그대로(검정 실루엣 PNG, 투명 배경) */
   const RP_LOGO = 'data:image/png;base64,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';
@@ -5065,17 +5103,27 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
        앱은 이 줄을 열어 둬서 '생 산 일 보' 칸과 결재(사인) 칸 사이가 뚫려 보였다(2026-12-08 요청)
        → 테두리 상자(위·왼·오른 0.25mm)와 같은 굵기로 한 줄에 닫는다.
        줄은 border 대신 inset 그림자로 그린다 — border 를 넣으면 테이블 높이가 0.25mm 늘어 그 아래 행이 원본 자리에서 밀린다. */
-    R.push(row(60,
-      cell(8, `<img class="rp-logo" src="${RP_LOGO}" alt="" style="height:${(60 * RP_PT2MM * s).toFixed(2)}mm">`, 'nb tt tl rp-tb')
-      + cell(4, '생 산 일 보', 'nb tt rp-ttl rp-tb')
-      + cell(11, '', 'nb tt tr rp-tb')));
+    /* 원본 엑셀은 이 제목 블록이 15pt 줄 4개(1~4행)다 — 합 60pt 로 높이는 같고,
+       엑셀 왼쪽 행 번호가 원본과 똑같이 1·2·3·4 로 나뉘게 줄을 그대로 나눈다(2026-12-09 요청). */
+    for (let i = 0; i < 4; i++) {
+      R.push(row(15, i === 0
+        ? (cell(8, `<img class="rp-logo" src="${RP_LOGO}" alt="" style="height:${(60 * RP_PT2MM * s).toFixed(2)}mm">`, 'nb tt tl rp-tb', 4)
+          + cell(4, '생 산 일 보', 'nb tt rp-ttl rp-tb', 4)
+          + cell(11, '', 'nb tt tr rp-tb', 4))
+        : ''));
+    }
 
-    /* ② 결재 — 왼쪽 '아래와 같이…', 오른쪽 작 성 / 승 인 칸 */
+    /* ② 결재 — 왼쪽 '아래와 같이…', 오른쪽 작 성 / 승 인 칸.
+       원본은 17.45pt 줄 5개(6~10행)다 — 머리 줄 1개 + 빈 칸 4개. */
     R.push(gap(4.9));
     R.push(row(17.45,
-      cell(11, '<span class="rp-lead">아래와 같이 생산 작업일지를 제출합니다.</span>', 'nb', 2)
+      cell(11, '<span class="rp-lead">아래와 같이 생산 작업일지를 제출합니다.</span>', 'nb', 5)
       + cell(6, '작  성', 'ta h fw4') + cell(6, '승  인', 'ta h fw4')));
-    R.push(row(69.8, cell(6, '', 'ta') + cell(6, '', 'ta')));
+    /* 빈 칸 4줄 — 안쪽에 가로선이 생기지 않게 마지막 줄에만 아래 선을 긋는다(원본과 같게) */
+    for (let i = 0; i < 4; i++) {
+      const b = i === 3 ? 'nb tb tl tr' : 'nb tl tr';
+      R.push(row(17.45, cell(6, '', b) + cell(6, '', b)));
+    }
 
     /* ③ 날짜 · 제품명 (+ 반죽횟수 — 아이스크림 원본에는 없다) */
     R.push(gap(4.9));
@@ -5249,6 +5297,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const noteLines = String(input.note || '');
       R.push(row(53.45, cell(10, clip(53.45, `<div class="note-in">${esc(noteLines)}</div>`, 2.2), 'note ta ctr vmid')
         + cell(1, '비고', 'h ta') + cell(12, esc(input.remark || ''), 'ta rp-wrap')));
+      /* 원본 43행 — 숨은 줄(최대 생산수량)은 화면에는 두지 않고 엑셀에만 넣는다(RP_TAIL_ROWS) */
     } else if (!showPpl) {
       /* 전병·아이스크림 원본: 머리 한 줄 + 그 아래는 **안쪽 가로선이 없는 통짜 빈 칸 하나**.
          원본 엑셀도 특이사항 칸 안에는 가로 구분선을 긋지 않는다(2026-12-07 요청).
@@ -5257,7 +5306,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
          아이스크림 맨 아래 '최대 생산수량(ea)' 줄은 원본에서도 특이사항 칸과 선으로 나뉜 별도 칸이다. */
       const noteText = isIce ? iceNoteText(input) : String(input.note || '');
       const lines = noteText.split('\n');
-      const slots = isIce ? 6 : 4;
+      /* 원본 줄 수 그대로 — 아이스크림 7줄(37~43행) · 전병 4줄(41~44행).
+         그 아래 여백 줄(전병 16.9pt 두 줄 + 15pt 한 줄 · 아이스크림 15pt 한 줄)도 원본과 같게 둔다. */
+      const slots = isIce ? 7 : 4;
       const linePt = isIce ? 15 : 16.15;
       const boxPt = linePt * slots;
       const dense = lines.length > slots * 2 ? ' note-xs' : (lines.length > slots ? ' note-sm' : '');
@@ -5268,9 +5319,13 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const padMm = dense === ' note-xs' ? 1.6 : 2;
       const fitLines = Math.max(1, Math.floor((boxPt * RP_PT2MM * s - padMm) * 96 / 25.4 / lhPx));
       R.push(row(isIce ? 24.95 : 18, cell(23, '특  이  사  항', 'h ta')));
-      R.push(row(boxPt, cell(23, `<div class="nl" style="max-height:${(fitLines * lhPx).toFixed(2)}px">${esc(noteText)}</div>`,
-        (isIce ? 'l' : 'l ctr') + ' note' + dense)));
-      /* 아이스크림 맨 아래 '최대 생산수량(ea)' 줄은 2026-12-07 요청으로 뺐다 */
+      /* 메모 칸은 원본처럼 줄마다 높이를 두고 하나로 합친다(rowspan) — 안쪽에 가로선이 없다 */
+      const noteCell = cell(23, `<div class="nl" style="max-height:${(fitLines * lhPx).toFixed(2)}px">${esc(noteText)}</div>`,
+        (isIce ? 'l' : 'l ctr') + ' note' + dense, slots);
+      for (let i = 0; i < slots; i++) R.push(row(linePt, i === 0 ? noteCell : ''));
+      /* 원본 맨 아래 여백 줄(전병 45·46행 16.9pt · 47행 15pt, 아이스크림 44행 15pt)은
+         화면·인쇄에서는 빼고 엑셀에만 넣는다 — 화면 인쇄가 A4 두 쪽으로 넘치지 않게(2026-12-09).
+         엑셀에서는 RP_TAIL_ROWS 로 붙여 행 번호·높이를 원본과 똑같이 맞춘다. */
     } else {
       /* 인원 현황을 체크한 전병·아이스크림 — 특이사항 왼쪽, 인원 현황 오른쪽(앱에서 켠 칸) */
       const lines = (isIce ? iceNoteText(input) : String(input.note || '')).split('\n');
@@ -9501,7 +9556,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         Array.from(t.rows).forEach(tr => {
           const box = tr.getBoundingClientRect();
           const ri = rows.length;
-          const row = { h: box.height * XLSX_PX2PT, cells: [], tbl: ti };
+          /* tr.hid — 원본에서 숨은 줄(높이 0.6pt). 엑셀에도 숨은 줄로 적는다 */
+          const row = { h: box.height * XLSX_PX2PT, cells: [], tbl: ti,
+                        hidden: /(^|\s)hid(\s|$)/.test(String(tr.className || '')) };
           let c = 0;
           Array.from(tr.cells).forEach(td => {
             while (occupied[ri + ':' + c]) c++;
@@ -9515,6 +9572,18 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
           rows.push(row);
         });
       });
+      /* 2-0) 원본에만 있는 꼬리 빈 줄 — 화면·인쇄에는 없고 엑셀에만 붙인다(2026-12-09) */
+      (o.tailRows || []).forEach(t => rows.push({ h: t.h, ht: t.ht, hidden: !!t.hidden, cells: [], tbl: 0 }));
+      /* 2-1) 행 높이 — 원본 엑셀의 ht 값이 정해진 양식(생산일보)은 잰 높이 대신
+         그 값을 행 번호 그대로 적는다. 줄 수가 다르면(인원 현황을 켠 변형 등) 쓰지 않는다. */
+      if (o.rowHts && o.rowHts.length === rows.length) {
+        rows.forEach((row, i) => {
+          const ht = o.rowHts[i];
+          if (ht == null) return;
+          row.ht = String(ht);
+          row.h = Number(ht);
+        });
+      }
       /* 3) 칸마다 값·서식 */
       const hasFrame = family === 'ledger';
       rows.forEach((row, ri) => {
@@ -9724,7 +9793,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         cells.push({ c: c, xml: `<c r="${XLSX_COL(c)}${rn}" s="${s}"/>` });
       });
       cells.sort((a, b) => a.c - b.c);
-      rowsXml.push(`<row r="${rn}" ht="${round(Math.min(409, Math.max(0.75, Number(row.h) || 15)), 2)}" customHeight="1">${cells.map(x => x.xml).join('')}</row>`);
+      /* row.ht 가 있으면(원본 엑셀에서 옮긴 값) 소수점 자리까지 그대로 적고, 없으면 잰 높이를 쓴다 */
+      const htTxt = row.ht != null
+        ? String(row.ht)
+        : String(round(Math.min(409, Math.max(0.75, Number(row.h) || 15)), 2));
+      rowsXml.push(`<row r="${rn}" ht="${htTxt}" customHeight="1"${row.hidden ? ' hidden="1"' : ''}>${cells.map(x => x.xml).join('')}</row>`);
+
     });
     const widths = (sheet.colW && sheet.colW.length === sheet.colPx.length) ? sheet.colW
       : sheet.colPx.map(px => (Number(px) - 5) / 7);
@@ -9747,9 +9821,14 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const margins = setup.margins || { left: 0.7087, right: 0.7087, top: 0.7874, bottom: 0.3937, header: 0.3, footer: 0.3 };
     const marginsXml = `<pageMargins left="${margins.left}" right="${margins.right}" top="${margins.top}"` +
       ` bottom="${margins.bottom}" header="${margins.header}" footer="${margins.footer}"/>`;
-    const setupXml = '<pageSetup paperSize="9" scale="100" orientation="portrait"' +
-      ` fitToWidth="${setup.fitToWidth == null ? 1 : setup.fitToWidth}"` +
-      ` fitToHeight="${setup.fitToHeight == null ? 0 : setup.fitToHeight}"` +
+    /* 수불일지처럼 원본이 '배율 고정(scale)' 인 양식은 fitToPage 를 끄고 그 배율을 그대로 적는다
+       (행 높이를 원본대로 두면 너비 맞춤으로는 2쪽을 넘기기 때문 — 2026-12-09). */
+    const fitPage = setup.fitToPage !== false;
+    const setupXml = `<pageSetup paperSize="9" scale="${setup.scale == null ? 100 : setup.scale}" orientation="portrait"` +
+      (fitPage
+        ? ` fitToWidth="${setup.fitToWidth == null ? 1 : setup.fitToWidth}"` +
+          ` fitToHeight="${setup.fitToHeight == null ? 0 : setup.fitToHeight}"`
+        : '') +
       ' horizontalDpi="600" verticalDpi="600"/>';
     merges.forEach(m => {
       if (m.c2 > maxC) maxC = m.c2;
@@ -9759,10 +9838,10 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const dim = `A1:${XLSX_COL(Math.max(0, maxC))}${lastRow}`;
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
       + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-      + '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
+      + (fitPage ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : '<sheetPr/>')
       + `<dimension ref="${dim}"/>`
       + `<sheetViews><sheetView${first ? ' tabSelected="1"' : ''} workbookViewId="0" showGridLines="0"/></sheetViews>`
-      + '<sheetFormatPr defaultRowHeight="15"/>'
+      + `<sheetFormatPr defaultRowHeight="${sheet.defaultRowHeight == null ? 15 : sheet.defaultRowHeight}"/>`
       + colsXml
       + '<sheetData>' + rowsXml.join('') + '</sheetData>'
       + mergesXml
@@ -9878,11 +9957,23 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   /* ── 생산일보 → .xlsx ──
      sheets = [{ name, html }] — 한 장이면 그 품목 시트 하나, 여러 장이면 품목마다 시트 하나씩.
      인쇄: A4 세로 · 여백 위 20mm·좌우 18mm·아래 10mm(원본 생산일보와 같은 값) · 한 쪽에 맞춤 */
+  /* 원본 생산일보 시트의 인쇄 설정 — A4 세로 · 위 20mm·아래 10mm · 가로 가운데(horizontalCentered).
+     좌우 여백은 원본 18mm 대신 20mm 로 둔다: 사용자 인쇄물 사진(2026-12-09)처럼 왼쪽 바인더 철 여백을
+     20mm 이상 두고 좌우를 같게 찍기 위해서다 — 배율은 '한 쪽 맞춤'이 알아서 잡는다. */
   const XLSX_REPORT_SETUP = {
     fitToWidth: 1, fitToHeight: 1,
-    margins: { left: 0.7087, right: 0.7087, top: 0.7874, bottom: 0.3937, header: 0.3, footer: 0.3 }
+    margins: { left: 0.7874, right: 0.7874, top: 0.7874, bottom: 0.3937, header: 0.3, footer: 0.3 }
   };
+  /* 수불일지 — 원본 「원부재료 수불일지(2612)」 시트의 인쇄 설정 그대로.
+     행 높이를 원본(21pt 등)으로 되돌리면 '너비 1쪽 맞춤'(100%)으로는 포장재 61줄이 3쪽으로 넘어간다.
+     원본은 배율 60% 고정 + 좌우 1mm 여백 + 40행 뒤 쪽 나눔으로 하루치를 2쪽(원료 1쪽·포장재 1쪽)에 넣는다.
+     59% 는 원본 60% 에서 종이 아래 6pt 정도만 더 줄인 값 — 2쪽에 확실히 들어가게(2026-12-09). */
   const XLSX_LEDGER_SETUP = {
+    fitToPage: false, scale: 59,
+    margins: { left: 0.0394, right: 0.0394, top: 0.3937, bottom: 0.1575, header: 0.1181, footer: 0.1181 }
+  };
+  /* 월말 마감 시트 — 원래대로 너비 1쪽 맞춤(행 높이를 원본과 맞출 필요가 없는 앱 전용 시트) */
+  const XLSX_CLOSE_SETUP = {
     fitToWidth: 1, fitToHeight: 0,
     margins: { left: 0.7087, right: 0.7087, top: 0.3937, bottom: 0.2362, header: 0.3, footer: 0.2 }
   };
@@ -9901,8 +9992,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const used = {};
     const models = [];
     (sheets || []).forEach(s => {
+      /* 시트 모양(rp-monaka·rp-jeon·rp-ice)에 맞는 원본 행 높이 표를 넘긴다 —
+         엑셀의 행 번호별 ht 가 원본 .xlsx 와 똑같아진다(2026-12-09 요청) */
+      const km = /rp-(monaka|jeon|ice)/.exec(String(s.html || ''));
       const model = xlsxSheetFromHtml(s.html, { family: 'report', name: xlsxSheetName(s.name, used), setup: XLSX_REPORT_SETUP,
-        fontName: '굴림', fontPt: 10, fontTitlePt: 16, fontBoldPad: 1.16, fixedColPx: RP_FIX_PX });
+        fontName: '굴림', fontPt: 10, fontTitlePt: 16, fontBoldPad: 1.16, fixedColPx: RP_FIX_PX,
+        rowHts: km ? RP_HTS[km[1]] : null, tailRows: km ? RP_TAIL_ROWS[km[1]] : null });
       if (model) models.push(xlsxAttachLogo(model));
     });
     return models.length ? xlsxWrite(models) : null;
@@ -9918,11 +10013,22 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   const LG_BLUE = 'FFB4C7E7';                /* 신p80남대문전병(상)부터 — 테마 4 · 60% 밝게 */
   const LG_MAT_ROWS = 36;                    /* 원료 표 줄 수(원본과 같게) */
   const LG_PACK_ROWS = 61;                   /* 포장재 표 줄 수 */
-  /* 데이터 줄 높이(pt). 원본 엑셀은 14.4pt 이지만, 열 폭을 원본(A 23.75 · B~F 13.75)으로 좁혀
-     '너비 1쪽 맞춤' 배율이 커지면 포장재 표 61줄이 2쪽으로 넘쳤다(2026-12-09).
-     12.4pt 면 61줄이 A4 한 쪽(281mm)에 들어와 하루치가 1쪽 원료 · 2쪽 포장재로 딱 끝난다.
-     11pt 맑은 고딕이 들어가는 높이다. */
-  const LG_ROW_H = 12.4;
+  /* 행 높이(pt) — 원본 「원부재료 수불일지(2612)」 모든 날짜 시트의 <row ht="…"> 값 그대로.
+     (2026-12-09 사용자 요청 "행숫자 행 픽셀 똑같게" · "드러가는 숫자까지 다 똑같이")
+       · 1행 15 · 2행 28.35 · 3행 26.1 · 4행 28.35 · 5~99행 21 (96행만 20.45) · 100~104행 21.6
+     원래는 '너비 맞춤'으로 2쪽에 맞추려고 12.4pt 로 줄였으나, 이제 원본처럼
+     배율 60%·좌우 1mm 여백·40행 뒤 쪽 나눔으로 2쪽을 맞춘다(아래 XLSX_LEDGER_SETUP). */
+  const LG_DEFAULT_ROW_H = 16.5;
+  const LG_HTS = (() => {
+    const a = new Array(104).fill('21');
+    a[0] = '15'; a[1] = '28.35'; a[2] = '26.1'; a[3] = '28.35';
+    a[95] = '20.45';                        /* 96행 — 신p80 전병 2구 (하) */
+    for (let i = 99; i < 104; i++) a[i] = '21.6';   /* 100~104행 */
+    return a;
+  })();
+  const LG_ROW_H = Number(LG_HTS[4]);
+  /* 월말 마감 시트의 데이터 줄 — 앱 전용 시트라 원본 행 높이가 없다. 예전 그대로 12.4pt */
+  const LG_CLOSE_ROW_H = 12.4;
   const lgFont = (sz, b) => ({ name: '맑은 고딕', sz: sz, b: !!b, i: false });
   /* 파란 줄이 시작하는 자리 — 원본에서 '신p80남대문전병(상)' 부터 맨 아래까지 파란 칸 */
   function ledgerBlueFrom(packs) {
@@ -9975,11 +10081,11 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     for (let i = rows.length; i < LG_MAT_ROWS; i++) {
       out.push(line(LG_ROW_H, [0, 1, 2, 3, 4, 5].map(c => cell(c, ''))));
     }
-    out.push(line(7, []));                       /* 원료표와 포장재표 사이 한 줄 띄움 */
+    /* 원본에는 표 사이 띄움줄이 없다 — 원료 36줄(5~40행) 바로 뒤 41행이 포장재 머리글이다 */
     const packHead = out.length;                 /* 여기서 쪽을 넘긴다(원본 row_breaks 40) */
     /* 포장재 머리글 — 원본처럼 한 줄로 두고 칸보다 길면 글자만 줄인다(축소맞춤).
        줄바꿈(wrap)을 켜 두면 '재고량(개/롤)' 이 '재고량(개/롤' + ')' 로 끊겨 보인다. */
-    out.push(line(28.35, ['품목', '재고량(개/롤)', '입고량(개/롤)', '사용량(개/롤)', '재고량(개/롤)', '재질']
+    out.push(line(LG_ROW_H, ['품목', '재고량(개/롤)', '입고량(개/롤)', '사용량(개/롤)', '재고량(개/롤)', '재질']
       .map((t, i) => cell(i, t, { font: F.head, fill: LG_GREEN, wrap: false }))));
     const packN = { font: F.num, nf: '#,##0.##', h: 'right' };
     packs.forEach((p, i) => {
@@ -9997,6 +10103,15 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     for (let i = packs.length; i < LG_PACK_ROWS; i++) {
       out.push(line(LG_ROW_H, [0, 1, 2, 3, 4, 5].map(c => cell(c, ''))));
     }
+    /* 원본 103·104행 — 포장재 표 아래 빈 줄 두 줄도 그대로(총 104행) */
+    for (let i = 0; i < 2; i++) out.push(line(LG_ROW_H, [0, 1, 2, 3, 4, 5].map(c => cell(c, ''))));
+    /* 행 번호별 ht 를 원본 값 그대로 적는다(소수점 자리까지) */
+    out.forEach((r, i) => {
+      const ht = LG_HTS[i];
+      if (ht == null) return;
+      r.h = Number(ht);
+      r.ht = ht;
+    });
     /* 병합 칸 안에서 값이 비는 자리도 빈 칸으로 담는다 — 그 칸의 테두리가 병합 영역의
        위·아래·왼·오른 선이 되기 때문이다(원본도 병합 범위 안 칸마다 테두리를 갖고 있다). */
     const MERGES = [{ r: 0, c: 0, r2: 1, c2: 3 }, { r: 2, c: 1, r2: 2, c2: 5 }];
@@ -10031,6 +10146,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
              colW: [23.75, 13.75, 13.75, 13.75, 13.75, 13.75],
              colPx: [190, 110, 110, 110, 110, 110],
              merges: MERGES,
+             defaultRowHeight: LG_DEFAULT_ROW_H,
              pageBreaks: [packHead], setup: XLSX_LEDGER_SETUP, logo: MONTH_LOGO };
   }
   /* 월말 마감 시트 — {v,s} 줄을 같은 글꼴(맑은 고딕 11)의 시트 모형으로 */
@@ -10053,7 +10169,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
                     fill: st.fill || null, font: st.font, h: st.h, v: 'center', wrap: !!st.wrap });
       });
       const head = list.some(c => c.font === F.head);
-      return { h: ri === 0 ? 26 : (ri === 1 ? 16 : (head ? 24 : LG_ROW_H)), cells: list };
+      return { h: ri === 0 ? 26 : (ri === 1 ? 16 : (head ? 24 : LG_CLOSE_ROW_H)), cells: list };
     });
     out.forEach((row, ri) => {
       row.cells.forEach(cl => {
@@ -10072,7 +10188,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
              colW: [34, 8, 14, 14, 14, 14, 14, 14, 12],
              colPx: [34, 8, 14, 14, 14, 14, 14, 14, 12].map(w => w * 7 + 5),
              merges: [{ r: 0, c: 0, r2: 0, c2: 8 }, { r: 1, c: 0, r2: 1, c2: 8 }],
-             pageBreaks: brk > 0 ? [brk] : [], setup: XLSX_LEDGER_SETUP, logo: MONTH_LOGO };
+             pageBreaks: brk > 0 ? [brk] : [], setup: XLSX_CLOSE_SETUP, logo: MONTH_LOGO };
   }
   /* 일일 수불일지 — 화면·인쇄와 같은 하루치를 엑셀로. sheetHtml 은 예전 인자(무시) */
   function buildLedgerXlsx(sheetHtml, name) {
