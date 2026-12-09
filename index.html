@@ -11411,6 +11411,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
      이미 적혀 있으면 자체 확인 창을 띄우고 [변경하기]를 눌렀을 때만 반영한다.
      인원·가동시간·메모만 적혀 있거나 저장 이력만 있는 경우는 묻지 않고 바로 불러온다.
      (window.confirm 은 Android WebView 에서 잘 뜨지 않아 앱 모달을 쓴다 — 사용자 기준 2026-12-06) */
+  /* 수량 표기 소수 자릿수 — 정수면 0, 소수가 있으면 2자리까지 (전병 17.4box 처럼) */
+  const frac2 = (v) => (Math.abs(num(v, 0) - Math.round(num(v, 0))) > 1e-9 ? 2 : 0);
   /* 그 품목의 지금 입력값 — 아직 열지 않은 품목은 저장본에서 만든다 */
   function qtyFormOf(pid) {
     if (App.forms && App.forms[pid]) return App.forms[pid];
@@ -11467,7 +11469,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       ? `${h.p.name} P박스 ${fmt(h.pboxes, 1)}개`
       : (h.p.kind === 'icecream'
         ? `${h.p.name} ${fmt(h.produced)}ea`
-        : `${h.p.name} ${fmt(h.produced)}${h.p.outputUnit === 'box' ? 'box' : 'ea'}`)).join(' · ');
+        : `${h.p.name} ${fmt(h.produced, frac2(h.produced))}${h.p.outputUnit === 'box' ? 'box' : 'ea'}`)).join(' · ');
     const miss = (skipped && skipped.length)
       ? `<p class="hint" style="margin-top:8px;color:#b45309">품목을 못 알아본 항목 — ${esc(skipped.join(' · '))}</p>`
       : '';
@@ -11683,7 +11685,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       : (h.p.kind === 'icecream'
         ? `${h.p.name} ${fmt(h.produced)}ea` + (h.p3 !== null && h.p3 !== undefined ? ` · 3P ${fmt(h.p3, 0)}ea` : '')
           + (h.ecom !== null && h.ecom !== undefined ? ` · 이커머스 ${fmt(h.ecom, 0)}ea` : '')
-        : `${h.p.name} ${fmt(h.produced)}${h.p.outputUnit === 'box' ? 'box' : 'ea'}`));
+        : `${h.p.name} ${fmt(h.produced, frac2(h.produced))}${h.p.outputUnit === 'box' ? 'box' : 'ea'}`));
     const waferTxt = hits.filter(h => h.waferDone).map(h => {
       const rec = recipeById(h.p.recipeId) || {};
       const per = num((rec.params || {}).cookiePerPbox, 0) || num((S().settings || {}).cookiePerPbox, 0) || 330;
