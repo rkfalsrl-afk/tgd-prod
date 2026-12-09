@@ -9149,6 +9149,13 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   /* 월간(수불일지) 시트 XML — 쪽 설정·병합·줄 높이까지 넣는다.
      rows 는 [{v,s}] 격자, merges 는 [{r,c,r2,c2}](0부터), heights 는 줄별 pt. */
   function xlsxSheetXml(sheet) {
+    /* 병합 칸 안에서 덮이는 빈 칸은 담지 않는다(값이 있는 칸만 남긴다) */
+    const covered = {};
+    (sheet.merges || []).forEach(m => {
+      for (let r = m.r; r <= m.r2; r++) for (let c = m.c; c <= m.c2; c++) {
+        if (r !== m.r || c !== m.c) covered[r + ':' + c] = 1;
+      }
+    });
     const cols = (sheet.widths || []).length
       ? `<cols>${sheet.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>` : '';
     const rows = (sheet.rows || []).map((cells, ri) => {
@@ -9158,7 +9165,10 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         if (c == null) return '';
         const o = (typeof c === 'object') ? c : { v: c };
         const st = (o.s == null) ? (typeof o.v === 'number' ? 4 : 3) : o.s;
-        if (o.v === '' || o.v == null) return `<c r="${ref}" s="${st}"/>`;
+        if (o.v === '' || o.v == null) {
+          /* 병합 칸에 덮이는 빈 칸은 빼고, 나머지는 테두리·음영만 남긴다 */
+          return covered[ri + ':' + ci] ? '' : `<c r="${ref}" s="${st}"/>`;
+        }
         if (typeof o.v === 'number' && isFinite(o.v)) return `<c r="${ref}" s="${st}"><v>${round(o.v, 4)}</v></c>`;
         return `<c r="${ref}" t="inlineStr" s="${st}"><is><t xml:space="preserve">${xmlEsc(o.v)}</t></is></c>`;
       }).join('');
