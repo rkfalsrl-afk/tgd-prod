@@ -5009,11 +5009,16 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
      칸 배치·병합·음영·테두리·글자 크기를 원본 엑셀에서 잰 그대로 쓴다. 값만 앱이 계산한다.
        원본 모나카·전병 = 「태극당 광주공장_생산일보(26.12.03)모,초,땅콩,(4구)」
        원본 아이스크림   = 「신규 생산일보 모음집」의 아이스크림 시트
-       열 폭(px, 96dpi) A~H 20 · I,J 94 · K 80 · L,M 20 · N~W 21
+       열 폭(px, 96dpi) A~H 20 · I,J 94 · K 80 · L,M 20 · N~W 21   ← 화면·인쇄용
+       열 폭(px, 96dpi) A~H 19 · I,J 114 · K 96 · L,M,N 19 · O~W 20  ← 원본 엑셀 값(RP_FIX_PX), 엑셀 내보내기에 고정
        인쇄 배율        모나카 85% · 전병 87% · 아이스크림 93%
        글꼴             굴림 10pt 굵게(제목 16pt) — 배율을 곱해 쓴다
      테두리: 바깥·구역 경계 thin(0.25mm) · 칸 안쪽 hair(0.15mm) — 원본과 같은 굵기 차이 */
   const RP_COLS = [20, 20, 20, 20, 20, 20, 20, 20, 94, 94, 80, 20, 20, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21];
+  /* 원본 엑셀 파일(`태극당 광주공장_생산일보(26.12.03)모,초,땅콩,(4구).xlsx`)의 `<col>` 을
+     돋움 11(숫자 폭 9px) 기준으로 px 로 되돌린 값 — 사용자가 알려 준 23열 너비.
+     엑셀 내보내기는 이 px 를 그대로 쓴다(화면에서 다시 재지 않는다). */
+  const RP_FIX_PX = [19, 19, 19, 19, 19, 19, 19, 19, 114, 114, 96, 19, 19, 19, 20, 20, 20, 20, 20, 20, 20, 20, 20];
   const RP_SCALE = { monaka: 0.85, jeon: 0.87, ice: 0.93 };
   const RP_PX2MM = 25.4 / 96, RP_PT2MM = 25.4 / 72;
   /* 제목 왼쪽 무궁화 — 원본 시트에 박혀 있는 그림 그대로(검정 실루엣 PNG, 투명 배경) */
@@ -9176,6 +9181,11 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
      5 = 엑셀이 열마다 더하는 안쪽 여백(양옆 2px + 격자 1px). */
   const XLSX_CHAR_PX = 6;
   const XLSX_COL_PAD = 5;
+  /* 원본 엑셀에서 잰 열 폭(px, 96dpi) → OOXML `<col width>`(글자 수).
+     엑셀은 열 폭(글자 수)을 기본 글꼴(Calibri 11)의 숫자 폭 7px 로 되돌리므로
+     width = px/7 을 1/256 로 절단한 값을 담는다 — 19px → 2.7109375 · 20px → 2.85546875 ·
+     96px → 13.7109375 · 114px → 16.28515625. (2026-12-09 사용자가 잰 생산일보 원본 값) */
+  const XLSX_PX2W = (px) => Math.floor(Math.max(0, Number(px) || 0) * 256 / 7) / 256;
   const XLSX_TEXT_SLACK = 1.05;               /* 글자 폭 여유(5%) */
   const XLSX_TEXT_EXTRA = 3;                  /* 칸마다 더 두는 여유(px) */
 
@@ -9358,11 +9368,14 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     return /(굴림|돋움|바탕|궁서|맑은 ?고딕|나눔|Gulim|Dotum|Batang|Gungsuh|Malgun|Nanum)/i.test(String(name || ''))
       ? '<charset val="129"/>' : '<charset val="0"/>';
   }
-  function xlsxBook() {
+  function xlsxBook(normal) {
     /* 기본 글꼴(Normal)은 엑셀 표준 Calibri 11 — 열 폭 단위(글자 수)가 이 글꼴의 숫자 폭(7px)으로
        계산되므로 화면에서 잰 px 를 그대로 되살릴 수 있다. 칸마다 쓰는 글꼴(굴림·맑은 고딕)은
-       아래 font() 로 따로 담는다. */
-    const fonts = [{ name: 'Calibri', sz: 11, b: false, i: false, fam: 2 }];
+       아래 font() 로 따로 담는다.
+       수불일지만 원본(맑은 고딕 11 · 숫자 폭 8px)의 기본 글꼴을 그대로 쓴다 — 원본의 열 폭
+       값(23.75 · 13.75)을 글자 그대로 담아도 같은 px(190 · 110)로 그려지게 하려는 것. */
+    const nrm = normal || {};
+    const fonts = [{ name: nrm.name || 'Calibri', sz: nrm.sz || 11, b: false, i: false, fam: 2 }];
     const fills = [null, 'gray125'];
     const borders = [null];
     const numFmts = [];
@@ -9403,11 +9416,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         return nk[code];
       },
       xf: (st) => {
-        const key = [st.font, st.fill, st.border, st.nf, st.h, st.v, st.wrap ? 1 : 0, st.indent || 0].join('|');
+        const key = [st.font, st.fill, st.border, st.nf, st.h, st.v, st.wrap ? 1 : 0, st.indent || 0, st.shrink ? 1 : 0].join('|');
         if (xk[key] == null) {
           xk[key] = xfs.length;
           xfs.push({ font: st.font || 0, fill: st.fill || 0, border: st.border || 0, nf: st.nf || 0,
-                     h: st.h || null, v: st.v || null, wrap: !!st.wrap, indent: st.indent || 0 });
+                     h: st.h || null, v: st.v || null, wrap: !!st.wrap, indent: st.indent || 0,
+                     shrink: !!st.shrink });
         }
         return xk[key];
       },
@@ -9435,6 +9449,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
           if (x.h) al.push(`horizontal="${x.h}"`);
           if (x.v) al.push(`vertical="${x.v}"`);
           if (x.wrap) al.push('wrapText="1"');
+          if (x.shrink) al.push('shrinkToFit="1"');
           if (x.indent) al.push(`indent="${x.indent}"`);
           if (al.length) attrs.push('applyAlignment="1"');
           return '<xf ' + attrs.join(' ') + '>' + (al.length ? '<alignment ' + al.join(' ') + '/>' : '') + '</xf>';
@@ -9578,7 +9593,11 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
          병합 칸(예: 사용 원료명 A:H)은 걸친 열들의 폭 합으로 견준다. 모자라면 그 칸들이
          걸친 열들에 모자란 만큼을 폭 비율대로 나눠 더한다(3번 되풀이해 서로 맞춘다).
          수불일지는 opts.colCapPx 로 A4 인쇄 폭을 넘지 않게 막는다. */
-      const colW = colPx.map(px => Math.max(0, (Number(px) - XLSX_COL_PAD) / (XLSX_COL_PAD + 2)));
+      /* o.fixedColPx — 원본 엑셀에서 잰 열 폭이 정해져 있는 양식(생산일보)은 화면에서 잰 px 도,
+         글자 폭을 재어 열을 넓히는 보정도 쓰지 않고 그 px 그대로 고정한다(2026-12-09 사용자 요청). */
+      const colW = o.fixedColPx
+        ? o.fixedColPx.map(px => XLSX_PX2W(px))
+        : colPx.map(px => Math.max(0, (Number(px) - XLSX_COL_PAD) / (XLSX_COL_PAD + 2)));
       const wants = [];
       rows.forEach(row => row.cells.forEach(c => {
         if (!c.needPx) return;
@@ -9590,7 +9609,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         for (let i = c; i < c + n; i++) s += (colW[i] || 0) * XLSX_CHAR_PX + XLSX_COL_PAD;
         return s;
       };
-      for (let round = 0; round < 3; round++) {
+      for (let round = 0; round < 3 && !o.fixedColPx; round++) {
         wants.forEach(w => {
           const deficit = w.need - spanPx(w.c, w.n);
           if (deficit <= 0.5) return;
@@ -9602,7 +9621,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         });
       }
       /* 인쇄 폭을 넘지 않게 — 수불일지처럼 A4 폭에 맞춰 찍는 양식은 비율대로 되돌린다 */
-      if (o.colCapPx) {
+      if (o.colCapPx && !o.fixedColPx) {
         let tot = 0;
         colW.forEach(w => { tot += w * XLSX_CHAR_PX + XLSX_COL_PAD; });
         if (tot > o.colCapPx * 1.01) {
@@ -9687,7 +9706,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         if (num) { nf = book.nf(num.nf); val = num.v; isNum = true; }
         const s = book.xf({ font: book.font(cell.font.name, cell.font.sz, cell.font.b, cell.font.i),
                             fill: book.fill(cell.fill), border: book.border(cellBorder), nf: nf,
-                            h: cell.h, v: cell.v, wrap: cell.wrap });
+                            h: cell.h, v: cell.v, wrap: cell.wrap,
+                            /* 수불일지 원본처럼 글자가 긴 칸은 줄이지 않고 글자만 줄여 칸 안에 넣는다 */
+                            shrink: !!cell.shrink && !cell.wrap });
         if (isNum) cells.push({ c: cell.c, xml: `<c r="${ref}" s="${s}"><v>${val}</v></c>` });
         else if (text) cells.push({ c: cell.c, xml: `<c r="${ref}" t="inlineStr" s="${s}"><is><t xml:space="preserve">${xmlEsc(text)}</t></is></c>` });
         else cells.push({ c: cell.c, xml: `<c r="${ref}" s="${s}"/>` });
@@ -9707,9 +9728,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     });
     const widths = (sheet.colW && sheet.colW.length === sheet.colPx.length) ? sheet.colW
       : sheet.colPx.map(px => (Number(px) - 5) / 7);
+    /* 열 폭은 1/256 단위까지 그대로 적는다 — 2.7109375 를 2.711 로 줄이면 엑셀이
+       그리는 px 가 달라진다(원본 생산일보 19px 열). */
+    const wExact = (w) => String(Math.round(Math.min(255, Math.max(0, Number(w) || 0)) * 256) / 256);
     const colsXml = widths.length
       ? '<cols>' + widths.map((w, i) =>
-          `<col min="${i + 1}" max="${i + 1}" width="${round(Math.min(255, Math.max(0, Number(w) || 0)), 3)}" customWidth="1"/>`).join('') + '</cols>'
+          `<col min="${i + 1}" max="${i + 1}" width="${wExact(w)}" customWidth="1"/>`).join('') + '</cols>'
       : '';
     const mergesXml = merges.length
       ? `<mergeCells count="${merges.length}">` + merges.map(m =>
@@ -9778,7 +9802,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
 
   /* ── 통합문서(zip) 만들기 ── */
   function xlsxWrite(sheets) {
-    const book = xlsxBook();
+    /* 통합문서 하나에 기본 글꼴은 하나 — 첫 시트가 정한 것을 쓴다(없으면 Calibri 11) */
+    const book = xlsxBook((sheets || []).map(s => s && s.normalFont).find(f => f && f.name));
     const list = sheets.filter(s => s && s.rows && s.rows.length);
     if (!list.length) return null;
     const sheetXml = list.map((s, i) => xlsxSheetXmlOf(s, book, i === 0));
@@ -9877,7 +9902,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const models = [];
     (sheets || []).forEach(s => {
       const model = xlsxSheetFromHtml(s.html, { family: 'report', name: xlsxSheetName(s.name, used), setup: XLSX_REPORT_SETUP,
-        fontName: '굴림', fontPt: 10, fontTitlePt: 16, fontBoldPad: 1.16 });
+        fontName: '굴림', fontPt: 10, fontTitlePt: 16, fontBoldPad: 1.16, fixedColPx: RP_FIX_PX });
       if (model) models.push(xlsxAttachLogo(model));
     });
     return models.length ? xlsxWrite(models) : null;
@@ -9893,7 +9918,11 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   const LG_BLUE = 'FFB4C7E7';                /* 신p80남대문전병(상)부터 — 테마 4 · 60% 밝게 */
   const LG_MAT_ROWS = 36;                    /* 원료 표 줄 수(원본과 같게) */
   const LG_PACK_ROWS = 61;                   /* 포장재 표 줄 수 */
-  const LG_ROW_H = 14.4;                     /* 데이터 줄 높이(pt) — 11pt 글자가 잘리지 않게 */
+  /* 데이터 줄 높이(pt). 원본 엑셀은 14.4pt 이지만, 열 폭을 원본(A 23.75 · B~F 13.75)으로 좁혀
+     '너비 1쪽 맞춤' 배율이 커지면 포장재 표 61줄이 2쪽으로 넘쳤다(2026-12-09).
+     12.4pt 면 61줄이 A4 한 쪽(281mm)에 들어와 하루치가 1쪽 원료 · 2쪽 포장재로 딱 끝난다.
+     11pt 맑은 고딕이 들어가는 높이다. */
+  const LG_ROW_H = 12.4;
   const lgFont = (sz, b) => ({ name: '맑은 고딕', sz: sz, b: !!b, i: false });
   /* 파란 줄이 시작하는 자리 — 원본에서 '신p80남대문전병(상)' 부터 맨 아래까지 파란 칸 */
   function ledgerBlueFrom(packs) {
@@ -9917,7 +9946,10 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       return { c: c, text: isNum ? String(v) : String(v == null ? '' : v),
                num: (isNum && opt.nf) ? { v: v, nf: opt.nf } : null,
                fill: opt.fill || null, font: opt.font || F.txt,
-               h: opt.h || 'center', v: 'center', wrap: !!opt.wrap };
+               h: opt.h || 'center', v: 'center', wrap: !!opt.wrap,
+               /* 원본 수불일지의 칸은 모두 `shrinkToFit` 이다 — 좁은 칸에 긴 품목명·재질이 들어가면
+                  글자를 잘라 내지 않고 조금 작게 그린다(2026-12-09 원본 <alignment shrinkToFit="1">). */
+               shrink: !opt.wrap };
     };
     const line = (h, cells) => ({ h: h, cells: cells || [] });
     const out = [];
@@ -9945,8 +9977,10 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     }
     out.push(line(7, []));                       /* 원료표와 포장재표 사이 한 줄 띄움 */
     const packHead = out.length;                 /* 여기서 쪽을 넘긴다(원본 row_breaks 40) */
+    /* 포장재 머리글 — 원본처럼 한 줄로 두고 칸보다 길면 글자만 줄인다(축소맞춤).
+       줄바꿈(wrap)을 켜 두면 '재고량(개/롤)' 이 '재고량(개/롤' + ')' 로 끊겨 보인다. */
     out.push(line(28.35, ['품목', '재고량(개/롤)', '입고량(개/롤)', '사용량(개/롤)', '재고량(개/롤)', '재질']
-      .map((t, i) => cell(i, t, { font: F.head, fill: LG_GREEN, wrap: true }))));
+      .map((t, i) => cell(i, t, { font: F.head, fill: LG_GREEN, wrap: false }))));
     const packN = { font: F.num, nf: '#,##0.##', h: 'right' };
     packs.forEach((p, i) => {
       /* 파란 칸은 맨 왼쪽 품목 칸(A열)에만 — B~F열은 흰 바탕 (2026-12-09 사용자 요청) */
@@ -9990,8 +10024,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     });
     out[3].cells.forEach(cl => { cl.border.b = 'double'; });          /* 원료 머리글 아래 두 줄 */
     return { name: name || '원부재료 수불일지', rows: out,
-             colW: [30, 15, 15, 15, 15, 34],
-             colPx: [30, 15, 15, 15, 15, 34].map(w => w * 7 + 5),
+             /* 원본 「원부재료 수불일지(2612)」 시트의 열 폭 그대로 — A 23.75 · B~F 13.75
+                (맑은 고딕 11 기본 글꼴 기준 A 190px · B~F 110px). 기본 글꼴도 원본과 같은
+                맑은 고딕 11 로 두어야 이 글자 수가 원본과 같은 px 로 그려진다. */
+             normalFont: { name: '맑은 고딕', sz: 11 },
+             colW: [23.75, 13.75, 13.75, 13.75, 13.75, 13.75],
+             colPx: [190, 110, 110, 110, 110, 110],
              merges: MERGES,
              pageBreaks: [packHead], setup: XLSX_LEDGER_SETUP, logo: MONTH_LOGO };
   }
