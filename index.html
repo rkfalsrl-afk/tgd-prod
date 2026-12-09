@@ -398,12 +398,19 @@ table.tbl td.act{text-align:right}
 .lg th,.lg .h{font-size:7pt}
 .lg .g{background:#e2efda}
 .lg tr.g > *{border-bottom:2.5px double #000}
-.lg .lg-title{font-size:16pt;font-weight:800;letter-spacing:3px;background:#fff;height:14mm}
-.lg .sig{height:9mm}
+/* 제목 칸 — 원본 12.03 시트의 제목 블록(15pt + 28.35pt, 69% 인쇄 = 10.4mm)과 같은 높이.
+   무궁화는 원본처럼 칸 왼쪽 위(0.85mm · 1.05mm)에 붙이고, 글자는 가운데 그대로 둔다. */
+.lg .lg-title{position:relative;font-size:16pt;font-weight:800;letter-spacing:3px;background:#fff;height:10.4mm}
+.lg .lg-logo{position:absolute;left:.85mm;top:1.05mm;height:9.3mm;width:auto}
+.lg .sig{height:6.9mm}
+/* 원료 표의 줄 높이 — 원본 21pt 를 69% 로 인쇄한 5.1mm.
+   (포장재 표는 품목이 60줄이라 4.3mm 로 두어야 A4 한 쪽에 들어간다)
+   제목·작성일자·머리 줄은 tr.d 가 아니라서 이 값을 받지 않는다 */
+.lg-mat tr.d > td{height:5.1mm}
 .lg tbody tr{break-inside:avoid}
 .lg + .lg{margin-top:0}
 .lg .lg-date{height:6mm;font-size:8pt;font-weight:800}
-.lg .note-cell{text-align:left;font-size:6.9pt;line-height:1.14}
+.lg .note-cell{text-align:center;font-size:6.9pt;line-height:1.14}
 .lg .waste-note{display:block;font-size:6.2pt;font-weight:700;line-height:1.1;color:#111}
 .lg .blank td{height:4.3mm}
 
@@ -416,7 +423,7 @@ table.tbl td.act{text-align:right}
 .xls.screen thead th{position:sticky;top:0;z-index:3;background:#e2efda;font-size:12px;line-height:1.25}
 .xls.screen input{font-size:13px}
 .xls.screen td.sub,.xls.screen .sub{display:inline;margin-left:6px;font-size:10.5px;color:var(--muted);font-weight:600;white-space:nowrap}
-.xls.screen .stick{position:sticky;left:0;background:#fff;z-index:2;box-shadow:1px 0 0 #000;text-align:left}
+.xls.screen .stick{position:sticky;left:0;background:#fff;z-index:2;box-shadow:1px 0 0 #000;text-align:center}
 .xls.screen td.stick b{font-weight:700;margin-left:4px}
 .xls.screen th.stick{background:#e2efda;z-index:4}
 .xls.screen .subw{display:inline;margin-left:6px;font-size:10.5px;color:#b91c1c;font-weight:800;white-space:nowrap}
@@ -5549,12 +5556,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const body = rows.map(r => {
       const mismatch = r.manual && Math.abs(r.usage - r.auto) > 0.005;
       return `<tr>
-        <td class="stick l"><b>${esc(r.name)}</b>${mismatch ? `<span class="warn-dot" title="기록 ${fmt(r.usage, 2)}kg · 자동합산 ${fmt(r.auto, 2)}kg"></span>` : ''}${r.sub ? `<span class="sub">${esc(r.sub)}</span>` : ''}${specBtn('material', r.name, r.spec, r.specCustom)}</td>
+        <td class="stick"><b>${esc(r.name)}</b>${mismatch ? `<span class="warn-dot" title="기록 ${fmt(r.usage, 2)}kg · 자동합산 ${fmt(r.auto, 2)}kg"></span>` : ''}${r.sub ? `<span class="sub">${esc(r.sub)}</span>` : ''}${specBtn('material', r.name, r.spec, r.specCustom)}</td>
         <td class="n in-cell open-cell${r.prevManual ? ' fixed' : ''}" data-open="material|${esc(r.name)}" tabindex="0" role="button" title="눌러서 ${esc(r.name)} 전일재고 직접 수정">${fmt(r.prev, 2)}${r.prevManual ? '<span class="man" title="직접 수정한 전일재고">✎</span>' : ''}</td>
         <td class="n in-cell" data-inbound="material|${esc(r.name)}" tabindex="0" role="button" title="눌러서 ${esc(r.name)} 입고 수량 넣기">${r.inbound ? fmt(r.inbound, 2) : ''}</td>
         <td class="n in-cell open-cell" data-usage="material|${esc(r.name)}" tabindex="0" role="button" title="눌러서 ${esc(r.name)} 사용량 직접 수정 — 지금 ${r.manualRaw ? '기록된(직접 수정) 값' : '생산일보 자동값'} ${fmt(r.usage, 3)}kg">${r.usage ? fmt(r.usage, 3) : ''}${r.manualRaw ? '<span class="man" title="직접 수정한 사용량">✎</span>' : ''}</td>
         <td class="n ${r.stock < 0 ? 'neg' : ''}">${fmt(r.stock, 2)}</td>
-        <td class="l">${ledgerNoteHtml(r)}</td>
+        <td>${ledgerNoteHtml(r)}</td>
       </tr>`;
     }).join('');
 
@@ -5562,7 +5569,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const packHtml = packs.length ?
       `<tr><th class="stick" style="border-top:2px solid #000">품목</th><th style="border-top:2px solid #000">재고량<br>(개/롤)</th><th style="border-top:2px solid #000">입고량<br>(개/롤)</th><th style="border-top:2px solid #000">사용량<br>(개/롤)</th><th style="border-top:2px solid #000">재고량<br>(개/롤)</th><th style="border-top:2px solid #000">재질</th></tr>` +
       packs.map((p, i) => `<tr${i >= 32 ? ' class="b"' : ''}>
-        <td class="stick l"><b>${esc(p.name)}</b>${p.spec ? specBtn('pack', p.name, p.spec, p.specCustom) : `<button type="button" class="spec-pen" data-spec-edit="pack|${esc(p.name)}" title="기본 스펙 넣기 — 눌러서 수정" aria-label="${esc(p.name)} 기본 스펙 수정">✎</button>`}${packMoveHtml(p)}</td>
+        <td class="stick"><b>${esc(p.name)}</b>${p.spec ? specBtn('pack', p.name, p.spec, p.specCustom) : `<button type="button" class="spec-pen" data-spec-edit="pack|${esc(p.name)}" title="기본 스펙 넣기 — 눌러서 수정" aria-label="${esc(p.name)} 기본 스펙 수정">✎</button>`}${packMoveHtml(p)}</td>
         <td class="n in-cell open-cell${p.prevManual ? ' fixed' : ''}" data-open="pack|${esc(p.name)}" tabindex="0" role="button" title="눌러서 ${esc(p.name)} 전일재고(재고량) 직접 수정">${fmtPack(p.prev)}${p.prevManual ? '<span class="man" title="직접 수정한 전일재고">✎</span>' : ''}</td>
         <td class="n in-cell" data-inbound="pack|${esc(p.name)}" tabindex="0" role="button" title="눌러서 ${esc(p.name)} 입고 수량 넣기">${p.inbound ? fmtPack(p.inbound) : ''}</td>
         <td class="n in-cell open-cell" data-usage="pack|${esc(p.name)}" tabindex="0" role="button" title="눌러서 ${esc(p.name)} 사용량 직접 수정 — 지금 ${p.manual ? '직접 수정값' : '생산일보 자동값'} ${fmtPack(p.usage)}개">${p.usage ? fmtPack(p.usage) : ''}${p.manual ? '<span class="man" title="직접 수정한 사용량">✎</span>' : (p.auto ? '<span class="autotag">자동</span>' : '')}</td>
@@ -9011,17 +9018,20 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const T = (v) => ({ v: v, s: 2 });
     const H = (v) => ({ v: v, s: 1 });
     const L = (v) => ({ v: v, s: 3 });
+    const C = (v) => ({ v: v, s: 0 });        /* 가운데 글자 — 제품명·품목·비고(원본과 같게) */
     const N = (v) => ({ v: v, s: 4 });
+    const N2 = (v) => ({ v: v, s: 6 });       /* 원료 숫자 — 소수 둘째 자리 고정(#,##0.00) */
+    const NA = (v) => ({ v: v, s: 7 });       /* 포장재 숫자 — 정수(소수점이 있으면 그대로) */
     const out = [];
     out.push([T('원부재료 수불일지'), T(''), T(''), T(''), H('작 성'), H('승 인')]);
-    out.push([H('작성일자'), L(dateExcel(date)), L(''), L(''), L(''), L('')]);
+    out.push([H('작성일자'), L(lgDate(date)), L(''), L(''), L(''), L('')]);
     out.push([H('제품명'), H('전일재고(KG)'), H('입고량(KG)'), H('사용량(KG)'), H('재고량(KG)'), H('비고')]);
-    rows.forEach(r => out.push([L(r.name), N(round(r.prev, 3)), r.inbound ? N(round(r.inbound, 3)) : L(''),
-      r.usage ? N(round(r.usage, 3)) : L(''), N(round(r.stock, 3)), L(ledgerNotePlain(r, 3))]));
+    rows.forEach(r => out.push([C(r.name), N2(round(r.prev, 2)), r.inbound ? N2(round(r.inbound, 2)) : L(''),
+      r.usage ? N2(round(r.usage, 2)) : L(''), N2(round(r.stock, 2)), C(ledgerNotePlain(r, 2))]));
     out.push([]);
     out.push([H('품목'), H('재고량(개/롤)'), H('입고량(개/롤)'), H('사용량(개/롤)'), H('재고량(개/롤)'), H('재질')]);
-    packs.forEach(p => out.push([L(p.name), N(round(p.prev, 2)), p.inbound ? N(round(p.inbound, 2)) : L(''),
-      p.usage ? N(round(p.usage, 2)) : L(''), N(round(p.stock, 2)), L(p.material || '')]));
+    packs.forEach(p => out.push([C(p.name), NA(round(p.prev, 2)), p.inbound ? NA(round(p.inbound, 2)) : L(''),
+      p.usage ? NA(round(p.usage, 2)) : L(''), NA(round(p.stock, 2)), C(p.material || '')]));
     return out;
   }
 
@@ -9194,6 +9204,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       + '<pageMargins left="0.7087" right="0.7087" top="0.3937" bottom="0.2362" header="0.3" footer="0.2"/>'
       + `<pageSetup paperSize="9" orientation="portrait" fitToWidth="${setup.fitToWidth == null ? 1 : setup.fitToWidth}"`
       + ` fitToHeight="${setup.fitToHeight == null ? 0 : setup.fitToHeight}" horizontalDpi="600" verticalDpi="600"/>`
+      + (sheet.logo ? '<drawing r:id="rId1"/>' : '')
       + '</worksheet>';
   }
   function buildXlsx(sheets) {
@@ -9201,7 +9212,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     /* 수불일지와 같은 서식 — 머리 줄 연두(#E2EFDA) · 칸 테두리 실선 · 숫자는 자릿수 고정 */
     const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
       + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-      + '<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.000"/></numFmts>'
+      + '<numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.000"/>'
+      + '<numFmt numFmtId="165" formatCode="#,##0.00"/><numFmt numFmtId="166" formatCode="#,##0.##"/></numFmts>'
       + '<fonts count="3"><font><sz val="10"/><name val="맑은 고딕"/><charset val="129"/></font>'
       + '<font><b/><sz val="10"/><name val="맑은 고딕"/><charset val="129"/></font>'
       + '<font><b/><sz val="14"/><name val="맑은 고딕"/><charset val="129"/></font></fonts>'
@@ -9212,22 +9224,29 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       + '<border><left style="thin"><color rgb="FF000000"/></left><right style="thin"><color rgb="FF000000"/></right>'
       + '<top style="thin"><color rgb="FF000000"/></top><bottom style="thin"><color rgb="FF000000"/></bottom><diagonal/></border></borders>'
       + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-      + '<cellXfs count="6">'
+      + '<cellXfs count="8">'
       /* 0 보통 글자 */ + '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
       /* 1 머리 줄 */ + '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
       /* 2 제목 */ + '<xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
       /* 3 왼쪽 글자 */ + '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>'
       /* 4 숫자 3자리 */ + '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
       /* 5 숫자 2자리 */ + '<xf numFmtId="2" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+      /* 6 원료 숫자 2자리 고정 */ + '<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+      /* 7 포장재 숫자(정수, 소수 있으면 그대로) */ + '<xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
       + '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
     const overrides = list.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('');
+    /* 제목 칸 무궁화 — 그림이 있는 시트만 media·drawing·rels 를 만든다 */
+    const logoSheets = list.map((s, i) => (s.logo ? i : -1)).filter(i => i >= 0);
+    const drawOver = logoSheets.map(i =>
+      `<Override PartName="/xl/drawings/drawing${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`).join('');
     const ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
       + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
       + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
       + '<Default Extension="xml" ContentType="application/xml"/>'
+      + '<Default Extension="png" ContentType="image/png"/>'
       + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
       + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
-      + overrides + '</Types>';
+      + overrides + drawOver + '</Types>';
     const rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
       + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
       + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
@@ -9248,6 +9267,26 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       { name: 'xl/styles.xml', data: styles }
     ];
     list.forEach((s, i) => files.push({ name: `xl/worksheets/sheet${i + 1}.xml`, data: xlsxSheetXml(s) }));
+    if (logoSheets.length) {
+      const b64 = String(RP_LOGO).split(',')[1] || '';
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      files.push({ name: 'xl/media/image1.png', data: bytes });
+      logoSheets.forEach(i => {
+        files.push({ name: `xl/drawings/drawing${i + 1}.xml`, data: xlsxDrawingXml(list[i]) });
+        files.push({ name: `xl/drawings/_rels/drawing${i + 1}.xml.rels`,
+          data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image1.png"/>'
+            + '</Relationships>' });
+        files.push({ name: `xl/worksheets/_rels/sheet${i + 1}.xml.rels`,
+          data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            + `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing${i + 1}.xml"/>`
+            + '</Relationships>' });
+      });
+    }
     return zipStore(files);
   }
   function downloadXlsx(name, bytes) {
@@ -9540,9 +9579,13 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
               h = mm ? mm * 96 / 25.4 : (ir.height || 0);
               w = (nat.h && h) ? h * nat.w / nat.h : 0;
             }
+            /* 칸 안에서 그림이 실제로 놓인 자리 — 가운데 정렬이면 가운데, 왼쪽에 붙였으면 왼쪽.
+               (수불일지 무궁화는 원본처럼 제목 칸 왼쪽 위에 붙는다) */
             cell.logo = { c: cell.c, r: ri, w: w, h: h,
-                          offX: Math.max(0, (tr2.width - w) / 2), offY: Math.max(0, (tr2.height - h) / 2) };
-            return;
+                          offX: Math.max(0, ir.left - tr2.left), offY: Math.max(0, ir.top - tr2.top) };
+            /* 그림만 있는 칸(생산일보 로고칸)은 여기서 끝내고, 제목처럼 글자도 있는 칸은
+               아래로 내려가 글자·서식을 같이 담는다 */
+            if (!xlsxCellText(td).trim()) return;
           }
           const text = xlsxCellText(td);
           const numv = xlsxNumOf(text);
@@ -9592,7 +9635,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       row.cells.forEach(cell => {
         const ref = XLSX_COL(cell.c) + rn;
         /* 그림(로고) 칸도 빈 칸으로 서식은 남긴다 — 병합 칸의 테두리·음영이 이 칸에서 나온다 */
-        if (cell.logo) {
+        if (cell.logo && !(cell.text && String(cell.text).trim())) {
           const sl = book.xf({ font: book.font('굴림', 10, false, false), fill: 0,
                                border: book.border(cell.border), nf: 0, h: 'center', v: 'center', wrap: false });
           cells.push(`<c r="${ref}" s="${sl}"/>`);
@@ -9784,7 +9827,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
        조금 넓게 잡혀, 174mm 로 재면 실제 인쇄 폭이 177mm 쯤으로 174mm 를 넘기 때문이다. */
     const model = xlsxSheetFromHtml(sheetHtml, { family: 'ledger', name: name || '원부재료 수불일지',
       widthMm: 171, setup: XLSX_LEDGER_SETUP });
-    return model ? xlsxWrite([model]) : null;
+    return model ? xlsxWrite([xlsxAttachLogo(model)]) : null;
   }
 
   /* ── 저장 — PC 크롬·엣지에서는 폴더·이름을 고르게, 폰에서는 예전처럼 내려받기 ──
@@ -9856,6 +9899,11 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
 
   /* onlyEntered=true 면 기록이 있는 날짜만 넣는다(빈 날 제외) — 인자를 안 주면 한 달 전체
      시트 묶음(월간)을 만드는 일은 여기 한 곳에서만 — 화면 버튼과 테스트가 같이 쓴다. */
+  /* 월간 엑셀 제목 칸 무궁화 — 제목 줄(24pt = 8.47mm) 안에 원본처럼 왼쪽 위로.
+     (수불일지 제목 칸과 같은 자리·비율: 왼쪽 0.85mm · 위 0.9mm · 높이 90%) */
+  const MONTH_LOGO = { c: 0, r: 0,
+    h: 7.6 * 96 / 25.4, w: 7.6 * 96 / 25.4 * (379 / 374),
+    offX: 0.85 * 96 / 25.4, offY: 0.9 * 96 / 25.4 };
   function monthXlsxSheets(onlyEntered) {
     const md = monthDays(App.date);
     const entered = md.days.filter(d => ledgerHasRecord(d));
@@ -9869,14 +9917,16 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const matRows = (ledgerRows(d).rows || []).length;
       /* 원료표와 포장재표 사이에서 쪽을 넘긴다(화면 인쇄와 같게) */
       return { name: monthSheetName(d), rows: rows, widths: widths, merges: dayMerges,
-               heights: dayHeights(rows.length), breaks: [3 + matRows + 1].filter(b => b > 0) };
+               heights: dayHeights(rows.length), breaks: [3 + matRows + 1].filter(b => b > 0),
+               logo: MONTH_LOGO };
     });
     const closeRows = monthCloseRows(App.date);
     const closeBreak = closeRows.findIndex(r => !r || r.length === 0);
     sheets.push({
       name: '마감', rows: closeRows, widths: [34, 8, 14, 14, 14, 14, 14, 14, 12],
       merges: [{ r: 0, c: 0, r2: 0, c2: 8 }, { r: 1, c: 0, r2: 1, c2: 8 }],
-      heights: dayHeights(closeRows.length), breaks: closeBreak > 0 ? [closeBreak] : []
+      heights: dayHeights(closeRows.length), breaks: closeBreak > 0 ? [closeBreak] : [],
+      logo: MONTH_LOGO
     });
     const tail = `${String(md.y).slice(2)}.${String(md.m).padStart(2, '0')}`;
     const name = onlyEntered === true
@@ -10214,9 +10264,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     } catch (e) { toast(e.message, true); }
   }
 
-  function ledgerBlankRows(n) {
+  function ledgerBlankRows(n, cls) {
     return Array.from({ length: Math.max(0, n) }, () =>
-      '<tr class="blank"><td></td><td></td><td></td><td></td><td></td><td></td></tr>').join('');
+      `<tr class="blank${cls ? ' ' + cls : ''}"><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('');
   }
   /* 비고 글자 — 반품·폐기 수량과 사유(메모) */
   function ledgerNoteText(r, dec) {
@@ -10232,17 +10282,25 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     if (p.waste) parts.push('폐기 ' + fmt(p.waste));
     return parts.length ? `<span class="waste-note">${esc(parts.join(' · '))}</span>` : '';
   }
+  /* 수불일지 칸 표시 형식 — 원본 엑셀처럼 원료는 늘 소수 둘째 자리까지(206.70 · 18,120.00).
+     fmt 는 0 을 떼어 206.7 로 줄이므로 여기서만 자릿수를 고정한다. */
+  const lgNum2 = (v) => {
+    const n = num(v);
+    return isFinite(n) ? round(n, 2).toLocaleString('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+  };
+  /* 작성일자 — 원본 수불일지는 2026.12.03 처럼 띄어쓰기 없이 적는다(생산일보는 2026. 12.03) */
+  const lgDate = (iso) => (iso ? String(iso).split('-').join('.') : '');
   function buildLedgerSheet() {
     const { rows } = ledgerRows(App.date);
     const packs = packRows(App.date);
-    const matRows = rows.map(r => `<tr>
-        <td class="l">${esc(r.name)}</td><td class="n">${fmt(r.prev, 2)}</td>
-        <td class="n">${r.inbound ? fmt(r.inbound, 2) : ''}</td><td class="n">${r.usage ? fmt(r.usage, 2) : ''}</td>
-        <td class="n">${fmt(r.stock, 2)}</td>
+    const matRows = rows.map(r => `<tr class="d">
+        <td>${esc(r.name)}</td><td class="n">${lgNum2(r.prev)}</td>
+        <td class="n">${r.inbound ? lgNum2(r.inbound) : ''}</td><td class="n">${r.usage ? lgNum2(r.usage) : ''}</td>
+        <td class="n">${lgNum2(r.stock)}</td>
         <td class="note-cell">${ledgerNoteText(r, 2)}</td></tr>`).join('')
-      + ledgerBlankRows(36 - rows.length);
+      + ledgerBlankRows(36 - rows.length, 'd');
     const packRowsHtml = packs.map(p => `<tr>
-        <td class="l">${esc(p.name)}${packMoveText(p)}</td><td class="n">${fmtPack(p.prev)}</td>
+        <td>${esc(p.name)}${packMoveText(p)}</td><td class="n">${fmtPack(p.prev)}</td>
         <td class="n">${p.inbound ? fmtPack(p.inbound) : ''}</td><td class="n">${p.usage ? fmtPack(p.usage) : ''}</td>
         <td class="n">${fmtPack(p.stock)}</td><td>${esc(p.material || '')}</td></tr>`).join('')
       + ledgerBlankRows(61 - packs.length);
@@ -10250,11 +10308,11 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       <table class="xls lg lg-mat">
         ${LEDGER_COLS}
         <tr>
-          <td colspan="4" rowspan="2" class="lg-title">원부재료 수불일지</td>
-          <th class="t">작 성</th><th class="t">승 인</th>
+          <td colspan="4" rowspan="2" class="lg-title"><img class="lg-logo" src="${RP_LOGO}" alt="">원부재료 수불일지</td>
+          <th class="t" style="height:3.5mm">작 성</th><th class="t" style="height:3.5mm">승 인</th>
         </tr>
         <tr><td class="sig"></td><td class="sig"></td></tr>
-        <tr><th>작성일자</th><td colspan="5" class="t lg-date">${esc(dateExcel(App.date))}</td></tr>
+        <tr><th>작성일자</th><td colspan="5" class="t lg-date">${esc(lgDate(App.date))}</td></tr>
         <tr class="g"><th class="g">제품명</th><th class="g">전일재고<br>(KG)</th><th class="g">입고량<br>(KG)</th><th class="g">사용량(KG)</th><th class="g">재고량<br>(KG)</th><th class="g">비고</th></tr>
         <tbody>${matRows}</tbody>
       </table>
@@ -10269,18 +10327,18 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   function buildLedgerExcelBody() {
     const { rows } = ledgerRows(App.date);
     const packs = packRows(App.date);
-    const mat = rows.map(r => `<tr><td class="l">${esc(r.name)}</td><td class="n">${fmt(r.prev, 2)}</td>
-        <td class="n">${r.inbound ? fmt(r.inbound, 2) : ''}</td><td class="n">${r.usage ? fmt(r.usage, 2) : ''}</td>
-        <td class="n">${fmt(r.stock, 2)}</td><td class="l">${ledgerNoteText(r, 2)}</td></tr>`).join('')
+    const mat = rows.map(r => `<tr><td>${esc(r.name)}</td><td class="n">${lgNum2(r.prev)}</td>
+        <td class="n">${r.inbound ? lgNum2(r.inbound) : ''}</td><td class="n">${r.usage ? lgNum2(r.usage) : ''}</td>
+        <td class="n">${lgNum2(r.stock)}</td><td>${ledgerNoteText(r, 2)}</td></tr>`).join('')
       + ledgerBlankRows(36 - rows.length);
-    const pack = packs.map(p => `<tr><td class="l">${esc(p.name)}${packMoveText(p)}</td><td class="n">${fmtPack(p.prev)}</td>
+    const pack = packs.map(p => `<tr><td>${esc(p.name)}${packMoveText(p)}</td><td class="n">${fmtPack(p.prev)}</td>
         <td class="n">${p.inbound ? fmtPack(p.inbound) : ''}</td><td class="n">${p.usage ? fmtPack(p.usage) : ''}</td>
         <td class="n">${fmtPack(p.stock)}</td><td>${esc(p.material || '')}</td></tr>`).join('')
       + ledgerBlankRows(61 - packs.length);
     return `<table>${LEDGER_COLS}
         <tr><td colspan="4" rowspan="2" class="ttl">원부재료 수불일지</td><th class="t">작 성</th><th class="t">승 인</th></tr>
         <tr><td class="sig"></td><td class="sig"></td></tr>
-        <tr><th>작성일자</th><td colspan="5">${esc(dateExcel(App.date))}</td></tr>
+        <tr><th>작성일자</th><td colspan="5">${esc(lgDate(App.date))}</td></tr>
         <tr class="g"><th class="g">제품명</th><th class="g">전일재고<br>(KG)</th><th class="g">입고량<br>(KG)</th><th class="g">사용량(KG)</th><th class="g">재고량<br>(KG)</th><th class="g">비고</th></tr>
         ${mat}
       </table>
