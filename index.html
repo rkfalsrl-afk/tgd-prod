@@ -776,6 +776,16 @@ table.xls.rc .rc-del{position:absolute;right:1px;top:50%;transform:translateY(-5
 .rcv-grp-h .d{font-weight:700;color:var(--muted);font-size:11.5px}
 .rcv-grp-h .bulk{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--ink2)}
 .rcv-grp-h .bulk input{min-height:30px;padding:2px 6px;font-size:12px}
+/* 원재료(전란 제외) 모두 선택·모두 해제 — 2026-12-10 요청("일일이 안 눌러도") */
+.rcv-grp-h .rcv-all{display:inline-flex;align-items:center;gap:6px}
+.rcv-grp-h .rcv-all .btn{min-height:30px;padding:4px 10px;font-size:11.5px;white-space:nowrap}
+.rcv-grp-h .rcv-all .btn:not(:disabled){border-color:#cfe0fb;background:#f5f9ff;color:var(--brand2)}
+.rcv-grp-h .rcv-all .btn:not(:disabled):hover{background:#e8f0fe;border-color:#b9d2f9;color:var(--brand2)}
+@media (max-width:520px){
+  .rcv-grp-h .rcv-all{order:2;flex:1 1 100%;margin-left:0;gap:8px}
+  .rcv-grp-h .rcv-all .btn{flex:1 1 0;justify-content:center;min-height:34px}
+  .rcv-grp-h .bulk{order:3;margin-left:auto}
+}
 .rcv-row{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px dashed var(--line);flex-wrap:wrap}
 .rcv-row:last-child{border-bottom:0}
 .rcv-row.off{opacity:.5}
@@ -8820,9 +8830,16 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     };
     const body = groups.filter(g => g[3].length).map(([key, label, defDate, items]) => {
       const on = items.filter(i => i.on).length;
+      /* 원재료(일반 = 전란 등 냉장 제외)만 모두 선택·모두 해제 — 냉장(전란)은 건드리지 않는다 */
+      const allOn = items.length > 0 && on === items.length;
+      const allOff = on === 0;
+      const allBtns = key === 'normal' ? `<span class="rcv-all">
+            <button type="button" class="btn sm" data-rcv-all="normal|1"${allOn ? ' disabled aria-disabled="true"' : ''}>모두 선택</button>
+            <button type="button" class="btn sm" data-rcv-all="normal|0"${allOff ? ' disabled aria-disabled="true"' : ''}>모두 해제</button>
+          </span>` : '';
       return `<div class="rcv-grp" data-rcv-grp="${key}">
         <div class="rcv-grp-h">${label}<span class="d" data-rcv-defhdr="${key}">기본 ${dateLabel(defDate)} (${weekday(defDate)}) · ${on}/${items.length}건</span>
-          <label class="bulk">묶음 날짜 <input type="date" data-rcv-bulk="${key}" value="${esc(defDate)}"></label></div>
+          ${allBtns}<label class="bulk">묶음 날짜 <input type="date" data-rcv-bulk="${key}" value="${esc(defDate)}"></label></div>
         ${items.length ? items.map(rowHtml).join('') : '<div class="rcv-empty">해당하는 품목이 없습니다.</div>'}
       </div>`;
     }).join('');
@@ -8902,6 +8919,15 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const st = App.orderReceive;
     if (!st) return;
     if (e.target.closest('[data-rcv-undo]')) { undoOrderReceive(); return; }
+    /* [모두 선택]·[모두 해제] — 그 그룹(일반 = 전란 제외) 줄만 한 번에 켜고 끈다 */
+    const all = e.target.closest('[data-rcv-all]');
+    if (all) {
+      const parts = String(all.dataset.rcvAll || '').split('|');
+      const key = parts[0], val = parts[1] === '1';
+      st.items.forEach(it => { if ((key === 'chilled') === !!it.chilled) it.on = val; });
+      renderOrderReceive();
+      return;
+    }
     const on = e.target.closest('[data-rcv-on]');
     if (on) {
       const i = Number(on.dataset.rcvOn);
