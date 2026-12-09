@@ -9190,6 +9190,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         ? `<rowBreaks count="${sheet.breaks.length}" manualBreakCount="${sheet.breaks.length}">` +
           sheet.breaks.map(b => `<brk id="${b}" max="16383" man="1"/>`).join('') + '</rowBreaks>'
         : '')
+      + '<printOptions horizontalCentered="1"/>'
       + '<pageMargins left="0.7087" right="0.7087" top="0.3937" bottom="0.2362" header="0.3" footer="0.2"/>'
       + `<pageSetup paperSize="9" orientation="portrait" fitToWidth="${setup.fitToWidth == null ? 1 : setup.fitToWidth}"`
       + ` fitToHeight="${setup.fitToHeight == null ? 0 : setup.fitToHeight}" horizontalDpi="600" verticalDpi="600"/>`
@@ -9643,7 +9644,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       + colsXml
       + '<sheetData>' + rowsXml.join('') + '</sheetData>'
       + mergesXml
-      + '<printOptions horizontalCentered="0"/>'
+      + '<printOptions horizontalCentered="1"/>'
       + marginsXml
       + setupXml
       + breaksXml
@@ -9777,8 +9778,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     return models.length ? xlsxWrite(models) : null;
   }
   function buildLedgerXlsx(sheetHtml, name) {
+    /* 표를 A4 인쇄 폭(210 - 좌우 18mm = 174mm)에 맞춰 잰다 — 137mm 로 재면 엑셀에서
+       왼쪽 4분의 3만 차고 오른쪽이 비어 보였다(엑셀은 '너비 1쪽 맞춤'에서 확대하지 않는다).
+       171mm 로 재는 것은 브라우저 px → 엑셀 열 폭(문자) 환산이 기본 글꼴(맑은 고딕 10)에서
+       조금 넓게 잡혀, 174mm 로 재면 실제 인쇄 폭이 177mm 쯤으로 174mm 를 넘기 때문이다. */
     const model = xlsxSheetFromHtml(sheetHtml, { family: 'ledger', name: name || '원부재료 수불일지',
-      widthMm: 137, setup: XLSX_LEDGER_SETUP });
+      widthMm: 171, setup: XLSX_LEDGER_SETUP });
     return model ? xlsxWrite([model]) : null;
   }
 
