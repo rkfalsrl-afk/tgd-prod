@@ -416,8 +416,9 @@ table.tbl td.act{text-align:right}
 /* 데이터 줄은 보통 굵기 — 원본 수불일지처럼 제목·연두 머리글만 굵다 (2026-12-09 사용자 요청).
    굵기는 인쇄·일일 엑셀(화면 표를 재어 담는다)에도 그대로 간다. */
 .lg tbody tr > td{font-weight:400}
-/* 신p80남대문전병(상)부터 맨 아래까지 — 원본 2612 의 파란 칸(테마 4 · 60% = #B4C7E7) */
-.lg tr.b > td{background:#b4c7e7}
+/* 신p80남대문전병(상)부터 맨 아래까지 — 원본 2612 의 파란 칸(테마 4 · 60% = #B4C7E7).
+   2026-12-09 사용자 요청: 파란색은 맨 왼쪽 품목 칸(A열)에만, B~F열은 흰 바탕. */
+.lg tr.b > td:first-child{background:#b4c7e7}
 
 /* 수불일지 화면(편집) */
 .xls.screen{min-width:720px}
@@ -432,7 +433,7 @@ table.tbl td.act{text-align:right}
 .xls.screen td.stick b{font-weight:700;margin-left:4px}
 .xls.screen th.stick{background:#e2efda;z-index:4}
 .xls.screen .subw{display:inline;margin-left:6px;font-size:10.5px;color:#b91c1c;font-weight:800;white-space:nowrap}
-.xls.screen tr.b td{background:#b4c7e7}
+/* 파란 줄도 맨 왼쪽 품목 칸(A열·.stick)만 — 나머지 칸은 흰 바탕 */
 .xls.screen tr.b td.stick{background:#b4c7e7}
 .lg-screen input.mini{font-weight:400}
 .xls.screen tbody tr:hover td{background:#fffbe6}
@@ -9886,7 +9887,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
        · 글꼴 맑은 고딕 — 제목 24pt 굵게 · 연두 머리글 12pt 굵게 · 데이터 11pt 보통
        · 작성/승인 11pt 보통 · 작성일자·날짜 11pt 굵게
        · 신p80남대문전병(상)부터 맨 아래(신p80 3구쇼핑백)까지 연파랑
-         (원본은 테마 4 · 60% 밝게 = #B4C7E7 배경)
+         (원본은 테마 4 · 60% 밝게 = #B4C7E7 배경) — 2026-12-09 요청대로 A열(품목 칸)에만
      (2026-12-09 사용자 사진: 칸 글꼴이 7pt 로 작고 데이터 줄이 굵게 나오던 것) */
   const LG_GREEN = 'FFE2EFDA';               /* 연두 머리글 */
   const LG_BLUE = 'FFB4C7E7';                /* 신p80남대문전병(상)부터 — 테마 4 · 60% 밝게 */
@@ -9948,15 +9949,15 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       .map((t, i) => cell(i, t, { font: F.head, fill: LG_GREEN, wrap: true }))));
     const packN = { font: F.num, nf: '#,##0.##', h: 'right' };
     packs.forEach((p, i) => {
+      /* 파란 칸은 맨 왼쪽 품목 칸(A열)에만 — B~F열은 흰 바탕 (2026-12-09 사용자 요청) */
       const blue = i >= blueFrom ? LG_BLUE : null;
-      const bc = (c, v, o) => cell(c, v, Object.assign({}, o || {}, { fill: blue }));
       out.push(line(LG_ROW_H, [
-        bc(0, p.name),
-        bc(1, numAt(p.prev, 2), packN),
-        bc(2, p.inbound ? numAt(p.inbound, 2) : '', packN),
-        bc(3, p.usage ? numAt(p.usage, 2) : '', packN),
-        bc(4, numAt(p.stock, 2), packN),
-        bc(5, p.material || '')
+        cell(0, p.name, { fill: blue }),
+        cell(1, numAt(p.prev, 2), packN),
+        cell(2, p.inbound ? numAt(p.inbound, 2) : '', packN),
+        cell(3, p.usage ? numAt(p.usage, 2) : '', packN),
+        cell(4, numAt(p.stock, 2), packN),
+        cell(5, p.material || '')
       ]));
     });
     for (let i = packs.length; i < LG_PACK_ROWS; i++) {
@@ -10551,7 +10552,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     + 'td,th{border:.5pt solid #000;height:4.3mm;padding:0;font-size:7.4pt;font-weight:400;text-align:center;'
     + 'vertical-align:middle;mso-number-format:"\\@";word-break:keep-all}'
     + 'th,.g{background:#e2efda;font-weight:800}.n{text-align:right}.l{text-align:left}.t{background:#fff}'
-    + '.b td{background:#b4c7e7}'
+    /* 파란 줄은 맨 왼쪽 품목 칸(A열)만 — 2026-12-09 사용자 요청 */
+    + '.b td:first-child{background:#b4c7e7}'
     + '.ttl{font-size:15pt;font-weight:800;letter-spacing:3px}.sig{height:9mm}'
     + '.pgbreak{page-break-before:always;height:0}'
     + 'br{mso-data-placement:same-cell}';
