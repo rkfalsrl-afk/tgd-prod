@@ -9146,10 +9146,13 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     total.forEach(p => { out.set(p, at); at += p.length; });
     return out;
   }
+  /* 월간(수불일지) 시트 XML — 쪽 설정·병합·줄 높이까지 넣는다.
+     rows 는 [{v,s}] 격자, merges 는 [{r,c,r2,c2}](0부터), heights 는 줄별 pt. */
   function xlsxSheetXml(sheet) {
     const cols = (sheet.widths || []).length
       ? `<cols>${sheet.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>` : '';
     const rows = (sheet.rows || []).map((cells, ri) => {
+      const ht = (sheet.heights && sheet.heights[ri]) || 18;
       const cs = (cells || []).map((c, ci) => {
         const ref = `${XLSX_COL(ci)}${ri + 1}`;
         if (c == null) return '';
@@ -9159,33 +9162,52 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         if (typeof o.v === 'number' && isFinite(o.v)) return `<c r="${ref}" s="${st}"><v>${round(o.v, 4)}</v></c>`;
         return `<c r="${ref}" t="inlineStr" s="${st}"><is><t xml:space="preserve">${xmlEsc(o.v)}</t></is></c>`;
       }).join('');
-      return `<row r="${ri + 1}">${cs}</row>`;
+      return `<row r="${ri + 1}" ht="${ht}" customHeight="1">${cs}</row>`;
     }).join('');
+    const merges = (sheet.merges || []);
+    const mergesXml = merges.length
+      ? `<mergeCells count="${merges.length}">` + merges.map(m =>
+          `<mergeCell ref="${XLSX_COL(m.c)}${m.r + 1}:${XLSX_COL(m.c2)}${m.r2 + 1}"/>`).join('') + '</mergeCells>'
+      : '';
+    const setup = sheet.setup || {};
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-      + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-      + '<sheetViews><sheetView workbookViewId="0"' + (sheet.freeze ? '><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView>' : '/>') + '</sheetViews>'
-      + '<sheetFormatPr defaultRowHeight="15"/>' + cols + '<sheetData>' + rows + '</sheetData></worksheet>';
+      + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+      + '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
+      + '<sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews>'
+      + '<sheetFormatPr defaultRowHeight="18"/>' + cols + '<sheetData>' + rows + '</sheetData>'
+      + mergesXml
+      + ((sheet.breaks && sheet.breaks.length)
+        ? `<rowBreaks count="${sheet.breaks.length}" manualBreakCount="${sheet.breaks.length}">` +
+          sheet.breaks.map(b => `<brk id="${b}" max="16383" man="1"/>`).join('') + '</rowBreaks>'
+        : '')
+      + '<pageMargins left="0.7087" right="0.7087" top="0.3937" bottom="0.2362" header="0.3" footer="0.2"/>'
+      + `<pageSetup paperSize="9" orientation="portrait" fitToWidth="${setup.fitToWidth == null ? 1 : setup.fitToWidth}"`
+      + ` fitToHeight="${setup.fitToHeight == null ? 0 : setup.fitToHeight}" horizontalDpi="600" verticalDpi="600"/>`
+      + '</worksheet>';
   }
   function buildXlsx(sheets) {
     const list = (sheets || []).filter(s => s && s.name);
+    /* 수불일지와 같은 서식 — 머리 줄 연두(#E2EFDA) · 칸 테두리 실선 · 숫자는 자릿수 고정 */
     const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
       + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-      + '<fonts count="3"><font><sz val="10"/><name val="맑은 고딕"/></font>'
-      + '<font><b/><sz val="10"/><name val="맑은 고딕"/></font>'
-      + '<font><b/><sz val="13"/><name val="맑은 고딕"/></font></fonts>'
-      + '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'
-      + '<fill><patternFill patternType="solid"><fgColor rgb="FFD9E1F2"/><bgColor indexed="64"/></patternFill></fill></fills>'
+      + '<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.000"/></numFmts>'
+      + '<fonts count="3"><font><sz val="10"/><name val="맑은 고딕"/><charset val="129"/></font>'
+      + '<font><b/><sz val="10"/><name val="맑은 고딕"/><charset val="129"/></font>'
+      + '<font><b/><sz val="14"/><name val="맑은 고딕"/><charset val="129"/></font></fonts>'
+      + '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'
+      + '<fill><patternFill patternType="solid"><fgColor rgb="FFE2EFDA"/><bgColor indexed="64"/></patternFill></fill>'
+      + '<fill><patternFill patternType="solid"><fgColor rgb="FFDCE6F1"/><bgColor indexed="64"/></patternFill></fill></fills>'
       + '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>'
       + '<border><left style="thin"><color rgb="FF000000"/></left><right style="thin"><color rgb="FF000000"/></right>'
       + '<top style="thin"><color rgb="FF000000"/></top><bottom style="thin"><color rgb="FF000000"/></bottom><diagonal/></border></borders>'
       + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
       + '<cellXfs count="6">'
-      + '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>'
-      + '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
-      + '<xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
-      + '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>'
-      + '<xf numFmtId="4" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
-      + '<xf numFmtId="3" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+      /* 0 보통 글자 */ + '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+      /* 1 머리 줄 */ + '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+      /* 2 제목 */ + '<xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+      /* 3 왼쪽 글자 */ + '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>'
+      /* 4 숫자 3자리 */ + '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
+      /* 5 숫자 2자리 */ + '<xf numFmtId="2" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'
       + '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
     const overrides = list.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('');
     const ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -9225,6 +9247,568 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     document.body.appendChild(a); a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   }
+  /* ═══════════════════ 진짜 .xlsx 내보내기 (2026-12-09) ═══════════════════
+     예전에는 화면 표를 HTML 로 감싼 .xls 를 내려보냈다. 엑셀은 그 안의 data: 이미지
+     (무궁화 로고)를 막아 A1 에 '연결된 이미지를 표시할 수 없습니다…'를 띄우고, 열 폭·행 높이·
+     음영·테두리를 제멋대로 다시 계산해 인쇄 모양이 어긋났다.
+     → 화면·인쇄에 쓰는 바로 그 표(buildReportSheet·buildLedgerSheet)를 브라우저에서 한 번
+       재어(열 폭 px · 행 높이 px · 글꼴 크기·굵기 · 음영 · 정렬) 진짜 xlsx(OOXML) 로 담는다.
+       테두리 굵기는 계산된 px 로 구분되지 않아(0.15mm·0.25mm 모두 1px) CSS 클래스로 정한다.
+       로고는 xl/media/image1.png 로 넣는다.
+     저장은 PC 크롬·엣지에서 창을 띄워 위치·이름을 고르게 하고(showSaveFilePicker),
+     그런 창이 없는 곳(폰)에서는 예전처럼 <a download> 로 내려받는다. */
+  const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const XLSX_STAGE_ID = 'xlsxStage';
+  const XLSX_PX2PT = 0.75;                    /* 96dpi px → pt */
+
+  /* 표를 잠깐 숨은 자리에 붙여 실제로 잰다 — 인쇄와 같은 조건(배율 1·여백 0)으로 */
+  function xlsxStage(html, opts) {
+    const o = opts || {};
+    let st = document.getElementById(XLSX_STAGE_ID);
+    if (!st) {
+      st = document.createElement('div');
+      st.id = XLSX_STAGE_ID;
+      st.setAttribute('aria-hidden', 'true');
+      st.style.cssText = 'position:fixed;left:-30000px;top:0;width:1400px;visibility:hidden;' +
+        'pointer-events:none;z-index:-1;background:#fff;overflow:visible';
+      document.body.appendChild(st);
+    }
+    st.innerHTML = html;
+    $$('.sheet', st).forEach(s => {
+      s.style.zoom = '1';
+      s.style.boxShadow = 'none';
+      s.style.margin = '0';
+      s.style.padding = '0';
+      s.style.minHeight = '0';
+      s.style.height = 'auto';
+      s.style.width = o.widthMm ? (o.widthMm + 'mm') : 'auto';
+      s.style.background = '#fff';
+    });
+    return st;
+  }
+  function xlsxStageDone() {
+    const st = document.getElementById(XLSX_STAGE_ID);
+    if (st) st.remove();
+  }
+
+  /* 무궁화 로고 PNG 의 원래 픽셀 크기 (PNG 머리 24바이트) — 그림이 화면에 아직 안 풀려
+     width:auto 가 0 으로 재어질 때 높이에서 폭을 되돌린다 */
+  let _rpLogoPx = null;
+  function rpLogoPx() {
+    if (_rpLogoPx) return _rpLogoPx;
+    const b64 = String(RP_LOGO).split(',')[1] || '';
+    const bin = atob(b64.slice(0, 64));
+    const u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const dv = new DataView(u8.buffer);
+    _rpLogoPx = { w: dv.getUint32(16) || 0, h: dv.getUint32(20) || 0 };
+    return _rpLogoPx;
+  }
+  /* 칸 글자 — 안쪽 div·span 을 그대로 따라가며 <br> 은 줄바꿈으로, 그림은 건너뛴다 */
+  function xlsxCellText(el) {
+    const walk = (n) => {
+      let out = '';
+      const kids = n.childNodes || [];
+      for (let i = 0; i < kids.length; i++) {
+        const ch = kids[i];
+        if (ch.nodeType === 3) out += ch.nodeValue;
+        else if (ch.nodeType === 1) {
+          const tag = ch.tagName;
+          if (tag === 'BR') out += '\n';
+          else if (tag === 'IMG' || tag === 'INPUT') out += (tag === 'INPUT' ? (ch.value || '') : '');
+          else out += walk(ch);
+        }
+      }
+      return out;
+    };
+    return walk(el).replace(/\u00a0/g, ' ');
+  }
+  /* 글자가 숫자 모양이면 숫자로 담고 표시 형식을 글자 모양에서 되돌린다
+     (31,520 → #,##0 · 99.0 → 0.0 · 105.34 → #,##0.00 · 3940 → 0 · 2026.12.03·07:00 은 글자 그대로) */
+  const XLSX_NUM_RE = /^-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/;
+  function xlsxNumOf(text) {
+    const t = String(text == null ? '' : text).trim();
+    if (!t || !XLSX_NUM_RE.test(t)) return null;
+    const plain = t.replace(/,/g, '');
+    const dec = (plain.split('.')[1] || '').length;
+    const comma = t.indexOf(',') >= 0;
+    const nf = dec ? ((comma ? '#,##0.' : '0.') + '0'.repeat(dec)) : (comma ? '#,##0' : '0');
+    return { v: Number(plain), nf: nf };
+  }
+  /* 계산된 색(rgb) → 엑셀 ARGB. 흰색은 채우지 않는다 */
+  function xlsxFill(rgb) {
+    const m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/.exec(String(rgb || ''));
+    if (!m) return null;
+    if (m[4] != null && parseFloat(m[4]) < 0.5) return null;
+    const h = (n) => ('0' + parseInt(n, 10).toString(16)).slice(-2).toUpperCase();
+    const hex = h(m[1]) + h(m[2]) + h(m[3]);
+    return hex === 'FFFFFF' ? null : ('FF' + hex);
+  }
+  /* 테두리 굵기 — 화면 계산값(0.15mm·0.25mm 모두 1px)으로는 구분이 안 되므로 클래스로 정한다.
+     생산일지(.rpt-tbl): 기본 hair(0.15mm) · ta/tt/tb/tl/tr 이 thin(0.25mm)
+     수불일지(.xls.lg): 기본 thin(1px) · 머리 줄(.g) 아래는 double(2.5px 두 줄)
+     바깥 테두리(.xls.lg 의 1.6px)는 표 첫 줄·마지막 줄·양 끝 칸에 medium 으로 준다. */
+  function xlsxBorderOf(td, family) {
+    const cls = ' ' + String(td.className || '') + ' ';
+    const has = (c) => cls.indexOf(' ' + c + ' ') >= 0;
+    const b = { t: 'thin', r: 'thin', b: 'thin', l: 'thin' };
+    if (family === 'report') {
+      b.t = b.r = b.b = b.l = 'hair';
+      if (has('nb')) { b.t = b.r = b.b = b.l = null; }
+      if (has('tt')) b.t = 'thin';
+      if (has('tb')) b.b = 'thin';
+      if (has('tl')) b.l = 'thin';
+      if (has('tr')) b.r = 'thin';
+      if (has('ta')) b.t = b.r = b.b = b.l = 'thin';
+      if (has('rp-tb')) b.b = 'thin';          /* 아래 줄을 그림자로 그린 칸 — 엑셀은 진짜 선으로 */
+      return b;
+    }
+    if (has('nb')) { b.t = b.r = b.b = b.l = null; }
+    const tr = td.parentNode;
+    if (tr && String(tr.className || '').indexOf('g') >= 0) b.b = 'double';
+    return b;
+  }
+  function xlsxAlignH(v) {
+    if (v === 'center') return 'center';
+    if (v === 'right' || v === 'end') return 'right';
+    if (v === 'left' || v === 'start') return 'left';
+    return null;
+  }
+  function xlsxAlignV(v) {
+    if (v === 'middle') return 'center';
+    if (v === 'top') return 'top';
+    if (v === 'bottom') return 'bottom';
+    return null;
+  }
+
+  /* ── xlsx 스타일 표 — 같은 서식은 한 번만 담는다 ── */
+  function xlsxBook() {
+    /* 기본 글꼴(Normal)은 엑셀 표준 Calibri 11 — 열 폭 단위(글자 수)가 이 글꼴의 숫자 폭(7px)으로
+       계산되므로 화면에서 잰 px 를 그대로 되살릴 수 있다. 칸마다 쓰는 글꼴(굴림·맑은 고딕)은
+       아래 font() 로 따로 담는다. */
+    const fonts = [{ name: 'Calibri', sz: 11, b: false, i: false }];
+    const fills = [null, 'gray125'];
+    const borders = [null];
+    const numFmts = [];
+    const xfs = [{ font: 0, fill: 0, border: 0, nf: 0, h: null, v: null, wrap: false }];
+    const fk = {}, lk = {}, bk = {}, nk = {}, xk = {};
+    const NUM_BUILTIN = { '0': 1, '0.00': 2, '#,##0': 3, '#,##0.00': 4 };
+    const api = {
+      font: (name, sz, b, i) => {
+        const key = name + '|' + round(sz, 2) + '|' + (b ? 1 : 0) + (i ? 1 : 0);
+        if (fk[key] == null) { fk[key] = fonts.length; fonts.push({ name: name, sz: round(sz, 2), b: !!b, i: !!i }); }
+        return fk[key];
+      },
+      fill: (argb) => {
+        if (!argb) return 0;
+        if (lk[argb] == null) { lk[argb] = fills.length; fills.push(argb); }
+        return lk[argb];
+      },
+      border: (b) => {
+        const key = [b.t, b.r, b.b, b.l].join('|');
+        if (bk[key] == null) { bk[key] = borders.length; borders.push({ t: b.t, r: b.r, b: b.b, l: b.l }); }
+        return bk[key];
+      },
+      nf: (code) => {
+        if (!code) return 0;
+        if (NUM_BUILTIN[code]) return NUM_BUILTIN[code];
+        if (nk[code] == null) { nk[code] = 164 + numFmts.length; numFmts.push(code); }
+        return nk[code];
+      },
+      xf: (st) => {
+        const key = [st.font, st.fill, st.border, st.nf, st.h, st.v, st.wrap ? 1 : 0, st.indent || 0].join('|');
+        if (xk[key] == null) {
+          xk[key] = xfs.length;
+          xfs.push({ font: st.font || 0, fill: st.fill || 0, border: st.border || 0, nf: st.nf || 0,
+                     h: st.h || null, v: st.v || null, wrap: !!st.wrap, indent: st.indent || 0 });
+        }
+        return xk[key];
+      },
+      xml: () => {
+        const fontsXml = fonts.map(f => '<font>' + (f.b ? '<b/>' : '') + (f.i ? '<i/>' : '') +
+          `<sz val="${f.sz}"/><color rgb="FF000000"/><name val="${xmlEsc(f.name)}"/><charset val="129"/></font>`).join('');
+        const fillsXml = fills.map(f => f == null ? '<fill><patternFill patternType="none"/></fill>'
+          : (f === 'gray125' ? '<fill><patternFill patternType="gray125"/></fill>'
+            : `<fill><patternFill patternType="solid"><fgColor rgb="${f}"/><bgColor indexed="64"/></patternFill></fill>`)).join('');
+        const bordersXml = borders.map(b => {
+          if (!b) return '<border><left/><right/><top/><bottom/><diagonal/></border>';
+          const side = (tag, style) => style
+            ? `<${tag} style="${style}"><color rgb="FF000000"/></${tag}>` : `<${tag}/>`;
+          return '<border>' + side('left', b.l) + side('right', b.r) + side('top', b.t) +
+            side('bottom', b.b) + '<diagonal/></border>';
+        }).join('');
+        const xfsXml = xfs.map(x => {
+          const attrs = [`numFmtId="${x.nf}"`, `fontId="${x.font}"`, `fillId="${x.fill}"`, `borderId="${x.border}"`, 'xfId="0"'];
+          if (x.nf) attrs.push('applyNumberFormat="1"');
+          if (x.font) attrs.push('applyFont="1"');
+          if (x.fill) attrs.push('applyFill="1"');
+          if (x.border) attrs.push('applyBorder="1"');
+          const al = [];
+          if (x.h) al.push(`horizontal="${x.h}"`);
+          if (x.v) al.push(`vertical="${x.v}"`);
+          if (x.wrap) al.push('wrapText="1"');
+          if (x.indent) al.push(`indent="${x.indent}"`);
+          if (al.length) attrs.push('applyAlignment="1"');
+          return '<xf ' + attrs.join(' ') + '>' + (al.length ? '<alignment ' + al.join(' ') + '/>' : '') + '</xf>';
+        }).join('');
+        const numXml = numFmts.length
+          ? `<numFmts count="${numFmts.length}">` + numFmts.map((c, i) => `<numFmt numFmtId="${164 + i}" formatCode="${xmlEsc(c)}"/>`).join('') + '</numFmts>'
+          : '';
+        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+          + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+          + numXml
+          + `<fonts count="${fonts.length}">` + fontsXml + '</fonts>'
+          + `<fills count="${fills.length}">` + fillsXml + '</fills>'
+          + `<borders count="${borders.length}">` + bordersXml + '</borders>'
+          + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+          + `<cellXfs count="${xfs.length}">` + xfsXml + '</cellXfs>'
+          + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+          + '<dxfs count="0"/><tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/>'
+          + '</styleSheet>';
+      }
+    };
+    return api;
+  }
+
+  /* ── 표(HTML) → 시트 모형 ──
+     opts = { family:'report'|'ledger', widthMm, name, setup:{...}, frame:true, pages:[...] } */
+  function xlsxSheetFromHtml(html, opts) {
+    const o = opts || {};
+    const family = o.family || 'report';
+    const stage = xlsxStage(html, o);
+    let out = null;
+    try {
+      const tables = $$('table', stage).filter(t => t.rows && t.rows.length);
+      if (!tables.length) return null;
+      /* 1) 열 폭 — colgroup 이 있으면 그 칸 폭을 그대로 (인쇄와 같은 폭) */
+      let colPx = [];
+      const colEls = $$('colgroup col', tables[0]);
+      if (colEls.length) colPx = colEls.map(c => c.getBoundingClientRect().width);
+      if (!colPx.length || colPx.every(w => !w)) {
+        const first = tables[0].rows[0];
+        colPx = Array.from(first.cells).map(td => td.getBoundingClientRect().width);
+      }
+      /* 2) 줄·칸 */
+      const rows = [];
+      const merges = [];
+      const pageBreaks = [];
+      const occupied = {};
+      tables.forEach((t, ti) => {
+        if (ti > 0) pageBreaks.push(rows.length);       /* 표가 바뀌는 자리에서 쪽을 넘긴다 */
+        Array.from(t.rows).forEach(tr => {
+          const box = tr.getBoundingClientRect();
+          const ri = rows.length;
+          const row = { h: box.height * XLSX_PX2PT, cells: [], tbl: ti };
+          let c = 0;
+          Array.from(tr.cells).forEach(td => {
+            while (occupied[ri + ':' + c]) c++;
+            const cs = Math.max(1, td.colSpan || 1);
+            const rs = Math.max(1, td.rowSpan || 1);
+            for (let i = 0; i < rs; i++) for (let j = 0; j < cs; j++) occupied[(ri + i) + ':' + (c + j)] = 1;
+            row.cells.push({ c: c, td: td, cs: cs, rs: rs });
+            if (cs > 1 || rs > 1) merges.push({ r: ri, c: c, r2: ri + rs - 1, c2: c + cs - 1 });
+            c += cs;
+          });
+          rows.push(row);
+        });
+      });
+      /* 3) 칸마다 값·서식 */
+      const hasFrame = family === 'ledger';
+      rows.forEach((row, ri) => {
+        row.cells.forEach(cell => {
+          const td = cell.td;
+          const cs = getComputedStyle(td);
+          cell.border = xlsxBorderOf(td, family);       /* 그림 칸도 테두리는 그대로 남는다 */
+          const img = td.querySelector('img');
+          if (img) {
+            const ir = img.getBoundingClientRect(), tr2 = td.getBoundingClientRect();
+            let w = ir.width, h = ir.height;
+            if (!w || !h) {                       /* 그림이 아직 안 풀린 경우 — 높이(mm)에서 폭을 되돌린다 */
+              const nat = rpLogoPx();
+              const mm = parseFloat(String(img.style.height || '').replace(/mm$/, ''));
+              h = mm ? mm * 96 / 25.4 : (ir.height || 0);
+              w = (nat.h && h) ? h * nat.w / nat.h : 0;
+            }
+            cell.logo = { c: cell.c, r: ri, w: w, h: h,
+                          offX: Math.max(0, (tr2.width - w) / 2), offY: Math.max(0, (tr2.height - h) / 2) };
+            return;
+          }
+          const text = xlsxCellText(td);
+          const numv = xlsxNumOf(text);
+          cell.text = text;
+          cell.num = numv;
+          cell.fill = xlsxFill(cs.backgroundColor);
+          cell.font = { name: (String(cs.fontFamily || '').split(',')[0] || '굴림').replace(/["']/g, '').trim() || '굴림',
+                        sz: parseFloat(cs.fontSize) * XLSX_PX2PT,
+                        b: parseFloat(cs.fontWeight) >= 600,
+                        i: cs.fontStyle === 'italic' };
+          cell.h = xlsxAlignH(cs.textAlign);
+          cell.v = xlsxAlignV(cs.verticalAlign);
+          cell.wrap = text.indexOf('\n') >= 0 || cs.whiteSpace === 'pre-wrap' || cs.whiteSpace === 'pre-line';
+          cell.border = xlsxBorderOf(td, family);
+          if (hasFrame) {
+            const tb2 = td.closest('table');
+            if (tb2) {
+              if (td.parentNode === tb2.rows[0]) cell.border.t = 'medium';
+              if (td.parentNode === tb2.rows[tb2.rows.length - 1]) cell.border.b = 'medium';
+            }
+          }
+        });
+      });
+      /* 표의 양 끝 칸(첫 열·마지막 열)은 medium */
+      if (hasFrame) {
+        rows.forEach(row => {
+          const first = row.cells[0];
+          const last = row.cells[row.cells.length - 1];
+          if (first && first.border) first.border.l = 'medium';
+          if (last && last.border) last.border.r = 'medium';
+        });
+      }
+      out = { name: o.name || 'Sheet1', rows: rows, colPx: colPx, merges: merges,
+              pageBreaks: pageBreaks, setup: o.setup || {}, family: family };
+    } finally {
+      xlsxStageDone();
+    }
+    return out;
+  }
+
+  /* ── 시트 모형 → worksheet XML ── */
+  function xlsxSheetXmlOf(sheet, book, first) {
+    const rowsXml = [];
+    sheet.rows.forEach((row, ri) => {
+      const rn = ri + 1;
+      const cells = [];
+      row.cells.forEach(cell => {
+        const ref = XLSX_COL(cell.c) + rn;
+        /* 그림(로고) 칸도 빈 칸으로 서식은 남긴다 — 병합 칸의 테두리·음영이 이 칸에서 나온다 */
+        if (cell.logo) {
+          const sl = book.xf({ font: book.font('굴림', 10, false, false), fill: 0,
+                               border: book.border(cell.border), nf: 0, h: 'center', v: 'center', wrap: false });
+          cells.push(`<c r="${ref}" s="${sl}"/>`);
+          return;
+        }
+        let text = cell.text == null ? '' : String(cell.text);
+        if (!cell.wrap) text = text.replace(/\s+$/, '');
+        const num = cell.num;
+        let nf = 0, val = null, isNum = false;
+        if (num) { nf = book.nf(num.nf); val = num.v; isNum = true; }
+        const s = book.xf({ font: book.font(cell.font.name, cell.font.sz, cell.font.b, cell.font.i),
+                            fill: book.fill(cell.fill), border: book.border(cell.border), nf: nf,
+                            h: cell.h, v: cell.v, wrap: cell.wrap });
+        if (isNum) cells.push(`<c r="${ref}" s="${s}"><v>${val}</v></c>`);
+        else if (text) cells.push(`<c r="${ref}" t="inlineStr" s="${s}"><is><t xml:space="preserve">${xmlEsc(text)}</t></is></c>`);
+        else cells.push(`<c r="${ref}" s="${s}"/>`);
+      });
+      rowsXml.push(`<row r="${rn}" ht="${round(Math.max(0.75, row.h), 2)}" customHeight="1">${cells.join('')}</row>`);
+    });
+    const colsXml = sheet.colPx.length
+      ? '<cols>' + sheet.colPx.map((px, i) =>
+          `<col min="${i + 1}" max="${i + 1}" width="${round(Math.max(0.5, (px - 5) / 7), 3)}" customWidth="1"/>`).join('') + '</cols>'
+      : '';
+    const mergesXml = sheet.merges.length
+      ? `<mergeCells count="${sheet.merges.length}">` + sheet.merges.map(m =>
+          `<mergeCell ref="${XLSX_COL(m.c)}${m.r + 1}:${XLSX_COL(m.c2)}${m.r2 + 1}"/>`).join('') + '</mergeCells>'
+      : '';
+    const breaksXml = sheet.pageBreaks && sheet.pageBreaks.length
+      ? `<rowBreaks count="${sheet.pageBreaks.length}" manualBreakCount="${sheet.pageBreaks.length}">` +
+        sheet.pageBreaks.map(b => `<brk id="${b}" max="16383" man="1"/>`).join('') + '</rowBreaks>'
+      : '';
+    const setup = sheet.setup || {};
+    const margins = setup.margins || { left: 0.7087, right: 0.7087, top: 0.7874, bottom: 0.3937, header: 0.3, footer: 0.3 };
+    const marginsXml = `<pageMargins left="${margins.left}" right="${margins.right}" top="${margins.top}"` +
+      ` bottom="${margins.bottom}" header="${margins.header}" footer="${margins.footer}"/>`;
+    const setupXml = '<pageSetup paperSize="9" scale="100" orientation="portrait"' +
+      ` fitToWidth="${setup.fitToWidth == null ? 1 : setup.fitToWidth}"` +
+      ` fitToHeight="${setup.fitToHeight == null ? 0 : setup.fitToHeight}"` +
+      ' horizontalDpi="600" verticalDpi="600"/>';
+    const lastRow = Math.max(1, sheet.rows.length);
+    const lastCol = XLSX_COL(Math.max(0, sheet.colPx.length - 1));
+    const dim = `A1:${lastCol}${lastRow}`;
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+      + '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>'
+      + `<dimension ref="${dim}"/>`
+      + `<sheetViews><sheetView${first ? ' tabSelected="1"' : ''} workbookViewId="0" showGridLines="0"/></sheetViews>`
+      + '<sheetFormatPr defaultRowHeight="15"/>'
+      + colsXml
+      + '<sheetData>' + rowsXml.join('') + '</sheetData>'
+      + mergesXml
+      + '<printOptions horizontalCentered="0"/>'
+      + marginsXml
+      + setupXml
+      + breaksXml
+      + (sheet.logo ? '<drawing r:id="rId1"/>' : '')
+      + '</worksheet>';
+  }
+
+  /* ── 그림(무궁화 로고) — 칸 안 가운데에 실제 PNG 로 ── */
+  function xlsxDrawingXml(sheet) {
+    const lg = sheet.logo;
+    const cx = Math.round(lg.w * 9525), cy = Math.round(lg.h * 9525);
+    const colOff = Math.round((lg.offX || 0) * 9525), rowOff = Math.round((lg.offY || 0) * 9525);
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+      + '<xdr:oneCellAnchor>'
+      + `<xdr:from><xdr:col>${lg.c}</xdr:col><xdr:colOff>${colOff}</xdr:colOff><xdr:row>${lg.r}</xdr:row><xdr:rowOff>${rowOff}</xdr:rowOff></xdr:from>`
+      + `<xdr:ext cx="${cx}" cy="${cy}"/>`
+      + '<xdr:pic>'
+      + '<xdr:nvPicPr><xdr:cNvPr id="2" name="무궁화 로고"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>'
+      + '<xdr:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>'
+      + `<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr>`
+      + '</xdr:pic>'
+      + '<xdr:clientData/>'
+      + '</xdr:oneCellAnchor>'
+      + '</xdr:wsDr>';
+  }
+
+  /* ── 통합문서(zip) 만들기 ── */
+  function xlsxWrite(sheets) {
+    const book = xlsxBook();
+    const list = sheets.filter(s => s && s.rows && s.rows.length);
+    if (!list.length) return null;
+    const sheetXml = list.map((s, i) => xlsxSheetXmlOf(s, book, i === 0));
+    const overrides = list.map((s, i) =>
+      `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('');
+    const drawOver = list.map((s, i) => s.logo
+      ? `<Override PartName="/xl/drawings/drawing${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>` : '').join('');
+    const ct = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+      + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+      + '<Default Extension="xml" ContentType="application/xml"/>'
+      + '<Default Extension="png" ContentType="image/png"/>'
+      + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+      + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+      + overrides + drawOver + '</Types>';
+    const rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+      + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+      + '</Relationships>';
+    const wb = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+      + '<workbookPr/>'
+      + '<sheets>' + list.map((s, i) => `<sheet name="${xmlEsc(String(s.name || ('Sheet' + (i + 1))).slice(0, 31))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') + '</sheets>'
+      + '<calcPr calcId="171027"/></workbook>';
+    const wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+      + list.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')
+      + `<Relationship Id="rId${list.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>`
+      + '</Relationships>';
+    const files = [
+      { name: '[Content_Types].xml', data: ct },
+      { name: '_rels/.rels', data: rootRels },
+      { name: 'xl/workbook.xml', data: wb },
+      { name: 'xl/_rels/workbook.xml.rels', data: wbRels },
+      { name: 'xl/styles.xml', data: book.xml() }
+    ];
+    list.forEach((s, i) => files.push({ name: `xl/worksheets/sheet${i + 1}.xml`, data: sheetXml[i] }));
+    /* 로고 PNG — data:image/png;base64 를 풀어 xl/media/image1.png 로.
+       그림이 있는 시트마다 drawing·rels 를 따로 만들어 같은 PNG 를 가리키게 한다. */
+    const logoSheets = list.map((s, i) => (s.logo ? i : -1)).filter(i => i >= 0);
+    if (logoSheets.length) {
+      const b64 = String(RP_LOGO).split(',')[1] || '';
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      files.push({ name: 'xl/media/image1.png', data: bytes });
+      logoSheets.forEach(i => {
+        files.push({ name: `xl/drawings/drawing${i + 1}.xml`, data: xlsxDrawingXml(list[i]) });
+        files.push({ name: `xl/drawings/_rels/drawing${i + 1}.xml.rels`,
+          data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image1.png"/>'
+            + '</Relationships>' });
+        files.push({ name: `xl/worksheets/_rels/sheet${i + 1}.xml.rels`,
+          data: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            + `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing${i + 1}.xml"/>`
+            + '</Relationships>' });
+      });
+    }
+    return zipStore(files);
+  }
+
+  /* 로고 자리 — 재어 둔 그림 사각형(칸 기준 오프셋)을 시트에 붙인다 */
+  function xlsxAttachLogo(sheet) {
+    sheet.rows.forEach(row => row.cells.forEach(cell => {
+      if (cell.logo && !sheet.logo) sheet.logo = cell.logo;
+    }));
+    return sheet;
+  }
+
+  /* ── 생산일보 → .xlsx ──
+     sheets = [{ name, html }] — 한 장이면 그 품목 시트 하나, 여러 장이면 품목마다 시트 하나씩.
+     인쇄: A4 세로 · 여백 위 20mm·좌우 18mm·아래 10mm(원본 생산일보와 같은 값) · 한 쪽에 맞춤 */
+  const XLSX_REPORT_SETUP = {
+    fitToWidth: 1, fitToHeight: 1,
+    margins: { left: 0.7087, right: 0.7087, top: 0.7874, bottom: 0.3937, header: 0.3, footer: 0.3 }
+  };
+  const XLSX_LEDGER_SETUP = {
+    fitToWidth: 1, fitToHeight: 0,
+    margins: { left: 0.7087, right: 0.7087, top: 0.3937, bottom: 0.2362, header: 0.3, footer: 0.2 }
+  };
+  function xlsxSheetName(name, used) {
+    let base = String(name || '시트').replace(/[\\\/\?\*\[\]:]/g, ' ').replace(/\s+/g, ' ').trim() || '시트';
+    if (base.length > 31) base = base.slice(0, 31);
+    let out = base, i = 2;
+    while (used[out.toLowerCase()]) {
+      const tail = `(${i++})`;
+      out = base.slice(0, 31 - tail.length).replace(/\s+$/, '') + tail;
+    }
+    used[out.toLowerCase()] = 1;
+    return out;
+  }
+  function buildReportXlsx(sheets) {
+    const used = {};
+    const models = [];
+    (sheets || []).forEach(s => {
+      const model = xlsxSheetFromHtml(s.html, { family: 'report', name: xlsxSheetName(s.name, used), setup: XLSX_REPORT_SETUP });
+      if (model) models.push(xlsxAttachLogo(model));
+    });
+    return models.length ? xlsxWrite(models) : null;
+  }
+  function buildLedgerXlsx(sheetHtml, name) {
+    const model = xlsxSheetFromHtml(sheetHtml, { family: 'ledger', name: name || '원부재료 수불일지',
+      widthMm: 137, setup: XLSX_LEDGER_SETUP });
+    return model ? xlsxWrite([model]) : null;
+  }
+
+  /* ── 저장 — PC 크롬·엣지에서는 폴더·이름을 고르게, 폰에서는 예전처럼 내려받기 ──
+     showSaveFilePicker 는 클릭 제스처 안에서 바로 불러야 하므로, 무거운 계산(표 만들기)보다
+     먼저 창을 연다. 계산은 창을 고른 뒤에 한다. 취소하면 아무것도 만들지 않는다. */
+  async function saveXlsx(name, makeBytes) {
+    const pick = (typeof window !== 'undefined' && typeof window.showSaveFilePicker === 'function')
+      ? window.showSaveFilePicker.bind(window) : null;
+    if (pick) {
+      let handle = null;
+      try {
+        handle = await pick({
+          suggestedName: name,
+          types: [{ description: 'Excel 통합 문서', accept: { [XLSX_MIME]: ['.xlsx'] } }]
+        });
+      } catch (err) {
+        if (err && err.name === 'AbortError') { toast('저장을 취소했습니다.'); return false; }
+        handle = null;                            /* 권한·보안 예외 → 내려받기로 */
+      }
+      if (handle) {
+        try {
+          const bytes = makeBytes();
+          if (!bytes) { toast('내보낼 자료가 없습니다.', true); return false; }
+          const w = await handle.createWritable();
+          await w.write(new Blob([bytes], { type: XLSX_MIME }));
+          await w.close();
+          toast('엑셀 파일을 저장했습니다 — ' + name);
+          return true;
+        } catch (err) {
+          toast('저장하지 못해 내려받기로 다시 시도합니다.', true);
+        }
+      }
+    }
+    const bytes = makeBytes();
+    if (!bytes) { toast('내보낼 자료가 없습니다.', true); return false; }
+    downloadXlsx(name, bytes);
+    return true;
+  }
+
   /* [📊 월간 엑셀] — 1일~말일 날짜별 시트 + 맨 뒤 마감 시트를 한 파일로 */
   /* 📑 월간 엑셀 — '입력된 날만' / '한 달 전체' 선택 창. 파일명·안내도 같이 다르다. */
   function openMonthXlsChoice() {
@@ -9255,25 +9839,48 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     });
   }
 
-  /* onlyEntered=true 면 기록이 있는 날짜만 넣는다(빈 날 제외) — 인자를 안 주면 한 달 전체 */
-  function exportMonthExcel(onlyEntered) {
+  /* onlyEntered=true 면 기록이 있는 날짜만 넣는다(빈 날 제외) — 인자를 안 주면 한 달 전체
+     시트 묶음(월간)을 만드는 일은 여기 한 곳에서만 — 화면 버튼과 테스트가 같이 쓴다. */
+  function monthXlsxSheets(onlyEntered) {
     const md = monthDays(App.date);
     const entered = md.days.filter(d => ledgerHasRecord(d));
     const days = onlyEntered === true ? (entered.length ? entered : [App.date]) : md.days;
-    if (onlyEntered === true && !entered.length) {
-      toast('이 달에 입력된 날이 없어 오늘 날짜 1일만 넣었습니다.', true);
-    }
+    /* 원본 수불일지처럼 — 제목 줄(A:D)·작성일자(B:F)는 병합, 줄 높이는 제목 24pt·나머지 12.5pt */
     const widths = [30, 15, 15, 15, 15, 34];
-    const sheets = days.map(d => ({ name: monthSheetName(d), rows: monthDayRows(d), widths: widths }));
-    sheets.push({ name: '마감', rows: monthCloseRows(App.date), widths: [34, 8, 14, 14, 14, 14, 14, 14, 12] });
+    const dayMerges = [{ r: 0, c: 0, r2: 0, c2: 3 }, { r: 1, c: 1, r2: 1, c2: 5 }];
+    const dayHeights = (n) => Array.from({ length: n }, (v, i) => (i === 0 ? 24 : (i === 1 ? 18 : 12.5)));
+    const sheets = days.map(d => {
+      const rows = monthDayRows(d);
+      const matRows = (ledgerRows(d).rows || []).length;
+      /* 원료표와 포장재표 사이에서 쪽을 넘긴다(화면 인쇄와 같게) */
+      return { name: monthSheetName(d), rows: rows, widths: widths, merges: dayMerges,
+               heights: dayHeights(rows.length), breaks: [3 + matRows + 1].filter(b => b > 0) };
+    });
+    const closeRows = monthCloseRows(App.date);
+    const closeBreak = closeRows.findIndex(r => !r || r.length === 0);
+    sheets.push({
+      name: '마감', rows: closeRows, widths: [34, 8, 14, 14, 14, 14, 14, 14, 12],
+      merges: [{ r: 0, c: 0, r2: 0, c2: 8 }, { r: 1, c: 0, r2: 1, c2: 8 }],
+      heights: dayHeights(closeRows.length), breaks: closeBreak > 0 ? [closeBreak] : []
+    });
     const tail = `${String(md.y).slice(2)}.${String(md.m).padStart(2, '0')}`;
     const name = onlyEntered === true
       ? `태극당 광주공장_원부재료 수불일지(${tail})_입력일.xlsx`
       : `태극당 광주공장_원부재료 수불일지(${tail})_월간.xlsx`;
-    downloadXlsx(name, buildXlsx(sheets));
-    toast(onlyEntered === true
-      ? `월간 엑셀을 내려받았습니다 — 입력된 ${days.length}일 + 마감 시트`
-      : `월간 엑셀을 내려받았습니다 — 1일~말일 ${days.length}장 + 마감 시트`);
+    return { sheets: sheets, days: days, name: name, entered: entered.length };
+  }
+
+  function exportMonthExcel(onlyEntered) {
+    const m = monthXlsxSheets(onlyEntered);
+    if (onlyEntered === true && !m.entered) {
+      toast('이 달에 입력된 날이 없어 오늘 날짜 1일만 넣었습니다.', true);
+    }
+    saveXlsx(m.name, () => buildXlsx(m.sheets)).then(ok => {
+      if (!ok) return;
+      toast(onlyEntered === true
+        ? `월간 엑셀 — 입력된 ${m.days.length}일 + 마감 시트를 담았습니다`
+        : `월간 엑셀 — 1일~말일 ${m.days.length}장 + 마감 시트를 담았습니다`);
+    });
   }
 
   /* 원본 12.03 시트: A4 세로 · 원료표 1쪽 / 포장재표 2쪽(row_breaks 40) · 연뜀 머리 · 굵은 바닫 테두리 */
@@ -10026,21 +10633,22 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       if (!p) { toast('품목을 선택하세요.', true); return; }
       downloadJson(`생산일보_${App.date}_${p.name}.json`, { date: App.date, product: p.name, input: App.report, saved: reportsOf(App.date).find(r => r.productId === p.id) || null });
     });
+    /* [엑셀] — 지금 연 품목 한 장을 진짜 .xlsx 로 (PC 크롬·엣지는 저장 위치를 고른다) */
     $('#btnXlsReport').addEventListener('click', () => {
       const p = productById(App.report.productId);
       if (!p) { toast('품목을 선택하세요.', true); return; }
-      printExcelFromSheet(buildReportSheet(p, App.report),
-        `태극당 광주공장_생산일보(${reportFileDate()})${shortNamesOf([p])}.xls`, REPORT_XLS_STYLE);
+      const html = buildReportSheet(p, App.report);
+      const name = `태극당 광주공장_생산일보(${reportFileDate()})${shortNamesOf([p])}.xlsx`;
+      saveXlsx(name, () => buildReportXlsx([{ name: p.name, html: html }]));
     });
-    /* 담긴 품목 전체를 엑셀 한 파일로 — 품목마다 한 장씩, 파일명은 약자 목록 */
+    /* 담긴 품목 전체를 엑셀 한 파일로 — 품목마다 시트 한 장씩, 파일명은 약자 목록 */
     $('#btnXlsAllReport').addEventListener('click', () => {
       syncForms();
       const picked = (App.picked || []).map(id => productById(id)).filter(Boolean);
       if (!picked.length) { toast('엑셀로 받을 생산일보가 없습니다.', true); return; }
-      const bodies = picked.map(p => excelBodyFromSheet(buildReportSheet(p, formOf(p.id))));
-      const shorts = shortNamesOf(picked);
-      downloadExcel(`태극당 광주공장_생산일보(${reportFileDate()})${shorts}.xls`,
-        bodies.join('<div class="pgbreak"></div>'), REPORT_XLS_STYLE);
+      const sheets = picked.map(p => ({ name: p.name, html: buildReportSheet(p, formOf(p.id)) }));
+      const name = `태극당 광주공장_생산일보(${reportFileDate()})${shortNamesOf(picked)}.xlsx`;
+      saveXlsx(name, () => buildReportXlsx(sheets));
     });
 
     /* [🗑 삭제] — 지금 연 시트의 저장본을 지운다. '이 날짜의 일보' 목록 카드는 없애고 이 버튼 하나로 대신한다 */
@@ -10074,10 +10682,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     $('#btnCloseMonth').addEventListener('click', openMonthClose);
     $('#btnXlsMonth').addEventListener('click', openMonthXlsChoice);
     $('#btnPrintLedger').addEventListener('click', () => printHtml(buildLedgerSheet()));
+    /* [엑셀] — 화면·인쇄에 쓰는 그 수불일지(원료 1쪽 + 포장재 2쪽)를 진짜 .xlsx 로 */
     $('#btnXlsLedger').addEventListener('click', () => {
       const [y, m, d] = String(App.date || '').split('-');
-      const name = `태극당 광주공장_원부재료 수불일지(${y.slice(2)}.${m}.${d}).xls`;
-      downloadExcel(name, buildLedgerExcelBody(), LEDGER_XLS_STYLE, '원부재료 수불일지');
+      const name = `태극당 광주공장_원부재료 수불일지(${y.slice(2)}.${m}.${d}).xlsx`;
+      const html = buildLedgerSheet();
+      saveXlsx(name, () => buildLedgerXlsx(html, `수불일지 ${String(y).slice(2)}.${m}.${d}`));
     });
     $('#ledgerTable').addEventListener('click', e => {
       /* 행 앞 ＋/－ 버튼은 없앴다 — 입고·반품·폐기·재고 수정은 상단 [📦 입고·반품·폐기] 한 곳에서 */
@@ -10691,12 +11301,19 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   };
   /* 🍪 아이콘 원문 — 냉동실 앱과 같은 글자인지 대조하는 테스트 핸들 */
   window.__SP_APP__.icons = { wafer: SVG_WAFER_IC, ice: SVG_ICE_IC, wf: wfIcon, iceIc: iceIcon, cat: catIcon };
+  /* 진짜 .xlsx 내보내기 — 테스트·검수 핸들 */
+  window.__SP_APP__.xlsx = {
+    report: buildReportXlsx, ledger: buildLedgerXlsx, month: buildXlsx,
+    sheetOf: xlsxSheetFromHtml, save: saveXlsx, picker: () => typeof window.showSaveFilePicker === 'function'
+  };
   /* 새 생산일보 화면(분류 체크 → 담기 → 생성 → 수정)을 직접 다루는 테스트 핸들 — 데이터는 담지 않음 */
   window.__SP_APP__.report = {
     render: renderReport, pick: togglePicked, setActive: setActiveReport,
     generate: generateReportSheets, edit: startEditPicked, apply: applyPickedEdit,
     catOf: catKeyOf, blank: blankReport, mach: machAlloc, refreshMach: refreshMachines,
-    sheet: buildReportSheet
+    sheet: buildReportSheet,
+    /* 진짜 .xlsx — 테스트에서 바이트를 직접 받아 검사한다 (2026-12-09) */
+    xlsx: buildReportXlsx
   };
   /* 🧊 냉동실 앱 불러오기 — 테스트·검수 핸들(응답은 window.__SP_MOCK__.freezer 로 준다) */
   window.__SP_APP__.freezer = {
@@ -10719,6 +11336,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   window.__SP_APP__.ledger = {
     openBatch: openBatchModal, batch: () => App.batch, add: addBatchLine, apply: applyBatch,
     lineOf: packLineOf, items: batchItems, sheet: buildLedgerSheet, xls: buildLedgerExcelBody,
+    xlsx: buildLedgerXlsx,
     inboundFor: openInboundFor,
     /* 전일재고 직접 수정 — 그 날짜의 기초/전일재고를 다른 전산 수량에 맞춘다 */
     opening: openOpeningStock, saveOpening: saveOpeningStock,
@@ -10739,6 +11357,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     readFile: readLedgerFile,
     /* v15 — 월간 엑셀 · 월말 실재고 맞춤 (테스트에서 직접 다루는 핸들) */
     monthXlsx: exportMonthExcel, monthDays: monthDays, dayRows: monthDayRows, closeRows: monthCloseRows,
+    monthSheets: monthXlsxSheets,
     xlsxBytes: buildXlsx, close: openMonthClose, closePlan: planCloseStock,
     closeApply: applyCloseStock, stocking: stockMap,
     /* v16 — 수불일지 날짜 탭 (테스트에서 직접 다루는 핸들) */
