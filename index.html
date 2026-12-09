@@ -5382,7 +5382,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     let rep;
     if (prod.kind === 'icecream') {
       const c = calcIce(prod, f.produced, f.pboxes, iceOptsOf(f));
-      if (!c.produced) return { error: '완제품 생산량을 입력하세요.' };
+      /* 아이스크림은 생산량이 비어 있어도(0) 저장한다 — 아침에 작업자에게 나눠 줄
+         빈 시트(찹쌀 등)를 먼저 1장 뽑아야 하므로 저장을 막지 않는다(2026-12-10 요청).
+         생산량 0이면 믹스·과자·달성율은 계산되지 않고 빈 칸/0으로 남는다. */
       rep = {
         id: `rep_${App.date.replace(/-/g, '')}_${prod.id}`,
         date: App.date, productId: prod.id, productName: prod.name, kind: 'icecream',
