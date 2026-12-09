@@ -9019,30 +9019,6 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     return p.join(' · ');
   }
 
-  /* 하루치 시트 줄 — 원본 수불일지 양식(제목·작성일자·원료표·포장재표) 그대로 */
-  function monthDayRows(date) {
-    const { rows } = ledgerRows(date);
-    const packs = packRows(date);
-    const T = (v) => ({ v: v, s: 2 });
-    const H = (v) => ({ v: v, s: 1 });
-    const L = (v) => ({ v: v, s: 3 });
-    const C = (v) => ({ v: v, s: 0 });        /* 가운데 글자 — 제품명·품목·비고(원본과 같게) */
-    const N = (v) => ({ v: v, s: 4 });
-    const N2 = (v) => ({ v: v, s: 6 });       /* 원료 숫자 — 소수 둘째 자리 고정(#,##0.00) */
-    const NA = (v) => ({ v: v, s: 7 });       /* 포장재 숫자 — 정수(소수점이 있으면 그대로) */
-    const out = [];
-    out.push([T('원부재료 수불일지'), T(''), T(''), T(''), H('작 성'), H('승 인')]);
-    out.push([H('작성일자'), L(lgDate(date)), L(''), L(''), L(''), L('')]);
-    out.push([H('제품명'), H('전일재고(KG)'), H('입고량(KG)'), H('사용량(KG)'), H('재고량(KG)'), H('비고')]);
-    rows.forEach(r => out.push([C(r.name), N2(round(r.prev, 2)), r.inbound ? N2(round(r.inbound, 2)) : L(''),
-      r.usage ? N2(round(r.usage, 2)) : L(''), N2(round(r.stock, 2)), C(ledgerNotePlain(r, 2))]));
-    out.push([]);
-    out.push([H('품목'), H('재고량(개/롤)'), H('입고량(개/롤)'), H('사용량(개/롤)'), H('재고량(개/롤)'), H('재질')]);
-    packs.forEach(p => out.push([C(p.name), NA(round(p.prev, 2)), p.inbound ? NA(round(p.inbound, 2)) : L(''),
-      p.usage ? NA(round(p.usage, 2)) : L(''), NA(round(p.stock, 2)), C(p.material || '')]));
-    return out;
-  }
-
   /* 마감 시트 줄 — 품목별 전월이월·월입고합계·월사용합계·월반품/폐기·장부재고·실재고·차이 */
   function monthCloseRows(date) {
     const md = monthDays(date);
@@ -11650,7 +11626,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     book: () => App.importXls, pickSheet: (n) => { if (App.importXls) { App.importXls.picked = n; renderImportModal(); } },
     readFile: readLedgerFile,
     /* v15 — 월간 엑셀 · 월말 실재고 맞춤 (테스트에서 직접 다루는 핸들) */
-    monthXlsx: exportMonthExcel, monthDays: monthDays, dayRows: monthDayRows, closeRows: monthCloseRows,
+    monthXlsx: exportMonthExcel, monthDays: monthDays, closeRows: monthCloseRows,
     monthSheets: monthXlsxSheets,
     xlsxBytes: buildXlsx, close: openMonthClose, closePlan: planCloseStock,
     closeApply: applyCloseStock, stocking: stockMap,
