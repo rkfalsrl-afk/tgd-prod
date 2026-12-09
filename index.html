@@ -5090,6 +5090,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
 
     const date = esc(dateExcel(App.date));
     const produced = num(input.produced, 0);
+    /* 전병 생산량(box) — 박스가 딱 떨어지면 지금까지처럼 정수로, 패키지가 남아 소수가 되면
+       그 값을 그대로 보인다(예: 17.4 · 4구 0.25). 정수일 때 글자는 예전과 똑같다. */
+    const fqb = (v) => {
+      const s = fx(v, 2, true);
+      return s.indexOf('.') >= 0 ? s.replace(/0+$/, '').replace(/\.$/, '') : s;
+    };
     const mh = input.machineHours;
     const perfQ = (q, h) => (num(h) ? (isFinite(num(q) / num(h)) ? round(num(q) / num(h), 0).toFixed(0) : '') : '');
     const ppl = peopleParts(input);
@@ -5236,7 +5242,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       R.push(row(25.15, cell(8, '목표수량(box)', 'h ta') + cell(1, target ? fx(target, 0, true) : '', 'ta')
         + cell(1, '달성율(%)', 'ta') + cell(3, '생산인원(명)', 'h ta')
         + cell(10, esc(input.people === undefined ? '' : input.people), 'ta')));
-      R.push(row(25.15, cell(8, '생산량(box)', 'h y ta') + cell(1, fx(produced, 0, true), 'y ta')
+      R.push(row(25.15, cell(8, '생산량(box)', 'h y ta') + cell(1, fqb(produced), 'y ta')
         + cell(1, target ? fx(produced / target * 100, 1, false) : '', 'ta') + cell(3, '기계가동시간', 'h ta')
         + cell(10, fx(mh, 0, false), 'y ta')));
       R.push(row(25.15, cell(8, '반죽사용량(kg)', 'h ta') + cell(1, fx(usedG / 1000, 3, true), 'ta')
