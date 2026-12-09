@@ -11461,25 +11461,29 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     });
     return rows.length ? rows : null;
   }
-  function askOverwriteQty(rows, hits) {
+  function askOverwriteQty(rows, hits, skipped) {
     const cur = rows.map(r => `<li><b>${esc(r.name)}</b> — ${esc(r.parts.join(' · '))}</li>`).join('');
     const next = (hits || []).map(h => isPboxProduct(h.p)
       ? `${h.p.name} P박스 ${fmt(h.pboxes, 1)}개`
       : (h.p.kind === 'icecream'
         ? `${h.p.name} ${fmt(h.produced)}ea`
         : `${h.p.name} ${fmt(h.produced)}${h.p.outputUnit === 'box' ? 'box' : 'ea'}`)).join(' · ');
+    const miss = (skipped && skipped.length)
+      ? `<p class="hint" style="margin-top:8px;color:#b45309">품목을 못 알아본 항목 — ${esc(skipped.join(' · '))}</p>`
+      : '';
     modal(`<div class="modal-h"><h3>이미 생산수량이 입력된 생산일보가 있습니다</h3><button class="x" data-close>×</button></div>
       <div class="modal-b">
         <p style="margin:0 0 10px">${esc(dateLabel(App.date))} 생산일보에 생산수량이 이미 적혀 있습니다.<br>냉동실 앱 수량으로 <b>변경(덮어쓰기)</b>할까요?</p>
         <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.75">${cur}</ul>
         ${next ? `<p class="hint" style="margin-top:12px">불러올 냉동실 앱 수량 — ${esc(next)}</p>` : ''}
+        ${miss}
         <p class="hint" style="margin-top:8px">[취소]를 누르면 지금 적어 둔 수량이 그대로 남습니다.</p>
       </div>
       <div class="modal-f">
         <button class="btn" data-close id="owQtyCancel">취소</button>
         <button class="btn danger" id="owQtyOk">변경하기</button>
       </div>`);
-    $('#owQtyOk').addEventListener('click', () => { closeModal(); applyFreezerHits(hits); });
+    $('#owQtyOk').addEventListener('click', () => { closeModal(); applyFreezerHits(hits, skipped); });
   }
 
   async function loadFromFreezer() {
@@ -11510,12 +11514,19 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         if (u === 'p박스' || u === 'pbox') return num(x.qty, 0);
         return null;
       };
-      /* 전병류 — 입고 박스 수량 (box / produced) */
+      /* 전병류 — 입고 **박스** 수량. 냉동실 앱은 box(박스 수)·qty/pieces(패키지 수)·eaPerBox 를
+         함께 주고(4구 1박스 = 4패키지, 그 외 10패키지), 박스 수 없이 패키지 수만 올 때도 있다.
+         생산일보 전병 생산량 칸은 box 이므로 언제나 박스로 맞춰 돌려준다.
+         (예: 35패키지 → 3.5box · 4구 8패키지 → 2box) */
+      const jeonPerBox = (name) => (/4구|사구/.test(String(name || '')) ? 4 : 10);
       const boxOf = (x) => {
-        const v = firstNum(x, ['box', 'boxes', 'produced', 'producedBox', 'boxQty']);
-        if (v !== null) return v;
-        if (unitOf(x) === 'box' || unitOf(x) === '박스') return num(x.qty, 0);
-        return null;
+        const v = firstNum(x, ['box', 'boxes', 'producedBox', 'boxQty']);
+        if (v !== null) return v;                       /* 박스 수가 따로 오면 그대로 쓴다 */
+        const per = firstNum(x, ['eaPerBox', 'perBox', 'packPerBox']) || jeonPerBox((x || {}).name);
+        const q = firstNum(x, ['pieces', 'qty', 'ea']);
+        /* unit 이 box·박스·ea·패키지(또는 없음)면 qty·pieces 는 패키지 수 — 1박스 입수로 나눈다 */
+        if (q !== null && per > 0) return round(q / per, 4);
+        return firstNum(x, ['produced']);               /* produced 만 오는 서버는 박스 수로 본다 */
       };
       const hits = [], skipped = [];
       /* 🍦 아이스크림에 쓴 모나카과자 — 냉동실 앱은 아이스크림 생산을 입고할 때 '뺀 모나카과자'를
@@ -11552,11 +11563,49 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
           eaPerBox: firstNum(row, ['eaPerBox', 'perPbox', 'cookiePerPbox'])
         };
       };
-      /* 품목 이름 맞추기 — 냉동실 앱은 '태극당모나카'처럼 붙여 쓰기도 해서, 공백·'태극당'만 빼고 비교한다 */
-      const normName = (v) => String(v || '').replace(/태극당|주식회사|\(주\)/g, '').replace(/[\s()\[\]·_\-]/g, '').toLowerCase();
+      /* 품목 이름 맞추기 — 냉동실 앱은 '태극당모나카'처럼 붙여 쓰기도 하고, 전병은
+         '태극당 무궁화 김 전병'·'4구 종합전병'처럼 브랜드·수식어가 붙어 온다.
+         생산일보 품목은 '무궁화 김전병'·'4구 무궁화 김전병'이라 그대로는 안 맞으므로
+         브랜드(태극당·주식회사·(주))·수식어(무궁화·종합)·기호·공백을 빼고 비교한다. */
+      const normName = (v) => String(v || '')
+        .replace(/태극당|주식회사|\(주\)/g, '')
+        .replace(/무궁화|종합/g, '')
+        .replace(/[\s()\[\]·_\-]/g, '')
+        .toLowerCase();
+      /* 전병 — '4구'=> true, 맛 낱말(옛·김·잣·땅콩)로 좁힌다 */
+      const is4GuName = (v) => /4구|사구/.test(String(v || ''));
+      const jeonFlavor = (v) => {
+        const t = String(v || '');
+        if (/땅콩/.test(t)) return 'ttangkong';
+        if (/잣/.test(t)) return 'jat';
+        if (/김/.test(t)) return 'kim';
+        if (/옛|팥/.test(t)) return 'ok';
+        return '';
+      };
+      const jeonList = plist.filter(q => isReportProduct(q)
+        && (String(q.group || '').toLowerCase() === 'jeonbyeong' || catKeyOf(q) === 'jeonbyeong'));
+      /* 전병 품목 고르기 — 이름 그대로 → 4구 여부·맛으로 좁히기.
+         '4구 종합전병'처럼 맛이 안 적혀 4구 품목이 여럿이면 함부로 고르지 않고,
+         그날 이미 담아 둔 4구 품목이 하나뿐일 때만 그것으로 맞춘다(사용자가 고른 쪽을 따른다). */
+      const matchJeon = (name) => {
+        const n = normName(name);
+        const same = jeonList.find(q => normName(q.name) === n);
+        if (same) return same;
+        const want4 = is4GuName(name), flav = jeonFlavor(name);
+        let cands = jeonList.filter(q => is4GuName(q.name) === want4);
+        if (flav) cands = cands.filter(q => jeonFlavor(q.name) === flav);
+        if (cands.length === 1) return cands[0];
+        const picked = cands.filter(q => isPicked(q.id));
+        if (picked.length === 1) return picked[0];
+        return null;
+      };
       list.forEach(x => {
-        const p = plist.find(q => q.name === x.name)
+        let p = plist.find(q => q.name === x.name)
           || plist.find(q => isReportProduct(q) && normName(q.name) === normName(x.name));
+        /* 전병인데 이름이 안 맞으면 4구·맛으로 한 번 더 맞춰 본다 */
+        if (!p && (/전병/.test(String(x.name || '')) || String(x.purpose || '').toLowerCase() === 'senbei')) {
+          p = matchJeon(x.name);
+        }
         if (!p) { skipped.push(x.name); return; }
         if (p.kind === 'icecream') {
           const q = firstNum(x, ['qty', 'ea', 'produced']);
@@ -11583,21 +11632,21 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       });
       if (!hits.length) {
         toast(skipped.length
-          ? '냉동실 앱 기록 중 앱 품목과 맞는 항목이 없습니다.'
+          ? '냉동실 앱 기록 중 앱 품목과 맞는 항목이 없습니다. (' + skipped.join(' · ') + ')'
           : '이 날짜의 냉동실 앱 생산 기록이 없습니다.', true);
         return;
       }
       hits.sort((a, b) => plist.indexOf(a.p) - plist.indexOf(b.p));
       /* 🛡️ 생산수량이 이미 적힌 일보는 그냥 덮어쓰지 않는다 — 한 번 물어보고 [변경하기]에만 반영 */
       const guard = overwriteQtyGuard();
-      if (guard) { askOverwriteQty(guard, hits); return { ok: true, asked: true }; }
-      applyFreezerHits(hits);
+      if (guard) { askOverwriteQty(guard, hits, skipped); return { ok: true, asked: true }; }
+      applyFreezerHits(hits, skipped);
       return { ok: true, asked: false };
     } catch (e) { toast(e.message, true); return { ok: false, error: e.message }; }
   }
 
   /* 냉동실 앱에서 받은 수량을 그날 담김·시트에 넣는다 — 확인 창의 [변경하기]도 여기로 온다 */
-  function applyFreezerHits(hits) {
+  function applyFreezerHits(hits, skipped) {
     /* 냉동실 앱에서 가져온 품목은 그날 담김·시트에 바로 넣는다 */
     App.cat = catKeyOf(hits[0].p);
     hits.forEach(h => { if (!isPicked(h.p.id)) App.picked = (App.picked || []).concat([h.p.id]); });
@@ -11640,7 +11689,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const per = num((rec.params || {}).cookiePerPbox, 0) || num((S().settings || {}).cookiePerPbox, 0) || 330;
       return ` · ${h.waferDone.item || '모나카과자'} ${fmt(h.waferDone.pieces, 0)}ea → 과자 투입 ${fmt(h.waferDone.pboxes * per, 0)}ea`;
     }).join('');
-    toast(parts.join(' · ') + ' 를 불러왔습니다.' + waferTxt);
+    /* 이름이 안 맞아 못 넣은 항목은 조용히 지나가지 않고 함께 알려 준다 (2026-12-09) */
+    const missTxt = (skipped && skipped.length) ? ' · 이름이 안 맞아 건너뜀: ' + skipped.join(' · ') : '';
+    toast(parts.join(' · ') + ' 를 불러왔습니다.' + waferTxt + missTxt);
   }
 
   function switchTab(tab) {
