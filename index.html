@@ -4535,11 +4535,13 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const c = calcIce(prod, App.report.produced, App.report.pboxes, iceOptsOf(App.report));
       const boxPer = num(prod.boxQty, 0);
       const sub = (boxPer > 1) ? boxEaText(c.target, boxPer, '박스', { approx: true }) : '';
+      /* 생산량이 0인 빈 시트 — 달성율·믹스 사용량·믹스 손실은 계산하지 않고 `—` (인쇄 빈칸과 같은 뜻) */
+      const noProd = !(c.produced > 0);
       return `
         <div class="box"><div class="k">목표수량</div><div class="v">${c.target ? fmt(c.target, 1) : '—'}<small>ea</small></div>${kpiSubHtml(sub)}</div>
-        <div class="box"><div class="k">달성율</div><div class="v">${c.target ? pct(c.achievePct) : '—'}<small>%</small></div></div>
-        <div class="box"><div class="k">믹스 사용량</div><div class="v">${fmt(c.mixKg, 2)}<small>kg</small></div></div>
-        <div class="box"><div class="k">믹스 손실</div><div class="v">${c.mixInKg ? fmt(c.mixLossPct, 2) : '—'}<small>%</small></div></div>`;
+        <div class="box"><div class="k">달성율</div><div class="v">${(!noProd && c.target) ? pct(c.achievePct) : '—'}<small>%</small></div></div>
+        <div class="box"><div class="k">믹스 사용량</div><div class="v">${noProd ? '—' : fmt(c.mixKg, 2)}<small>kg</small></div></div>
+        <div class="box"><div class="k">믹스 손실</div><div class="v">${(noProd || !c.mixInKg) ? '—' : fmt(c.mixLossPct, 2)}<small>%</small></div></div>`;
     }
     const c = calcDough(prod, App.report.batches);
     /* 배합총량 카드 — 전병은 고명(잣·김·땅콩분태)을 뺀 반죽 중량(doughG)으로 보여 준다.
