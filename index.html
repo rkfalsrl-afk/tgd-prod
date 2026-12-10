@@ -2900,7 +2900,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   function reportToForm(rep) {
     const f = blankReport(rep.productId);
     /* 아이스크림 빈 시트 — 생산량이 0인 저장본을 다시 열면 입력칸도 `0` 대신 빈칸으로 둔다
-       (그대로 다시 인쇄해도작업자 양식처럼 보이게 · 2026-12-10 요청). */
+       (그대로 다시 인쇄해도 작업자 양식처럼 보이게 · 2026-12-10 요청). */
     const repIce = rep.kind === 'icecream' || ((productById(rep.productId) || {}).kind === 'icecream');
     f.batches = rep.batches || '1';
     f.produced = (repIce && !(num(rep.produced, 0) > 0)) ? ''
