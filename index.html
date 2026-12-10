@@ -2863,6 +2863,26 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const all = readIceSet();
     return (pid && all[pid]) ? all[pid] : {};
   }
+  /* 그 품목의 직전 '믹스 투입량(kg)' — 셋팅값 기억(iceSet)에 아직 mixInput 이 없는 저장본도 살리려고
+     App.date 까지의 일보를 날짜 내림차순으로 훑어 가장 최근 값을 찾는다.
+     (믹스는 거의 바뀌지 않는다 — 2026-12-10 요청) */
+  function lastMixInputOf(pid, upTo) {
+    const reps = (App.state && Array.isArray(App.state.reports)) ? App.state.reports : [];
+    const cap = upTo || App.date || '';
+    let best = 0, bestDate = '';
+    reps.forEach(rep => {
+      if (!rep || String(rep.productId) !== String(pid)) return;
+      const d = String(rep.date || '');
+      if (cap && d && d > cap) return;                 /* 아직 오지 않은 날짜의 일보는 보지 않는다 */
+      if (best && d && bestDate && d <= bestDate) return;
+      /* 예전 저장본에는 mixInput 이 없다 — 그때는 mixKg 가 곧 투입량이었다 */
+      const v = (rep.mixInput === undefined || rep.mixInput === null)
+        ? num(rep.mixKg, 0) : num(rep.mixInput, 0);
+      if (!(v > 0)) return;
+      best = v; bestDate = d;
+    });
+    return best > 0 ? best : 0;
+  }
   /* 새 일보를 열 때 그 아이스크림의 마지막 수치로 채운다 (저장된 일보는 저장값을 그대로 쓴다) */
   function fillIceSet(f, pid) {
     const p = productById(pid);
@@ -2872,6 +2892,13 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       if (mem[x.k] !== undefined && mem[x.k] !== null && String(mem[x.k]) !== ''
         && (f[x.k] === '' || f[x.k] === undefined)) f[x.k] = String(mem[x.k]);
     });
+    /* 믹스 투입량 — 가끔만 바뀌므로 그 품목의 직전 값으로 채운다.
+       기억값(iceSet)이 없으면 그 품목의 직전 저장본에서 찾는다. */
+    if (!(num(f.mixInput, 0) > 0)) {
+      const remembered = num(mem.mixInput, 0);
+      const v = remembered > 0 ? remembered : lastMixInputOf(pid);
+      if (v > 0) f.mixInput = String(v);
+    }
     return f;
   }
   /* 저장할 때 그 품목의 셋팅값을 기억한다 — 바뀐 값(→)이 있으면 그 수치가 그날의 최종값이라 그것을 남긴다 */
@@ -2889,6 +2916,11 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       if (use !== '' && String(cur[x.k] === undefined ? '' : cur[x.k]) !== use) { cur[x.k] = use; touched = true; }
       else if (use !== '' && cur[x.k] === undefined) { cur[x.k] = use; touched = true; }
     });
+    /* 믹스 투입량도 같이 기억한다 — 0(빈 시트)은 기억하지 않아 지난 값을 지우지 않는다 */
+    const mixIn = num(r.mixInput, 0);
+    if (mixIn > 0 && String(cur.mixInput === undefined || cur.mixInput === null ? '' : cur.mixInput) !== String(mixIn)) {
+      cur.mixInput = String(mixIn); touched = true;
+    }
     if (!touched) return;
     cur.savedAt = new Date().toISOString();
     all[pid] = cur;
@@ -2913,10 +2945,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       if (isFinite(q) && q > 0 && Math.abs(q - Math.round(q)) < 1e-9) f.pboxes = String(Math.round(q));
     }
     /* 예전 저장본에는 mixInput 이 없다 — 그때의 mixKg 는 '믹스 투입량'이었으므로 그 값으로 살린다 */
+    const preMix = f.mixInput;      /* blankReport 가 채워 둔 그 품목의 기억값(직전 믹스 투입량) */
     f.mixInput = rep.mixInput !== undefined ? rep.mixInput
       : (rep.kind === 'icecream' && num(rep.mixKg) ? rep.mixKg : '');
-    /* 아이스크림 — 저장된 믹스투입량이 0이면 입력칸도 빈칸(0을 보여 주지 않는다) */
-    if (repIce && !(num(f.mixInput, 0) > 0)) f.mixInput = '';
+    /* 아이스크림 — 저장된 믹스투입량이 0/빈칸이면(빈 시트로 먼저 저장해 둔 일보) 0 대신
+       기억해 둔 직전 값으로 채운다. 기억값도 없으면 빈칸(0을 보여 주지 않는다). */
+    if (repIce && !(num(f.mixInput, 0) > 0)) f.mixInput = (num(preMix, 0) > 0) ? String(preMix) : '';
     f.rpm = rep.rpm === 0 ? '0' : (rep.rpm || '');
     /* 저장된 일보에 적힌 값이 우선 — 비어 있으면 그 품목의 기본값(원본 엑셀)을 그대로 둔다 */
     const keep = (v, dflt) => (v === undefined || v === null || String(v) === '') ? (dflt || '')
@@ -5170,8 +5204,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       /* 생산량이 없으면(빈 시트) 사용량 칸은 `0` 대신 **빈칸** — 작업자가 손으로 적는 양식이라
          0 을 찍어 두면 지우고 써야 한다(2026-12-10 요청 "빈칸이좋지"). */
       const noProd = !(c.produced > 0);
+      /* 믹스 투입량은 생산량이 0인 빈 시트에도 찍는다 — 직전 시트에서 불러온 값(예: 900 → 900,000).
+         생산량이 없고 투입량도 없을 때만 빈칸(2026-12-10 요청). */
+      const noMixIn = !(c.mixInKg > 0);
       const rows = [
-        ['아이스크림 믹스(kg)', fx(c.printMixRatio, 2, false), noProd ? '' : fx(mixG, 0, true)],
+        ['아이스크림 믹스(kg)', fx(c.printMixRatio, 2, false),
+          (noProd && noMixIn) || mixG === '' ? '' : fx(mixG, 0, true)],
         [esc(c.cookieName || '모나카과자') + '(개)', fx(c.printCookieRatio, 2, false), noProd ? '' : fx(c.cookieIn, 0, true)]
       ];
       /* 'P박스(개)' 줄은 인쇄·미리보기에서 뺐다(2026-12-07 요청). 입력 폼의 P박스 계산은 그대로. */
@@ -5292,13 +5330,13 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       R.push(row(24.6, cell(8, '목표수량', 'h ta') + cell(1, c.target ? fx(c.target, 0, true) : '', 'ta ra')
         + cell(1, '달성율', 'ta') + cell(3, '과자 투입량', 'h ta') + cell(10, c.cookieIn ? fx(c.cookieIn, 0, false) : '', 'ta')));
       R.push(row(24.6, cell(8, '생산량(ea)', 'h y ta') + cell(1, noProd ? '' : fx(c.produced, 0, true), 'y ta ra')
-        + cell(1, c.target ? fx(c.achievePct, 1, false) : '', 'ta') + cell(3, '과자사용량', 'h ta')
+        + cell(1, (noProd || !c.target) ? '' : fx(c.achievePct, 1, false), 'ta') + cell(3, '과자사용량', 'h ta')
         + cell(10, c.cookieTheory ? fx(c.cookieTheory, 0, false) : '', 'ta')));
       R.push(row(24.6, cell(8, '믹스사용량(kg)', 'h ta') + cell(1, noProd ? '' : fx(c.mixKg, 2, true), 'ta')
         + cell(1, '믹스손실율(%)', 'ta la') + cell(3, '손실율(%)', 'h ta')
         + cell(10, c.cookieIn ? fx(c.cookieLossPct, 1, false) : '', 'ta')));
       R.push(row(24.6, cell(8, '생산속도(rpm)', 'h ta') + cell(1, fx(input.rpm === '' || input.rpm == null ? '' : num(input.rpm, NaN), 0, true) || esc(input.rpm || ''), 'ta ra')
-        + cell(1, c.mixInKg ? fx(c.mixLossPct, 2, true) : '', 'ta') + cell(3, '기계가동시간', 'h ta')
+        + cell(1, (noProd || !c.mixInKg) ? '' : fx(c.mixLossPct, 2, true), 'ta') + cell(3, '기계가동시간', 'h ta')
         + cell(10, esc(mh || ''), 'y ta')));
       R.push(row(24.6, cell(8, '필름 사용량(rol)', 'h ta') + cell(1, filmQ ? fx(filmQ, 1, true) : '', 'y ta ra')
         + cell(1, '', 'ta') + cell(3, '급속냉동시간', 'h ta') + cell(10, esc(input.freezeHours || ''), 'ta')));
