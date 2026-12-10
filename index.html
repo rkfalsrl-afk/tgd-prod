@@ -12200,6 +12200,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     $('#owQtyOk').addEventListener('click', () => { closeModal(); applyFreezerHits(hits, skipped); });
   }
 
+  /* 전병 줄 판단 — 전병 생산량은 패키지 수로 넣고, 알림 문구도 '패키지'로 보여 준다 (v41) */
+  const isJeonRow = (p) => String((p || {}).group || '').toLowerCase() === 'jeonbyeong' || catKeyOf(p) === 'jeonbyeong';
+
   async function loadFromFreezer() {
     try {
       const res = await api('fetchFreezerSummary', { date: App.date });
@@ -12228,19 +12231,20 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         if (u === 'p박스' || u === 'pbox') return num(x.qty, 0);
         return null;
       };
-      /* 전병류 — 입고 **박스** 수량. 냉동실 앱은 box(박스 수)·qty/pieces(패키지 수)·eaPerBox 를
-         함께 주고(4구 1박스 = 4패키지, 그 외 10패키지), 박스 수 없이 패키지 수만 올 때도 있다.
-         생산일보 전병 생산량 칸은 box 이므로 언제나 박스로 맞춰 돌려준다.
-         (예: 35패키지 → 3.5box · 4구 8패키지 → 2box) */
+      /* 전병류 — 생산일보 생산량 칸에 넣는 값은 **패키지 수** (v41 · 2026-12-10 요청
+         "전병은 생산량이 박스가 아니라 패키지로 딸려와야 해").
+         냉동실 앱은 qty·pieces 에 패키지 수를 그대로 주고(box = 패키지 ÷ 1박스 입수,
+         4구 1박스 = 4패키지 · 그 외 10패키지), 박스 수만 주는 옛 응답도 있다.
+         패키지 수가 오면 그대로 쓰고, 박스만 오면 1박스 입수만큼 곱해 패키지 수를 되살린다.
+         (예: 김전병 232패키지 → 232 · 4구 8패키지 → 8 · 옛 응답 box 23.2 → 232) */
       const jeonPerBox = (name) => (/4구|사구/.test(String(name || '')) ? 4 : 10);
-      const boxOf = (x) => {
-        const v = firstNum(x, ['box', 'boxes', 'producedBox', 'boxQty']);
-        if (v !== null) return v;                       /* 박스 수가 따로 오면 그대로 쓴다 */
+      const pkgOf = (x) => {
+        const q = firstNum(x, ['pieces', 'qty', 'produced', 'ea']);
+        if (q !== null) return q;                       /* 패키지 수가 오면 그대로 쓴다 */
+        const bx = firstNum(x, ['box', 'boxes', 'producedBox', 'boxQty']);
+        if (bx === null) return null;
         const per = firstNum(x, ['eaPerBox', 'perBox', 'packPerBox']) || jeonPerBox((x || {}).name);
-        const q = firstNum(x, ['pieces', 'qty', 'ea']);
-        /* unit 이 box·박스·ea·패키지(또는 없음)면 qty·pieces 는 패키지 수 — 1박스 입수로 나눈다 */
-        if (q !== null && per > 0) return round(q / per, 4);
-        return firstNum(x, ['produced']);               /* produced 만 오는 서버는 박스 수로 본다 */
+        return per > 0 ? round(bx * per, 4) : null;      /* 옛 응답(박스만)일 때만 1박스 입수만큼 곱한다 */
       };
       const hits = [], skipped = [];
       /* 🍦 아이스크림에 쓴 모나카과자 — 냉동실 앱은 아이스크림 생산을 입고할 때 '뺀 모나카과자'를
@@ -12336,10 +12340,10 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
           hits.push({ p: p, pboxes: pb, produced: round(pb * pboxPerEa(), 4) });
           return;
         }
-        if (String(p.group || '').toLowerCase() === 'jeonbyeong' || catKeyOf(p) === 'jeonbyeong') {
-          const bx = boxOf(x);
-          if (bx === null) { skipped.push(x.name); return; }
-          hits.push({ p: p, produced: bx });
+        if (isJeonRow(p)) {
+          const pkg = pkgOf(x);
+          if (pkg === null) { skipped.push(x.name); return; }
+          hits.push({ p: p, produced: pkg });
           return;
         }
         skipped.push(x.name);
@@ -12397,7 +12401,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       : (h.p.kind === 'icecream'
         ? `${h.p.name} ${fmt(h.produced)}ea` + (h.p3 !== null && h.p3 !== undefined ? ` · 3P ${fmt(h.p3, 0)}ea` : '')
           + (h.ecom !== null && h.ecom !== undefined ? ` · 이커머스 ${fmt(h.ecom, 0)}ea` : '')
-        : `${h.p.name} ${fmt(h.produced, frac2(h.produced))}${h.p.outputUnit === 'box' ? 'box' : 'ea'}`));
+        : (isJeonRow(h.p)
+          ? `${h.p.name} ${fmt(h.produced, frac2(h.produced))}패키지`
+          : `${h.p.name} ${fmt(h.produced, frac2(h.produced))}${h.p.outputUnit === 'box' ? 'box' : 'ea'}`)));
     const waferTxt = hits.filter(h => h.waferDone).map(h => {
       const rec = recipeById(h.p.recipeId) || {};
       const per = num((rec.params || {}).cookiePerPbox, 0) || num((S().settings || {}).cookiePerPbox, 0) || 330;
