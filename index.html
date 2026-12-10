@@ -5441,8 +5441,11 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         id: `rep_${App.date.replace(/-/g, '')}_${prod.id}`,
         date: App.date, productId: prod.id, productName: prod.name, kind: 'icecream',
         produced: c.produced,
-        /* mixKg = 수불일지에서 빠지는 양(믹스 투입량). 투입량을 안 적었으면 사용량으로 둔다. */
-        mixKg: round(c.mixInKg || c.mixKg, 3), mixInput: round(c.mixInKg, 3), mixUsed: round(c.mixKg, 3),
+        /* mixKg = 수불일지에서 빠지는 양(믹스 투입량). 투입량을 안 적었으면 사용량으로 둔다.
+           생산량이 0인 빈 시트는 믹스 투입량을 기억해 두더라도 아직 쓴 것이 아니므로 차감하지 않는다
+           (v34 의 '생산량 0이면 수불일지 차감 0' 을 그대로 지킨다). */
+        mixKg: c.produced > 0 ? round(c.mixInKg || c.mixKg, 3) : 0,
+        mixInput: round(c.mixInKg, 3), mixUsed: round(c.mixKg, 3),
         mixLossPct: round(c.mixLossPct, 4), mixRatio: c.gramPerEa,
         targetEa: round(c.target, 4), achievePct: isFinite(c.achievePct) ? round(c.achievePct, 4) : null,
         maxEa: round(c.maxEa, 4),
