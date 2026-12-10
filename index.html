@@ -364,6 +364,8 @@ table.tbl td.act{text-align:right}
 .rpt-tbl .nl:has(.note-in){white-space:pre-wrap}
 /* 특이사항 통짜 칸 — 메모 줄바꿈을 그대로 살리고 칸 안에서만 보이게 */
 .rpt-tbl td.note .nl{white-space:pre-wrap}
+/* 인원 현황을 켠 시트의 특이사항 칸 — 긴 메모 줄도 칸 폭 안에서 줄바꿈한다 */
+.rpt-tbl td.note-line .nl{white-space:pre-wrap;overflow:hidden}
 .rpt-tbl td.note-line.wrap{white-space:pre-line}
 /* 특이사항 통짜 칸에 줄이 많으면 글자를 줄여 칸 안에 들어가게 한다(시트 배율 규칙보다 우선) */
 .rp-monaka .rpt-tbl td.note.note-sm,.rp-jeon .rpt-tbl td.note.note-sm,.rp-ice .rpt-tbl td.note.note-sm,
@@ -5223,6 +5225,29 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       -점성 : 0        -온도 : 0℃
      생산량/hr 은 생산량 ÷ 기계가동시간으로 자동. 3P·이커머스는 냉동실 앱에서 딸려온 수량(ea).
      불량수량 줄은 없앴다(2026-12-05 요청). 실린더 온도·믹스 속도 줄은 없앴다(2026-12-07 요청). */
+  /* 특이사항 양식에 속하는 줄인가 — 생산량/hr 줄 · '*컨티뉴스 프리저 셋팅값' 머리 · 프리저 4칸 */
+  function iceNoteTemplateLine(line) {
+    const t = String(line == null ? '' : line);
+    if (/^\s*[-*]?\s*생산\s*량\s*\/\s*hr/i.test(t)) return true;
+    if (/^\s*\*?\s*컨티뉴\S*\s*프리저\s*셋팅값/.test(t)) return true;
+    if (/^\s*[-·*]?\s*(크림|유량|오버런|점성|온도)\s*[:：]/.test(t)) return true;
+    return false;
+  }
+  /* 옛 일보 메모에 손으로 적혀 있던 프리저 셋팅값 — { cream:'355', overrun:'50', viscosity:'77', tempC:'-4' }
+     입력칸이 비어 있을 때 이 값을 되살려 쓴다(적어 둔 수치를 잃지 않게). */
+  function legacyIceSet(note) {
+    const KEY = { '크림': 'cream', '유량': 'cream', '오버런': 'overrun', '점성': 'viscosity', '온도': 'tempC' };
+    const out = {};
+    String(note || '').split('\n').forEach(line => {
+      const m = /^\s*[-·*]?\s*(크림|유량|오버런|점성|온도)\s*[:：]\s*(.*)$/.exec(line);
+      if (!m) return;
+      const k = KEY[m[1]];
+      const v = String(m[2] || '').replace(/[℃\s]+$/g, '').trim();
+      if (!k || v === '' || Object.prototype.hasOwnProperty.call(out, k)) return;
+      out[k] = v;
+    });
+    return out;
+  }
   function iceNoteText(input) {
     const note = String(input.note == null ? '' : input.note);
     const h = num(input.machineHours, 0);
@@ -5237,24 +5262,30 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       return (a === '' ? '—' : a) + (b !== '' ? ' → ' + b : '') + (unit || '');
     };
     const ea = (v) => (pick(v) === '' ? '' : round(num(v, 0), 0).toFixed(0) + 'ea');
+    /* 프리저 4칸 — 입력칸 값이 비어 있으면 옛 메모에 적혀 있던 수치를 그대로 살려 쓴다 */
+    const legacy = legacyIceSet(note);
+    const setVal = (k, unit) => {
+      const t = val(k, unit);
+      if (t !== '') return t;
+      return legacy[k] ? legacy[k] + (unit || '') : '';
+    };
     /* 맨 윗줄은 **늘 지금 입력칸 값으로 새로 쓴다** — 예전 일보 메모에 박혀 있는 옛 숫자
        (이커머스 0ea·3P 0ea)에 갇혀 입력한 수량이 안 바뀌던 문제 수정(2026-12-07 요청). */
     const head = ' -생산량/hr : ' + hr + 'ea        * 이커머스 - ' + ea(input.ecomQty) + '   3P - ' + ea(input.p3Qty);
-    /* 예전 일보처럼 메모 칸에 이미 양식이 통째로 들어 있으면 그 글자를 그대로 쓰되,
-       생산량/hr·이커머스·3P 줄만은 지금 값으로 다시 쓴다 */
-    if (/생산\s*량\s*\/\s*hr/.test(note)) {
-      const rest = note.split('\n').filter(l => !/^\s*[-*]?\s*생산\s*량\s*\/\s*hr/.test(l));
-      return [head].concat(rest).join('\n').replace(/[ \t]+$/gm, '');
-    }
+    /* 양식(생산량/hr + 프리저 셋팅값)은 **언제나 지금 값으로 새로 쓴다.**
+       예전에는 메모에 '생산량/hr' 글자가 조금이라도 있으면 메모 글자를 그대로 써서
+       프리저 셋팅값 줄이 통째로 빠졌다 — 찹쌀모나카 특이사항이 모나카와 달랐던 원인(2026-12-11 지적).
+       메모에서는 양식에 속하는 줄만 걷어내고, 손으로 적은 나머지 줄은 그대로 아래에 붙인다. */
     const lines = [
       head,
       ' *컨티뉴스 프리저 셋팅값',
-      ' -크림 : ' + val('cream'),
-      ' -오버런 : ' + val('overrun'),
-      ' -점성 : ' + val('viscosity'),
-      ' -온도 : ' + val('tempC', '℃')
+      ' -크림 : ' + setVal('cream'),
+      ' -오버런 : ' + setVal('overrun'),
+      ' -점성 : ' + setVal('viscosity'),
+      ' -온도 : ' + setVal('tempC', '℃')
     ];
-    const memo = note.trim();
+    const memo = note.split('\n').filter(l => !iceNoteTemplateLine(l)).join('\n')
+      .replace(/^[ \t\n]+/, '').replace(/\s+$/, '');
     return lines.join('\n').replace(/[ \t]+$/gm, '') + (memo ? '\n' + memo : '');
   }
 
@@ -5595,15 +5626,25 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
          화면·인쇄에서는 빼고 엑셀에만 넣는다 — 화면 인쇄가 A4 두 쪽으로 넘치지 않게(2026-12-09).
          엑셀에서는 RP_TAIL_ROWS 로 붙여 행 번호·높이를 원본과 똑같이 맞춘다. */
     } else {
-      /* 인원 현황을 체크한 전병·아이스크림 — 특이사항 왼쪽, 인원 현황 오른쪽(앱에서 켠 칸) */
-      const lines = (isIce ? iceNoteText(input) : String(input.note || '')).split('\n');
+      /* 인원 현황을 체크한 전병·아이스크림 — 특이사항 왼쪽, 인원 현황 오른쪽(앱에서 켠 칸).
+         특이사항은 **칸 하나에 전체 줄을 다 넣는다**(rowspan). 예전에는 첫 줄만 넣고 나머지 줄은 버려서
+         인원 현황을 켜는 순간 프리저 셋팅값·손으로 적은 메모가 통째로 사라쳤다(2026-12-11 지적). */
+      const noteText = isIce ? iceNoteText(input) : String(input.note || '');
+      const lines = noteText.split('\n');
       const slots = Math.max(3, isIce ? 7 : 4);
       R.push(row(24.95, cell(15, '특 이 사 항', 'h ta') + cell(8, '인원 현황(사무실인원 제외)', 'h ta')));
       const pplRows = [['총원', tot, 'ta'], ['현재인원', cur, 'ta'], ['열외인원', ex, 'y ta']];
+      const boxPt = 15 * slots;
+      const dense = lines.length > slots * 2 ? ' note-xs' : (lines.length > slots ? ' note-sm' : '');
+      const fsPt = dense === ' note-xs' ? 6.6 : (dense === ' note-sm' ? 7 : (isIce ? 9.3 : 8.7));
+      const lhF = dense === ' note-xs' ? 1.08 : (dense === ' note-sm' ? 1.12 : 1.2);
+      const lhPx = fsPt * 96 / 72 * lhF;
+      const padMm = dense === ' note-xs' ? 1.6 : 2;
+      const fitLines = Math.max(1, Math.floor((boxPt * RP_PT2MM * s - padMm) * 96 / 25.4 / lhPx));
       for (let i = 0; i < slots; i++) {
-        const txt = i < slots - 1 ? (lines[i] || '') : lines.slice(i).join('\n');
         const left = i === 0
-          ? cell(15, clip(15 * slots, esc(txt), 0.6), 'l note-line wrap', slots)
+          ? cell(15, `<div class="nl" style="max-height:${(fitLines * lhPx).toFixed(2)}px">${esc(noteText)}</div>`,
+              'l note-line wrap' + dense, slots)
           : '';
         const pr = pplRows[i];
         const right = pr ? cell(3, pr[0], 'h ta') + cell(5, esc(pr[1]), pr[2]) : (i < 3 ? cell(8, '', 'ta') : '');

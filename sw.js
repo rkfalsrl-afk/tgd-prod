@@ -8,7 +8,7 @@
      - activate 에서는 'secret-prod-' 로 시작하는 옛 캐시만 지운다
        (냉동실 앱의 'tgd-freezer-…' 캐시는 절대 건드리지 않는다)
      - 캐시 조회도 이 앱의 캐시 안에서만 한다 */
-const CACHE = 'secret-prod-app-v42';
+const CACHE = 'secret-prod-app-v43';
 const CACHE_PREFIX = 'secret-prod-';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
