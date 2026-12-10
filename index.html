@@ -877,7 +877,40 @@ table.xls.rc .rc-del{position:absolute;right:1px;top:50%;transform:translateY(-5
   border:1px solid var(--line);background:#fff;color:#475569;border-radius:8px;padding:0 9px;font-size:12px;font-weight:800}
 .dt-nav:hover,.dt-today:hover{background:#f1f5f9;border-color:#94a3b8;color:var(--ink)}
 .dt-mon{flex:0 0 auto;padding-bottom:6px;font-size:11px;font-weight:800;color:#94a3b8;font-variant-numeric:tabular-nums}
-@media(max-width:520px){.dt-mon{display:none}.dt-tab{padding:6px 7px;font-size:11.5px}.dt-nav,.dt-today{padding:0 7px}}
+/* ---------- v40 — 기록일만 보기 + [+ 날짜 추가] · [전체 날짜 보기] ---------- */
+/* 탭 줄(◀ 탭 ▶ 오늘)과 단추 줄(＋ 날짜 추가 · 전체/기록일만 · 기록 N일 · 연.월)을
+   넓으면 한 줄, 좁으면 두 줄로 — 폰에서 단추가 탭을 밀어내지 않게 한다. */
+.dt-bar.v40{flex-wrap:wrap;align-items:flex-end}
+.dt-bar.v40 .dt-line{display:flex;align-items:flex-end;gap:6px;flex:0 1 auto;min-width:0;margin-right:auto}
+.dt-bar.v40 .dt-scroll{flex:0 1 auto}
+.dt-acts{display:flex;align-items:flex-end;gap:6px;flex:0 0 auto}
+.dt-add,.dt-all{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:30px;
+  border:1px solid var(--line);background:#fff;border-radius:8px;padding:0 9px;font-size:12px;font-weight:800;
+  color:#475569;white-space:nowrap}
+.dt-add{color:var(--brand2);border-color:#cfdffb;background:#f2f7fe}
+.dt-add:hover{background:#e6f0fe;border-color:#b9cffa}
+.dt-all:hover{background:#f1f5f9;border-color:#94a3b8;color:var(--ink)}
+.dt-all[aria-pressed="true"]{background:#eef2f7;border-color:#cbd5e1;color:var(--brand2)}
+.dt-cnt{flex:0 0 auto;padding-bottom:6px;font-size:11px;font-weight:800;color:#94a3b8;
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+/* 기록이 아직 없는 날 — 점선 탭으로 구분하고, 안에 ×로 탭에서 뺄 수 있다 */
+.dt-tab.add{border-style:dashed;background:#f8fafc;color:#64748b;padding-right:6px}
+.dt-tab.add.on{background:#fff}
+.dt-tab .dt-x{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;border-radius:50%;
+  background:#e2e8f0;color:#64748b;font-style:normal;font-size:10px;font-weight:900;line-height:1;margin-left:1px}
+.dt-tab .dt-x:hover{background:#fecaca;color:#b91c1c}
+.dt-hint{flex:0 0 auto;align-self:center;font-size:11.5px;font-weight:700;color:#94a3b8;padding:0 6px;white-space:nowrap}
+.dt-note{color:var(--amber);font-weight:700}
+.dt-rm{border:1px solid var(--line);background:#fff;border-radius:6px;padding:1px 6px;font-size:11px;
+  font-weight:800;color:var(--red);margin-left:2px}
+.dt-rm:hover{background:#fef2f2;border-color:#fecaca}
+/* ＋ 날짜 추가 창 — 기록 없는 평일 빠른 선택 */
+.dt-quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.dt-qchip{border:1px solid #cfdffb;background:#f2f7fe;color:var(--brand2);border-radius:8px;
+  padding:6px 10px;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}
+.dt-qchip:hover{background:#e6f0fe;border-color:#b9cffa}
+@media(max-width:520px){.dt-mon{display:none}.dt-tab{padding:6px 7px;font-size:11.5px}.dt-nav,.dt-today{padding:0 7px}
+  .dt-add,.dt-all{padding:0 8px;font-size:11.5px}.dt-bar.v40 .dt-line{flex:1 1 100%;margin-right:0}.dt-cnt{display:none}}
 @media print{.dtabs{display:none !important}}
 
 /* 생산일보 — 분류별 체크 → 담기 → 생성 → 수정 */
@@ -1660,13 +1693,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
           <span class="sub" id="ledgerDateLabel"></span>
           <div class="right">
             <button class="btn sm primary" id="btnBatch"><span data-ic="package"></span>입고·반품·폐기</button>
-            <button class="btn sm" id="btnOpenXls"><span data-ic="sheet"></span>엑셀 기초재고</button>
+            <button class="btn sm dark" id="btnSaveLedger" title="지금 날짜의 수불일지를 구글 시트에 저장합니다 — 기록이 없는 날도 저장하면 날짜 탭에 남습니다"><span data-ic="save"></span>저장</button>
             <button class="btn sm" id="btnStockEdit">재고 직접 수정</button>
             <button class="btn sm" id="btnPackRules" title="포장재 재고량 신호등(🔴·🟡·🟢) 기준을 품목별로 고치고, 폐기예정 품목을 파란 구역으로 내립니다"><span data-ic="settings"></span>포장재 기준</button>
             <button class="btn sm dark" id="btnCloseMonth"><span data-ic="clipboardcheck"></span>월말 마감 · 실재고 맞춤</button>
             <button class="btn sm" id="btnXlsMonth"><span data-ic="sheet"></span>월간 엑셀</button>
             <button class="btn sm" id="btnPrintLedger"><span data-ic="printer"></span>인쇄</button>
-            <button class="btn sm" id="btnXlsLedger"><span data-ic="sheet"></span>엑셀</button>
           </div>
         </div>
         <div class="dtabs" id="ledgerDateTabs"></div>
@@ -1877,7 +1909,11 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     importXls: null,       // 📥 엑셀 기초재고 — 읽어 둔 통합문서(시트별 품목)와 고른 시트
     /* 창을 다시 열었을 때의 자동 동기화 — 마지막으로 받아 온 시각과 저장 중 개수 */
     _pullAt: 0,
-    _netBusy: 0
+    _netBusy: 0,
+    /* 📦 수불일지 날짜 탭 (v40) — [+ 날짜 추가]로 이번에 연 날(저장 전까지는 이 화면에서만)과
+       [전체 날짜 보기] 상태. 둘 다 파일에 남기지 않고, 저장한 날은 rec.saved 로 시트에 남는다. */
+    addedDates: [],
+    ledgerAll: false
   };
 
   /* 발주서 메모 1~4 — 날짜별로 이 기기에만 저장 (서버 스키마 건드리지 않음) */
@@ -5802,6 +5838,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const rec = (S().ledger || {})[date];
     if (!rec) return false;
     if (rec.closed) return true;
+    /* [💾 저장]을 누른 날 (v40) — 아직 수량을 하나도 안 적었어도 저장한 날이니 탭·월간 엑셀에 남긴다 */
+    if (rec.saved) return true;
     if (LEDGER_MARK_KEYS.some(k => rec[k] && Object.keys(rec[k]).some(n => num(rec[k][n]) !== 0))) return true;
     if (rec.fixed && Object.keys(rec.fixed).length) return true;
     if (rec.memo && Object.keys(rec.memo).length) return true;
@@ -5814,30 +5852,191 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     if (!sc || !cur || !sc.clientWidth) return;
     sc.scrollLeft = Math.max(0, cur.offsetLeft - Math.round((sc.clientWidth - cur.offsetWidth) / 2));
   }
+
+  /* ───────── v40 — 날짜 탭은 '기록 있는 날'만 + [+ 날짜 추가] ─────────
+     예전에는 1일~말일 31개 탭을 늘어놓아 토·일·공휴일·생산 없는 날까지 다 보였다.
+     이제는 기본이 「기록일만 보기」다.
+       · 보이는 날 = 생산일보·수불일지(입고·사용·반품·폐기·실사·전일재고 수정·메모·저장) 기록이 있는 날
+                    + 이번에 [+ 날짜 추가]로 연 날 + 지금 보고 있는 날(App.date)
+       · [전체 날짜 보기]를 누르면 예전처럼 1일~말일 전부, 다시 [기록일만 보기]로 돌아온다
+       · [+ 날짜 추가]로 기록 없는 날(월요일 입고 등)을 열면 점선 탭으로 서고,
+         [💾 저장]을 누르면 rec.saved 로 남아 앱을 다시 열어도 보인다
+       · 열어만 두고 아무것도 저장하지 않은 날은 탭의 × 로 뺀다(이번 화면에서만 뜨는 탭이다) */
+  const addedDates = () => (App.addedDates || []);
+  function rememberAddedDate(d) {
+    const s = String(d || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return;
+    App.addedDates = addedDates().filter(x => x !== s).concat([s]).slice(-90);
+  }
+  function forgetAddedDate(d) {
+    App.addedDates = addedDates().filter(x => x !== d);
+  }
+  /* 그 달 날짜 탭에 세울 날 — 오름차순 */
+  function ledgerTabDates(date) {
+    const md = monthDays(date || App.date);
+    if (App.ledgerAll) return md.days.slice();
+    const ym = md.days[0].slice(0, 7);
+    const out = [];
+    const push = (d) => {
+      const s = String(d || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || out.indexOf(s) >= 0) return;
+      out.push(s);
+    };
+    md.days.forEach(d => { if (ledgerHasRecord(d)) push(d); });
+    addedDates().forEach(d => { if (String(d).slice(0, 7) === ym) push(d); });
+    push(App.date);
+    return out.sort();
+  }
+  const ledgerRecordDayCount = (date) => monthDays(date || App.date).days.filter(d => ledgerHasRecord(d)).length;
+  /* 기록도 없고 이번에 연 것도 아닌 날 — 탭에서 뺄 수 있는 날 */
+  const ledgerTabIsExtra = (d) => addedDates().indexOf(d) >= 0 && !ledgerHasRecord(d);
+
   function renderLedgerDateTabs() {
     const el = $('#ledgerDateTabs');
     if (!el) return;
     const [y, m] = App.date.split('-');
-    const last = new Date(Number(y), Number(m), 0).getDate();
     const today = todayISO();
+    const all = !!App.ledgerAll;
+    const dates = ledgerTabDates(App.date);
+    const recN = ledgerRecordDayCount(App.date);
     let tabs = '';
-    for (let d = 1; d <= last; d++) {
-      const iso = `${y}-${m}-${String(d).padStart(2, '0')}`;
+    dates.forEach(iso => {
+      const d = Number(iso.slice(8, 10));
       const w = weekday(iso);
       const on = iso === App.date;
       const has = ledgerHasRecord(iso);
-      const cls = 'dt-tab' + (on ? ' on' : '') + (w === '일' ? ' sun' : w === '토' ? ' sat' : '');
-      tabs += `<button type="button" class="${cls}" data-dt="${iso}" role="tab" aria-selected="${on ? 'true' : 'false'}"` +
-        ` title="${esc(dateLabel(iso))} (${w})${has ? ' · 기록 있음' : ''}${iso === today ? ' · 오늘' : ''}">` +
-        `${Number(m)}.${String(d).padStart(2, '0')}${has ? '<i class="dt-dot" aria-hidden="true"></i>' : ''}</button>`;
-    }
-    el.innerHTML = `<div class="dt-bar">` +
+      const extra = ledgerTabIsExtra(iso);
+      const cls = 'dt-tab' + (on ? ' on' : '') + (w === '일' ? ' sun' : w === '토' ? ' sat' : '') + (extra ? ' add' : '');
+      const tip = `${dateLabel(iso)} (${w}) · ${has ? '기록 있음' : '기록 없음'}${iso === today ? ' · 오늘' : ''}`;
+      tabs += `<button type="button" class="${cls}" data-dt="${iso}" role="tab" aria-selected="${on ? 'true' : 'false'}" title="${esc(tip)}">` +
+        `${Number(m)}.${String(d).padStart(2, '0')}${has ? '<i class="dt-dot" aria-hidden="true"></i>' : ''}` +
+        (extra ? `<span class="dt-x" data-dt-remove="${iso}" title="${esc(dateLabel(iso))} 탭 빼기 — 아직 저장한 기록이 없습니다">×</span>` : '') +
+        `</button>`;
+    });
+    const hint = (!all && !recN) ? `<span class="dt-hint">이 달 기록 있는 날 없음 — [+ 날짜 추가]</span>` : '';
+    el.innerHTML = `<div class="dt-bar v40">` +
+      `<div class="dt-line">` +
       `<button type="button" class="dt-nav" data-dt-go="-1" aria-label="전날" title="전날">◀</button>` +
-      `<div class="dt-scroll" id="ledgerDateScroll" role="tablist" aria-label="수불일지 날짜">${tabs}</div>` +
+      `<div class="dt-scroll" id="ledgerDateScroll" role="tablist" aria-label="수불일지 날짜">${tabs}${hint}</div>` +
       `<button type="button" class="dt-nav" data-dt-go="1" aria-label="다음 날" title="다음 날">▶</button>` +
       `<button type="button" class="dt-today" data-dt-today aria-label="오늘로 이동" title="오늘(${esc(dateLabel(today))})로 이동">오늘</button>` +
-      `<span class="dt-mon">${y}.${m}</span></div>`;
+      `</div>` +
+      `<div class="dt-acts">` +
+      `<button type="button" class="dt-add" data-dt-add title="기록이 없는 날(월요일 입고 등)도 열어 수불일지를 적습니다 — [저장]을 누르면 탭에 남습니다">＋ 날짜 추가</button>` +
+      `<button type="button" class="dt-all" data-dt-all aria-pressed="${all ? 'true' : 'false'}" title="${all ? '기록이 있는 날만 보기로 바꿉니다' : '한 달 1일~말일 날짜를 모두 봅니다'}">${all ? '기록일만 보기' : '전체 날짜 보기'}</button>` +
+      `<span class="dt-cnt">기록 ${recN}일</span>` +
+      `<span class="dt-mon">${y}.${m}</span></div></div>`;
     centerLedgerDateTab();
+  }
+
+  /* [+ 날짜 추가] — 그 달에서 아직 기록도 추가도 없는 평일을 먼저 골라 둔다(월요일 입고 등) */
+  function suggestLedgerDate(date) {
+    const md = monthDays(date || App.date);
+    const pad = (n) => `${md.y}-${String(md.m).padStart(2, '0')}-${String(n).padStart(2, '0')}`;
+    const today = todayISO();
+    const thisMonth = today.slice(0, 7) === md.days[0].slice(0, 7);
+    const start = thisMonth ? Number(today.slice(8, 10)) : 1;
+    const order = [];
+    for (let n = start; n <= md.last; n++) order.push(pad(n));
+    for (let n = 1; n < start; n++) order.push(pad(n));
+    const free = order.filter(d => !ledgerHasRecord(d) && addedDates().indexOf(d) < 0);
+    const weekdayFree = free.filter(d => weekday(d) !== '토' && weekday(d) !== '일');
+    return weekdayFree[0] || free[0] || order[0];
+  }
+  function openDateAdd() {
+    const md = monthDays(App.date);
+    const pad = (n) => `${md.y}-${String(md.m).padStart(2, '0')}-${String(n).padStart(2, '0')}`;
+    const def = suggestLedgerDate(App.date);
+    const quick = [];
+    for (let n = 1; n <= md.last && quick.length < 6; n++) {
+      const s = pad(n);
+      if (weekday(s) === '토' || weekday(s) === '일') continue;
+      if (ledgerHasRecord(s) || addedDates().indexOf(s) >= 0) continue;
+      quick.push(s);
+    }
+    modal(`<div class="modal-h"><h3>${ic('plus', 15)}날짜 추가</h3><button class="x" data-close>×</button></div>
+      <div class="modal-b">
+        <p class="hint" style="margin-top:0">${md.y}년 ${md.m}월 — 기록이 없는 날(월요일 입고 등)을 열어 수불일지를 적습니다.<br>[저장]을 누르면 수량이 없어도 그 날짜가 탭에 남습니다.</p>
+        <div class="field" style="margin:0">
+          <label for="dtAddIn">날짜</label>
+          <input type="date" id="dtAddIn" value="${def}" min="${md.days[0]}" max="${md.days[md.days.length - 1]}">
+        </div>
+        ${quick.length ? `<div class="dt-quick">${quick.map(s => `<button type="button" class="dt-qchip" data-dt-quick="${s}">${Number(s.slice(5, 7))}.${s.slice(8, 10)} (${weekday(s)})</button>`).join('')}</div>` : ''}
+      </div>
+      <div class="modal-f"><button class="btn" data-close>취소</button><button class="btn primary" id="dtAddOk">이 날짜 열기</button></div>`);
+    const inp = $('#dtAddIn');
+    if (inp) { try { inp.focus(); } catch (e) { /* 무시 */ } }
+    document.querySelectorAll('#modalBox [data-dt-quick]').forEach(b => b.addEventListener('click', () => {
+      if (inp) inp.value = b.dataset.dtQuick;
+    }));
+    const ok = $('#dtAddOk');
+    if (ok) ok.addEventListener('click', () => applyDateAdd(inp ? inp.value : ''));
+    if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyDateAdd(inp.value); } });
+  }
+  function applyDateAdd(v) {
+    const d = String(v || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { toast('날짜를 골라 주세요.', true); return; }
+    const had = ledgerHasRecord(d);
+    if (!had) rememberAddedDate(d);
+    closeModal();
+    goDate(d);
+    toast(had
+      ? `${dateLabel(d)} (${weekday(d)}) 로 이동했습니다.`
+      : `${dateLabel(d)} (${weekday(d)}) 수불일지를 열었습니다 — [저장]을 누르면 탭에 남습니다.`);
+  }
+  /* [전체 날짜 보기] ↔ [기록일만 보기] — 이번에 연 창에서만 기억한다(다음에 열면 또 기록일만) */
+  function toggleLedgerAllDates() {
+    App.ledgerAll = !App.ledgerAll;
+    renderLedgerDateTabs();
+    toast(App.ledgerAll ? '한 달 날짜를 모두 보여 줍니다.' : '기록이 있는 날만 보여 줍니다.');
+  }
+  /* 열어만 둔 날 탭 빼기 — 그 날을 보고 있었으면 가까운 기록일(없으면 오늘)로 물러난다 */
+  function removeAddedDateTab(d) {
+    const s = String(d || '');
+    forgetAddedDate(s);
+    if (App.date === s) {
+      const md = monthDays(s);
+      const recs = md.days.filter(x => ledgerHasRecord(x) && x <= s);
+      const today = todayISO();
+      const back = recs.length ? recs[recs.length - 1] : '';
+      goDate(back || (today.slice(0, 7) === s.slice(0, 7) ? today : md.days[0]));
+    } else {
+      renderLedgerDateTabs();
+    }
+    toast(`${dateLabel(s)} 탭을 뺐습니다.`);
+  }
+
+  /* [💾 저장] — 지금 날짜의 수불일지를 구글 시트에 그대로 올린다 (v40)
+     입고·사용량은 칸에서 바로 저장되지만, 이 단추는 '이 날짜 수불일지를 남긴다'는 표시까지 한다.
+     기록이 없는 날([+ 날짜 추가]로 연 월요일 등)에서 눌러도 rec.saved=true 로 남아
+     날짜 탭과 월간 엑셀('기록 있는 날만')에 계속 보인다. */
+  async function saveLedgerNow() {
+    const btn = $('#btnSaveLedger');
+    const rec = Object.assign({ date: App.date }, (S().ledger || {})[App.date] || {});
+    rec.saved = true;
+    if (btn) btn.disabled = true;
+    try {
+      const res = await api('saveLedger', { date: App.date, ledger: rec });
+      const saved = (res && res.ledger) || rec;
+      S().ledger = S().ledger || {};
+      S().ledger[App.date] = Object.assign({}, saved, { saved: true });
+      forgetAddedDate(App.date);
+      App._stockCache = {}; clearAutoPackCache();
+      toast(`${dateLabel(App.date)} 수불일지를 저장했습니다.`);
+      renderLedger();
+      renderTabCounts();
+    } catch (e) {
+      toast((e && e.message) || '수불일지를 저장하지 못했습니다.', true);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+  /* 하루치 수불일지 엑셀 — 화면 단추는 없어졌지만(월간 엑셀 하나로) 월간 엑셀·검사가 같이 쓴다 */
+  function exportDayLedgerXlsx() {
+    const [y, m, d] = String(App.date || '').split('-');
+    const name = `태극당 광주공장_원부재료 수불일지(${y.slice(2)}.${m}.${d}).xlsx`;
+    const html = buildLedgerSheet();
+    return saveXlsx(name, () => buildLedgerXlsx(html, `수불일지 ${String(y).slice(2)}.${m}.${d}`));
   }
   /* 날짜 바꾸기 — 상단 작업일·날짜 탭·발주 입고가 모두 이 함수를 지난다 */
   function goDate(date) {
@@ -5859,7 +6058,10 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     $('#ledgerNote').innerHTML =
       `${esc(dateLabel(App.date))} (${weekday(App.date)}) · 전일재고 기준 ${prevDate ? esc(dateLabel(prevDate)) : '—'} · ` +
       (isClosed ? '<b>마감된 날짜</b> — 기록된 사용량·재고를 그대로 보여 줍니다 (사용량 칸을 누르면 직접 고칠 수 있습니다).'
-        : '<b>진행 중</b> — 생산일보 저장 시 사용량과 재고량이 자동으로 다시 계산됩니다 · 전일재고·사용량 칸을 누르면 직접 수정할 수 있습니다.');
+        : '<b>진행 중</b> — 생산일보 저장 시 사용량과 재고량이 자동으로 다시 계산됩니다 · 전일재고·사용량 칸을 누르면 직접 수정할 수 있습니다.') +
+      (ledgerTabIsExtra(App.date)
+        ? ` · <span class="dt-note">아직 저장한 기록이 없습니다 — <button type="button" class="dt-rm" data-dt-remove="${App.date}">탭에서 빼기</button></span>`
+        : '');
 
     const head = `<colgroup><col class="c-name"><col class="c-num"><col class="c-num"><col class="c-num"><col class="c-num"><col class="c-note"></colgroup>
       <thead>
@@ -10729,7 +10931,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   }
 
   /* [📊 월간 엑셀] — 1일~말일 날짜별 시트 + 맨 뒤 마감 시트를 한 파일로 */
-  /* 📑 월간 엑셀 — '입력된 날만' / '한 달 전체' 선택 창. 파일명·안내도 같이 다르다. */
+  /* 📑 월간 엑셀 — '기록 있는 날만'(기본·추천) / '한 달 전체' 선택 창. 파일명·안내도 같이 다르다. */
   function openMonthXlsChoice() {
     const md = monthDays(App.date);
     const entered = md.days.filter(d => ledgerHasRecord(d));
@@ -10738,15 +10940,21 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       <div class="modal-b">
         <p class="hint" style="margin-top:0">${md.y}년 ${md.m}월 수불일지를 엑셀로 받습니다. 어느 쪽을 받든 마감 시트는 같이 들어갑니다.</p>
         <div style="display:grid;gap:8px;margin-top:4px">
-          <button type="button" class="btn primary" data-mx="entered" style="text-align:left;padding:11px 13px;line-height:1.45">
-            <b>입력된 날만 받기 (${n}일 + 마감)</b><br><span style="font-weight:400;opacity:.85">생산·수불 기록이 있는 날짜만 시트로 넣습니다${n ? '' : ' — 아직 입력된 날이 없습니다'}</span>
+          <button type="button" class="btn primary" data-mx="entered" style="justify-content:flex-start;text-align:left;padding:11px 13px;line-height:1.45;min-height:0">
+            <span style="display:block">
+              <b style="display:block;font-size:13px">기록 있는 날만 받기 (${n}일 + 마감) · 추천</b>
+              <span style="display:block;font-weight:400;opacity:.88;font-size:12px;margin-top:2px">생산·수불 기록이 있는 날짜만 시트로 넣습니다 — 빈 주말·공휴일·생산 없는 날은 빠집니다${n ? '' : ' — 아직 입력된 날이 없습니다'}</span>
+            </span>
           </button>
-          <button type="button" class="btn" data-mx="all" style="text-align:left;padding:11px 13px;line-height:1.45">
-            <b>한 달 전체 받기 (1일~${md.last}일 + 마감)</b><br><span style="font-weight:400;opacity:.75">빈 날짜까지 ${md.days.length}장을 모두 넣습니다</span>
+          <button type="button" class="btn" data-mx="all" style="justify-content:flex-start;text-align:left;padding:11px 13px;line-height:1.45;min-height:0">
+            <span style="display:block">
+              <b style="display:block;font-size:13px">한 달 전체 받기 (1일~${md.last}일 + 마감)</b>
+              <span style="display:block;font-weight:400;opacity:.75;font-size:12px;margin-top:2px">빈 날짜까지 ${md.days.length}장을 모두 넣습니다</span>
+            </span>
           </button>
         </div>
       </div>
-      <div class="modal-f"><span class="hint" style="margin-right:auto;align-self:center">입력된 날 ${n}일</span>
+      <div class="modal-f"><span class="hint" style="margin-right:auto;align-self:center">기록 있는 날 ${n}일</span>
         <button class="btn" data-close>취소</button></div>`);
     const box = $('#modalBox');
     if (box) box.addEventListener('click', (e) => {
@@ -10775,7 +10983,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     sheets.push(lgCloseModel(App.date));
     const tail = `${String(md.y).slice(2)}.${String(md.m).padStart(2, '0')}`;
     const name = onlyEntered === true
-      ? `태극당 광주공장_원부재료 수불일지(${tail})_입력일.xlsx`
+      ? `태극당 광주공장_원부재료 수불일지(${tail})_기록일.xlsx`
       : `태극당 광주공장_원부재료 수불일지(${tail})_월간.xlsx`;
     return { sheets: sheets, days: days, name: name, entered: entered.length };
   }
@@ -10783,12 +10991,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   function exportMonthExcel(onlyEntered) {
     const m = monthXlsxSheets(onlyEntered);
     if (onlyEntered === true && !m.entered) {
-      toast('이 달에 입력된 날이 없어 오늘 날짜 1일만 넣었습니다.', true);
+      toast('이 달에 기록 있는 날이 없어 오늘 날짜 1일만 넣었습니다.', true);
     }
     saveXlsx(m.name, () => buildXlsx(m.sheets)).then(ok => {
       if (!ok) return;
       toast(onlyEntered === true
-        ? `월간 엑셀 — 입력된 ${m.days.length}일 + 마감 시트를 담았습니다`
+        ? `월간 엑셀 — 기록 있는 ${m.days.length}일 + 마감 시트를 담았습니다`
         : `월간 엑셀 — 1일~말일 ${m.days.length}장 + 마감 시트를 담았습니다`);
     });
   }
@@ -11460,14 +11668,25 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       goDate(e.target.value || todayISO());
     });
 
-    /* 수불일지 날짜 탭 — 날짜·◀▶(전날·다음 날)·오늘 */
+    /* 수불일지 날짜 탭 — 날짜·◀▶(전날·다음 날)·오늘 · [+ 날짜 추가] · [전체 날짜 보기] */
     const dtabs = $('#ledgerDateTabs');
     if (dtabs) dtabs.addEventListener('click', e => {
-      const t = e.target.closest('[data-dt],[data-dt-go],[data-dt-today]');
+      /* 열어만 둔 날 탭의 × — 탭 이동보다 먼저, 누른 탭으로 넘어가지 않게 */
+      const rm = e.target.closest('[data-dt-remove]');
+      if (rm) { e.preventDefault(); e.stopPropagation(); removeAddedDateTab(rm.dataset.dtRemove); return; }
+      const t = e.target.closest('[data-dt],[data-dt-go],[data-dt-today],[data-dt-add],[data-dt-all]');
       if (!t) return;
-      if (t.hasAttribute('data-dt')) goDate(t.dataset.dt);
+      if (t.hasAttribute('data-dt-add')) openDateAdd();
+      else if (t.hasAttribute('data-dt-all')) toggleLedgerAllDates();
+      else if (t.hasAttribute('data-dt')) goDate(t.dataset.dt);
       else if (t.hasAttribute('data-dt-go')) goDate(isoAdd(App.date, Number(t.dataset.dtGo)));
       else goDate(todayISO());
+    });
+    /* 안내 줄의 [탭에서 빼기] — 키보드로도 열어 둔 날을 뺄 수 있게 */
+    const lnote = $('#ledgerNote');
+    if (lnote) lnote.addEventListener('click', e => {
+      const rm = e.target.closest('[data-dt-remove]');
+      if (rm) removeAddedDateTab(rm.dataset.dtRemove);
     });
 
     $('#tabs').addEventListener('click', e => {
@@ -11592,8 +11811,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
 
     $('#btnBatch').addEventListener('click', () => openBatchModal());
     $('#btnStockEdit').addEventListener('click', openStockEdit);
-    /* 📥 엑셀 기초재고 — 수불일지 엑셀에서 전일재고가 다른 품목만 골라 맞춘다 */
-    $('#btnOpenXls').addEventListener('click', () => { const el = $('#openXlsFile'); if (el) el.click(); });
+    /* 📥 엑셀 기초재고 — 화면 단추는 v40에서 뺐다(월말 실재고 맞춤만 씀). 기능·파일 읽기는 그대로 둔다 */
     $('#openXlsFile').addEventListener('change', (e) => {
       const f = e.target.files && e.target.files[0];
       e.target.value = '';
@@ -11603,14 +11821,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     /* 🚦 포장재 신호등 기준 · 폐기예정 — 품목별 기준 숫자 수정 + 파란 구역 내리기 */
     $('#btnPackRules').addEventListener('click', () => openPackRules());
     $('#btnXlsMonth').addEventListener('click', openMonthXlsChoice);
+    /* [💾 저장] — 지금 날짜 수불일지를 시트에 올리고 날짜 탭에 남긴다 */
+    $('#btnSaveLedger').addEventListener('click', saveLedgerNow);
     $('#btnPrintLedger').addEventListener('click', () => printHtml(buildLedgerSheet()));
-    /* [엑셀] — 화면·인쇄에 쓰는 그 수불일지(원료 1쪽 + 포장재 2쪽)를 진짜 .xlsx 로 */
-    $('#btnXlsLedger').addEventListener('click', () => {
-      const [y, m, d] = String(App.date || '').split('-');
-      const name = `태극당 광주공장_원부재료 수불일지(${y.slice(2)}.${m}.${d}).xlsx`;
-      const html = buildLedgerSheet();
-      saveXlsx(name, () => buildLedgerXlsx(html, `수불일지 ${String(y).slice(2)}.${m}.${d}`));
-    });
     $('#ledgerTable').addEventListener('click', e => {
       /* 행 앞 ＋/－ 버튼은 없앴다 — 입고·반품·폐기·재고 수정은 상단 [📦 입고·반품·폐기] 한 곳에서 */
       if (e.target.closest('[data-adjust]')) openBatchModal();
@@ -12351,6 +12564,11 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     closeApply: applyCloseStock, stocking: stockMap,
     /* v16 — 수불일지 날짜 탭 (테스트에서 직접 다루는 핸들) */
     hasRecord: ledgerHasRecord, dateTabs: renderLedgerDateTabs, centerTab: centerLedgerDateTab,
+    /* v40 — 기록일만 보기 · [+ 날짜 추가] · [전체 날짜 보기] · [💾 저장] (테스트 핸들) */
+    tabDates: ledgerTabDates, added: () => addedDates(), showAll: () => !!App.ledgerAll,
+    addDate: applyDateAdd, openAdd: openDateAdd, toggleAll: toggleLedgerAllDates,
+    removeDate: removeAddedDateTab, suggestDate: suggestLedgerDate,
+    save: saveLedgerNow, dayXlsx: exportDayLedgerXlsx,
     /* v16 — 월말 마감 [➕ 합산] (테스트에서 직접 다루는 핸들) */
     closeOpen: openMonthClose, ccCalc: ccCalc, ccPack: ccPackKg, ccStore: ccStore, packShort: packShort
   };
