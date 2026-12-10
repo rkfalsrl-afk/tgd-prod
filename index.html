@@ -3724,8 +3724,28 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
 
   /* 수불일지 한 날짜 계산 */
   const ledgerDates = () => Object.keys(S().ledger || {}).sort();
+  /* 생산일보만 저장된 날짜 (v39 · 2026-12-10)
+     수불일지 줄을 따로 저장하지 않았어도, 그날 생산일보가 있으면 그 사용량만큼 재고가 줄어든 날이다.
+     → 이월(전일재고) 사슬에 같이 넣어야 다음 날 전일재고가 맞는다(생산일보 저장 시 사용량은 자동 합산). */
+  const reportDates = () => {
+    const seen = {}, out = [];
+    (S().reports || []).forEach(r => {
+      const d = String((r && r.date) || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || seen[d]) return;
+      seen[d] = true; out.push(d);
+    });
+    return out;
+  };
+  /* 이월 기준이 되는 날짜 — 수불일지에 기록이 있는 날 + 생산일보만 있는 날 */
+  function carryDates() {
+    const seen = {}, out = [];
+    const add = (d) => { const s = String(d || ''); if (!s || seen[s]) return; seen[s] = 1; out.push(s); };
+    ledgerDates().forEach(add);
+    reportDates().forEach(add);
+    return out.sort();
+  }
   function prevLedgerDate(date) {
-    const ds = ledgerDates().filter(d => d < date);
+    const ds = carryDates().filter(d => d < date);
     return ds.length ? ds[ds.length - 1] : null;
   }
   /* 날짜별 품목 재고 맵 — fixed(실사 고정값)가 있으면 그 값, 없으면 전일+입고-사용-반품 */
@@ -3955,20 +3975,26 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     });
     return inPlace.concat(bottom);
   }
-  /* 포장재 전일재고 — 그 날짜에 기록이 없으면 앞선 날짜의 마지막 재고를 이어받는다 */
+  /* 포장재 전일재고 — 그 날짜에 기록이 없으면 앞선 날짜의 마지막 재고를 이어받는다.
+     (v39 · 2026-12-10) 생산일보만 있는 날도 이월 사슬에 넣는다 — 그날 사용량만큼 재고가 줄어야
+     다음 날 전일재고가 맞는다. 기초·실사 값을 적어 둔 날을 만날 때까지 거슬러 올라가며
+     그 사이 날짜들의 움직임(입고−사용−반품−폐기)을 함께 빼 준다. */
   function prevPackStock(date, name) {
-    const ds = ledgerDates().filter(d => d < date);
+    const ds = carryDates().filter(d => d < date);
+    let acc = 0;      /* 더 나중 날짜(찾은 날 뒤)의 움직임 합계 — 거슬러 올라가며 쌓는다 */
     for (let i = ds.length - 1; i >= 0; i--) {
-      const rec = (S().ledger || {})[ds[i]] || {};
-      if (rec.packFixed && name in rec.packFixed) return num(rec.packFixed[name]);
+      const d = ds[i];
+      const rec = (S().ledger || {})[d] || {};
+      /* 그날 사용량 — 손으로 넣은 값, 없으면 그날 생산일보의 자동값(이월 재고에 같이 반영) */
+      const move = num((rec.packInbound || {})[name]) - packUsageOf(rec, autoPackUsage(d), name)
+        - num((rec.packReturns || {})[name]) - num((rec.packWaste || {})[name]);
+      /* 그날 적어 둔 실사(고정) 재고가 있으면 그 값이 그날 마감 재고다 */
+      if (rec.packFixed && name in rec.packFixed) return num(rec.packFixed[name]) + acc;
       /* 그 날 기초 재고 — 직접 수정(packOpenFixed)이 있으면 그것이 먼저 */
       const base = (rec.packOpenFixed && name in rec.packOpenFixed) ? num(rec.packOpenFixed[name])
         : ((rec.packStock && name in rec.packStock) ? num(rec.packStock[name]) : null);
-      if (base !== null) {
-        /* 그날 사용량 — 손으로 넣은 값, 없으면 그날 생산일보의 자동값(이월 재고에 같이 반영) */
-        return base + num((rec.packInbound || {})[name]) - packUsageOf(rec, autoPackUsage(ds[i]), name)
-          - num((rec.packReturns || {})[name]) - num((rec.packWaste || {})[name]);
-      }
+      if (base !== null) return base + move + acc;
+      acc += move;
     }
     return 0;
   }
@@ -12301,6 +12327,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     packRulePending: readPackRuleStore, packRuleSync: syncPendingPackRules,
     cfXml: (date) => ledgerCfXml(packRows(date || App.date), 4 + 36),
     rowsOf: ledgerRows, packsOf: packRows, stockOf: stockMap,
+    /* v39 — 이월 사슬에 생산일보만 있는 날도 포함 (테스트 핸들) */
+    carryDates: carryDates, reportDates: reportDates, prevDate: prevLedgerDate, prevPack: prevPackStock,
     /* 포장재 자동 사용량(생산일보 → 수불일지) — 테스트 핸들 */
     autoPack: autoPackUsage, reportPack: reportPackMap, packLinks: packLinksOf,
     icePack: icePackAuto, iceCells: icePackCells,
