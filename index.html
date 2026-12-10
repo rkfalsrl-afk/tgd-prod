@@ -373,6 +373,9 @@ table.tbl td.act{text-align:right}
 .rp-monaka .rpt-tbl td.note.note-xs,.rp-jeon .rpt-tbl td.note.note-xs,.rp-ice .rpt-tbl td.note.note-xs,
 .rpt-tbl td.note.note-xs{font-size:6.6pt;line-height:1.08;padding:.8mm 1.2mm}
 .rpt-tbl td.note-sm{font-size:7pt;line-height:1.12}
+/* 인원 현황을 켠 시트의 특이사항 칸(칸 하나에 모든 줄) — 줄이 많으면 글자를 줄인다 */
+.rpt-tbl td.note-line.note-sm{font-size:7pt;line-height:1.12}
+.rpt-tbl td.note-line.note-xs{font-size:6.6pt;line-height:1.08;padding:.4mm 1mm}
 /* ── 원본 엑셀 셀 정렬 그대로 (2026-12-07 사용자 요청: 글자 위치·소수점을 원본과 1:1로) ──
    · td.ra = 엑셀 '일반' 정렬 숫자 → 오른쪽 (회계 서식의 오른쪽 여백만큼 살짝 띄운다)
    · td.la = 엑셀 '일반' 정렬 글자 → 왼쪽
@@ -5631,16 +5634,19 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
          인원 현황을 켜는 순간 프리저 셋팅값·손으로 적은 메모가 통째로 사라쳤다(2026-12-11 지적). */
       const noteText = isIce ? iceNoteText(input) : String(input.note || '');
       const lines = noteText.split('\n');
-      const slots = Math.max(3, isIce ? 7 : 4);
-      R.push(row(24.95, cell(15, '특 이 사 항', 'h ta') + cell(8, '인원 현황(사무실인원 제외)', 'h ta')));
-      const pplRows = [['총원', tot, 'ta'], ['현재인원', cur, 'ta'], ['열외인원', ex, 'y ta']];
-      const boxPt = 15 * slots;
-      const dense = lines.length > slots * 2 ? ' note-xs' : (lines.length > slots ? ' note-sm' : '');
+      const baseSlots = Math.max(3, isIce ? 7 : 4);
+      const dense = lines.length > baseSlots * 2 ? ' note-xs' : (lines.length > baseSlots ? ' note-sm' : '');
       const fsPt = dense === ' note-xs' ? 6.6 : (dense === ' note-sm' ? 7 : (isIce ? 9.3 : 8.7));
       const lhF = dense === ' note-xs' ? 1.08 : (dense === ' note-sm' ? 1.12 : 1.2);
       const lhPx = fsPt * 96 / 72 * lhF;
       const padMm = dense === ' note-xs' ? 1.6 : 2;
+      /* 칸 높이는 원본 엑셀 그대로(15pt × 줄 수) 둔다 — A4 한 장을 넘기지 않게.
+         메모가 아주 길면 글자를 줄여 최대한 담고, 칸을 넘는 끝부분만 잘린다(저장본에는 전부 남는다). */
+      const slots = baseSlots;
+      const boxPt = 15 * slots;
       const fitLines = Math.max(1, Math.floor((boxPt * RP_PT2MM * s - padMm) * 96 / 25.4 / lhPx));
+      R.push(row(24.95, cell(15, '특 이 사 항', 'h ta') + cell(8, '인원 현황(사무실인원 제외)', 'h ta')));
+      const pplRows = [['총원', tot, 'ta'], ['현재인원', cur, 'ta'], ['열외인원', ex, 'y ta']];
       for (let i = 0; i < slots; i++) {
         const left = i === 0
           ? cell(15, `<div class="nl" style="max-height:${(fitLines * lhPx).toFixed(2)}px">${esc(noteText)}</div>`,
