@@ -3874,9 +3874,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   }
   /* 원본부터 파란 줄이 시작하는 자리 — '신p80' 로 시작하는 첫 품목부터 맨 아래까지 */
   function packBlueStart() {
-    const names = packItems().map(i => String(i.name || ''));
-    const i = names.findIndex(n => /^신\s*p80/i.test(n));
-    return i < 0 ? names.length : i;
+    return ledgerBlueFrom(packItems().map(i => ({ name: i.name })));
   }
   /* 그 날짜에 이 품목이 파란 줄인지 · 맨 아래로 내려갔는지
      (같은 달은 제자리에서 파란색만 → 월간 엑셀 1~31일 줄 위치가 100% 그대로,
@@ -11142,12 +11140,11 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   function buildLedgerExcelBody() {
     const { rows } = ledgerRows(App.date);
     const packs = packRows(App.date);
-    const blueFrom = ledgerBlueFrom(packs);
     const mat = rows.map(r => `<tr><td>${esc(r.name)}</td><td class="n">${lgNum2(r.prev)}</td>
         <td class="n">${r.inbound ? lgNum2(r.inbound) : ''}</td><td class="n">${r.usage ? lgNum2(r.usage) : ''}</td>
         <td class="n">${lgNum2(r.stock)}</td><td>${ledgerNoteText(r, 2)}</td></tr>`).join('')
       + ledgerBlankRows(36 - rows.length);
-    const pack = packs.map((p, i) => `<tr${i >= blueFrom ? ' class="b"' : ''}><td>${esc(p.name)}${packMoveText(p)}</td><td class="n">${fmtPack(p.prev)}</td>
+    const pack = packs.map(p => `<tr${p.blue ? ' class="b"' : ''}><td>${esc(p.name)}${packMoveText(p)}</td><td class="n">${fmtPack(p.prev)}</td>
         <td class="n">${p.inbound ? fmtPack(p.inbound) : ''}</td><td class="n">${p.usage ? fmtPack(p.usage) : ''}</td>
         <td class="n">${fmtPack(p.stock)}</td><td>${esc(p.material || '')}</td></tr>`).join('')
       + ledgerBlankRows(61 - packs.length);
