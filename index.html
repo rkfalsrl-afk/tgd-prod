@@ -2899,8 +2899,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   /* 저장된 일보를 작성 칸 모양으로 옮긴다 */
   function reportToForm(rep) {
     const f = blankReport(rep.productId);
+    /* 아이스크림 빈 시트 — 생산량이 0인 저장본을 다시 열면 입력칸도 `0` 대신 빈칸으로 둔다
+       (그대로 다시 인쇄해도작업자 양식처럼 보이게 · 2026-12-10 요청). */
+    const repIce = rep.kind === 'icecream' || ((productById(rep.productId) || {}).kind === 'icecream');
     f.batches = rep.batches || '1';
-    f.produced = rep.produced === 0 ? '0' : (rep.produced || '');
+    f.produced = (repIce && !(num(rep.produced, 0) > 0)) ? ''
+      : (rep.produced === 0 ? '0' : (rep.produced || ''));
     f.pboxes = rep.cookiePboxes === 0 ? '0' : (rep.cookiePboxes || '');
     /* 예전 저장본에는 P박스 수량이 없다 — 생산량이 330으로 딱 나누어지면 P박스로 되살린다 */
     if (!f.pboxes && rep.kind !== 'icecream' && isPboxProduct(productById(rep.productId))) {
@@ -2911,6 +2915,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     /* 예전 저장본에는 mixInput 이 없다 — 그때의 mixKg 는 '믹스 투입량'이었으므로 그 값으로 살린다 */
     f.mixInput = rep.mixInput !== undefined ? rep.mixInput
       : (rep.kind === 'icecream' && num(rep.mixKg) ? rep.mixKg : '');
+    /* 아이스크림 — 저장된 믹스투입량이 0이면 입력칸도 빈칸(0을 보여 주지 않는다) */
+    if (repIce && !(num(f.mixInput, 0) > 0)) f.mixInput = '';
     f.rpm = rep.rpm === 0 ? '0' : (rep.rpm || '');
     /* 저장된 일보에 적힌 값이 우선 — 비어 있으면 그 품목의 기본값(원본 엑셀)을 그대로 둔다 */
     const keep = (v, dflt) => (v === undefined || v === null || String(v) === '') ? (dflt || '')
@@ -5161,9 +5167,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       /* 원본 「태극당 모나카」 시트와 같게 — I열 `0.00`(소수 2자리, 단위 글자 없이), J열 `#,##0`(정수·콤마).
          사용량은 g 단위로 찍는다: 믹스 투입량 930kg → `930,000`. (수불일지 kg 차감은 mixKg 그대로) */
       const mixG = (mixOut === '' || mixOut == null) ? '' : num(mixOut) * 1000;
+      /* 생산량이 없으면(빈 시트) 사용량 칸은 `0` 대신 **빈칸** — 작업자가 손으로 적는 양식이라
+         0 을 찍어 두면 지우고 써야 한다(2026-12-10 요청 "빈칸이좋지"). */
+      const noProd = !(c.produced > 0);
       const rows = [
-        ['아이스크림 믹스(kg)', fx(c.printMixRatio, 2, false), fx(mixG, 0, true)],
-        [esc(c.cookieName || '모나카과자') + '(개)', fx(c.printCookieRatio, 2, false), fx(c.cookieIn, 0, true)]
+        ['아이스크림 믹스(kg)', fx(c.printMixRatio, 2, false), noProd ? '' : fx(mixG, 0, true)],
+        [esc(c.cookieName || '모나카과자') + '(개)', fx(c.printCookieRatio, 2, false), noProd ? '' : fx(c.cookieIn, 0, true)]
       ];
       /* 'P박스(개)' 줄은 인쇄·미리보기에서 뺐다(2026-12-07 요청). 입력 폼의 P박스 계산은 그대로. */
       const slots = Math.max(10, rows.length);
@@ -5270,17 +5279,22 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const mixOut = c.mixInKg || c.mixKg;
       const filmLink = iceVinylLink(prod);
       const filmQ = filmLink ? packLinkQty(filmLink, num(input.produced, 0)) : 0;
+      /* 빈 시트(생산량 0)는 `0`·`0.00` 대신 **빈칸**으로 찍는다 — 작업자가 손으로 적는 양식이라
+         이미 찍힌 0 을 지우게 하지 않는다(2026-12-10 요청 "빈칸이좋지").
+         생산량이 있으면 예전과 똑같이 계산값을 찍는다. */
+      const noProd = !(c.produced > 0);
+      const noMixIn = !(c.mixInKg > 0);
       /* 원본 「태극당 모나카」 시트 — 왼쪽 값 칸은 오른쪽 정렬(kcal 수치), 믹스 관련만 가운데.
          믹스투입량/목표수량/생산량/생산속도 `#,##0` · 믹스사용량 `#,##0.00` · 믹스손실율 `#,##0.00`
          달성율·손실율 `0.0` · 필름 `#,##0.0` · 과자 수량·가동시간은 엑셀 '일반'(콤마 없음) */
-      R.push(row(24.6, cell(8, '믹스투입량(kg)', 'h ta') + cell(1, fx(c.mixInKg, 0, true), 'ta ra')
+      R.push(row(24.6, cell(8, '믹스투입량(kg)', 'h ta') + cell(1, noMixIn ? '' : fx(c.mixInKg, 0, true), 'ta ra')
         + cell(1, '생산성', 'g ta') + cell(3, '생산 시간', 'h ta') + cell(10, timeRange(input.start, input.end), 'ta')));
       R.push(row(24.6, cell(8, '목표수량', 'h ta') + cell(1, c.target ? fx(c.target, 0, true) : '', 'ta ra')
         + cell(1, '달성율', 'ta') + cell(3, '과자 투입량', 'h ta') + cell(10, c.cookieIn ? fx(c.cookieIn, 0, false) : '', 'ta')));
-      R.push(row(24.6, cell(8, '생산량(ea)', 'h y ta') + cell(1, fx(c.produced, 0, true), 'y ta ra')
+      R.push(row(24.6, cell(8, '생산량(ea)', 'h y ta') + cell(1, noProd ? '' : fx(c.produced, 0, true), 'y ta ra')
         + cell(1, c.target ? fx(c.achievePct, 1, false) : '', 'ta') + cell(3, '과자사용량', 'h ta')
         + cell(10, c.cookieTheory ? fx(c.cookieTheory, 0, false) : '', 'ta')));
-      R.push(row(24.6, cell(8, '믹스사용량(kg)', 'h ta') + cell(1, fx(c.mixKg, 2, true), 'ta')
+      R.push(row(24.6, cell(8, '믹스사용량(kg)', 'h ta') + cell(1, noProd ? '' : fx(c.mixKg, 2, true), 'ta')
         + cell(1, '믹스손실율(%)', 'ta la') + cell(3, '손실율(%)', 'h ta')
         + cell(10, c.cookieIn ? fx(c.cookieLossPct, 1, false) : '', 'ta')));
       R.push(row(24.6, cell(8, '생산속도(rpm)', 'h ta') + cell(1, fx(input.rpm === '' || input.rpm == null ? '' : num(input.rpm, NaN), 0, true) || esc(input.rpm || ''), 'ta ra')
