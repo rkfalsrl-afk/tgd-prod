@@ -3574,7 +3574,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const rec = recipeById(product.recipeId);
     const params = (rec && rec.params) || {};
     const gramPerEa = num(params.mixGramPerEa, 0);
-    const perPbox = num(params.cookiePerPbox, 330);
+    const isGlutinous = /찹쌀/.test(String(product.name || '') + String(params.cookieName || ''));
+    const rawPerPbox = num(params.cookiePerPbox, 0);
+    const perPbox = (isGlutinous && (!rawPerPbox || rawPerPbox === 330)) ? 448 : (rawPerPbox || 330);
     const qty = num(produced, 0);
     const p = num(pboxes, 0);
     const mixKg = qty * gramPerEa / 1000;                 // 믹스 사용량(kg) = 생산량 × g/ea
@@ -8507,7 +8509,10 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       if (p.kind === 'icecream') {
         const rec = recipeById(p.recipeId) || {};
         const params = rec.params || {};
-        const c = calcIce(p, q, q * num(params.cookiePerEa, 2) / num(params.cookiePerPbox, 330));
+        const isGlut = /찹쌀/.test(String(p.name || '') + String(params.cookieName || ''));
+        const rawPer = num(params.cookiePerPbox, 0);
+        const perPb = (isGlut && (!rawPer || rawPer === 330)) ? 448 : (rawPer || 330);
+        const c = calcIce(p, q, q * num(params.cookiePerEa, 2) / perPb);
         if (p.mixIngredient) {
           const n = canonName(p.mixIngredient);
           need[n] = (need[n] || 0) + c.mixKg * 1000;
@@ -12382,16 +12387,18 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
          P박스 = 뺀 개수 ÷ 1P박스 개수(레시피 cookiePerPbox, 없으면 설정·330) */
       if (h.wafer) {
         const rec = recipeById(h.p.recipeId) || {};
+        const isGlut = /찹쌀/.test(String(h.p.name || '') + String(h.wafer.item || ''));
+        const rawRecPer = num((rec.params || {}).cookiePerPbox, 0);
         const per = num(h.wafer.eaPerBox, 0)
-          || num((rec.params || {}).cookiePerPbox, 0)
-          || num((S().settings || {}).cookiePerPbox, 0) || 330;
+          || ((isGlut && (!rawRecPer || rawRecPer === 330)) ? 448 : rawRecPer)
+          || (isGlut ? 448 : (num((S().settings || {}).cookiePerPbox, 0) || 330));
         let pb = h.wafer.pboxes;
         if (pb === null && h.wafer.pieces !== null && per > 0) pb = h.wafer.pieces / per;
         if (pb !== null) {
           f.pboxes = String(round(pb, 3));
           f.cookieSrc = (h.wafer.item ? h.wafer.item + ' ' : '') + fmt(h.wafer.pieces, 0) + 'ea 차감'
             + (h.wafer.pieces !== null && per > 0 ? ' (1P박스 ' + fmt(per, 0) + 'ea)' : '');
-          h.waferDone = { pieces: h.wafer.pieces, pboxes: pb, item: h.wafer.item || '' };
+          h.waferDone = { pieces: h.wafer.pieces, pboxes: pb, item: h.wafer.item || '', per };
         }
       }
     });
@@ -12406,7 +12413,11 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
           : `${h.p.name} ${fmt(h.produced, frac2(h.produced))}${h.p.outputUnit === 'box' ? 'box' : 'ea'}`)));
     const waferTxt = hits.filter(h => h.waferDone).map(h => {
       const rec = recipeById(h.p.recipeId) || {};
-      const per = num((rec.params || {}).cookiePerPbox, 0) || num((S().settings || {}).cookiePerPbox, 0) || 330;
+      const isGlut = /찹쌀/.test(String(h.p.name || '') + String(h.waferDone.item || ''));
+      const rawRecPer = num((rec.params || {}).cookiePerPbox, 0);
+      const per = num(h.waferDone.per, 0)
+        || ((isGlut && (!rawRecPer || rawRecPer === 330)) ? 448 : rawRecPer)
+        || (isGlut ? 448 : (num((S().settings || {}).cookiePerPbox, 0) || 330));
       return ` · ${h.waferDone.item || '모나카과자'} ${fmt(h.waferDone.pieces, 0)}ea → 과자 투입 ${fmt(h.waferDone.pboxes * per, 0)}ea`;
     }).join('');
     /* 이름이 안 맞아 못 넣은 항목은 조용히 지나가지 않고 함께 알려 준다 (2026-12-09) */
