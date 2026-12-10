@@ -3736,12 +3736,18 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     });
     return out;
   };
-  /* 이월 기준이 되는 날짜 — 수불일지에 기록이 있는 날 + 생산일보만 있는 날 */
+  /* 이월 기준이 되는 날짜 — 수불일지에 기록이 있는 날 + 생산일보만 있는 날
+     단, **수불일지 첫 기록보다 앞선** 생산일보만 있는 날은 넣지 않는다 — 그 앞에는 재고 기준값이
+     없어서 넣으면 재고가 0 에서 그만큼 마이너스로 시작한다(예전처럼 첫 기록이 기초값을 쥔다). */
   function carryDates() {
     const seen = {}, out = [];
     const add = (d) => { const s = String(d || ''); if (!s || seen[s]) return; seen[s] = 1; out.push(s); };
-    ledgerDates().forEach(add);
-    reportDates().forEach(add);
+    const led = ledgerDates();
+    led.forEach(add);
+    if (led.length) {
+      const first = led[0];
+      reportDates().forEach(d => { if (d > first) add(d); });
+    }
     return out.sort();
   }
   function prevLedgerDate(date) {
