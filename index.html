@@ -5688,10 +5688,10 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       <thead>
       <tr>
         <th class="stick">제품명</th>
-        <th>전일재고<br>(KG)</th>
-        <th>입고량<br>(KG)</th>
-        <th>사용량<br>(KG)</th>
-        <th>재고량<br>(KG)</th>
+        <th>전일재고(KG)</th>
+        <th>입고량(KG)</th>
+        <th>사용량(KG)</th>
+        <th>재고량(KG)</th>
         <th>비고</th>
       </tr>
     </thead>`;
@@ -10156,9 +10156,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     out.push(line(28.35, [cell(4, '', { font: F.sig }), cell(5, '', { font: F.sig })]));
     /* 작성일자 — B3:F3 병합 · 11pt 굵게 */
     out.push(line(26.1, [cell(0, '작성일자', { font: F.date }), cell(1, lgDate(date), { font: F.date })]));
-    /* 연두 머리글 — 12pt 굵게 */
-    out.push(line(28.35, ['제품명', '전일재고\n(KG)', '입고량\n(KG)', '사용량(KG)', '재고량\n(KG)', '비고']
-      .map((t, i) => cell(i, t, { font: F.head, fill: LG_GREEN, wrap: true }))));
+    /* 연두 머리글 — 12pt 굵게
+       KG 머리글은 원본 엑셀처럼 한 줄('전일재고(KG)', 띄어쓰기·줄바꿈 없음).
+       2026-12-10 사용자: '(KG)' 가 둘째 줄로 내려가 28.35pt 머리글 칸에서 위아래가 잘렸다.
+       한 줄로 두고 칸보다 길면 글자만 줄인다(축소맞춤) — 포장재 머리글과 같은 방식. */
+    out.push(line(28.35, ['제품명', '전일재고(KG)', '입고량(KG)', '사용량(KG)', '재고량(KG)', '비고']
+      .map((t, i) => cell(i, t, { font: F.head, fill: LG_GREEN, wrap: false }))));
     /* 원료 줄 — 11pt 보통, 소수 둘째 자리까지(원본과 같게) */
     const matN = { font: F.num, nf: '#,##0.00', h: 'right' };
     rows.forEach(r => out.push(line(LG_ROW_H, [
@@ -10178,16 +10181,24 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
        줄바꿈(wrap)을 켜 두면 '재고량(개/롤)' 이 '재고량(개/롤' + ')' 로 끊겨 보인다. */
     out.push(line(LG_ROW_H, ['품목', '재고량(개/롤)', '입고량(개/롤)', '사용량(개/롤)', '재고량(개/롤)', '재질']
       .map((t, i) => cell(i, t, { font: F.head, fill: LG_GREEN, wrap: false }))));
-    const packN = { font: F.num, nf: '#,##0.##', h: 'right' };
+    /* 포장재 숫자 — 원본(2612) 포장재 칸은 `_(* #,##0_(*;-* #,##0_(*;...` 로 정수 표시다.
+       '#,##0.##' 을 쓰면 정수 뒤에 점이 붙어(`4,300.`) 찍혔다(2026-12-10 사용자
+       "밑재고량숫자뒤에점있는거 왜있는거야"). 정수는 '#,##0', 소수가 있는 값만
+       '#,##0.##' — 16.5 처럼 소수는 그대로 찍힌다. */
+    const packN = (v) => ({ font: F.num, h: 'right',
+      nf: (typeof v === 'number' && isFinite(v) && Math.abs(v - Math.round(v)) < 1e-9)
+        ? '#,##0' : '#,##0.##' });
     packs.forEach((p, i) => {
       /* 파란 칸은 맨 왼쪽 품목 칸(A열)에만 — B~F열은 흰 바탕 (2026-12-09 사용자 요청) */
       const blue = i >= blueFrom ? LG_BLUE : null;
+      const prevV = numAt(p.prev, 2), inV = p.inbound ? numAt(p.inbound, 2) : '',
+            useV = p.usage ? numAt(p.usage, 2) : '', stockV = numAt(p.stock, 2);
       out.push(line(LG_ROW_H, [
         cell(0, p.name, { fill: blue }),
-        cell(1, numAt(p.prev, 2), packN),
-        cell(2, p.inbound ? numAt(p.inbound, 2) : '', packN),
-        cell(3, p.usage ? numAt(p.usage, 2) : '', packN),
-        cell(4, numAt(p.stock, 2), packN),
+        cell(1, prevV, packN(prevV)),
+        cell(2, inV, packN(inV)),
+        cell(3, useV, packN(useV)),
+        cell(4, stockV, packN(stockV)),
         cell(5, p.material || '')
       ]));
     });
@@ -10754,7 +10765,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         </tr>
         <tr><td class="sig"></td><td class="sig"></td></tr>
         <tr><th>작성일자</th><td colspan="5" class="t lg-date">${esc(lgDate(App.date))}</td></tr>
-        <tr class="g"><th class="g">제품명</th><th class="g">전일재고<br>(KG)</th><th class="g">입고량<br>(KG)</th><th class="g">사용량(KG)</th><th class="g">재고량<br>(KG)</th><th class="g">비고</th></tr>
+        <tr class="g"><th class="g">제품명</th><th class="g">전일재고(KG)</th><th class="g">입고량(KG)</th><th class="g">사용량(KG)</th><th class="g">재고량(KG)</th><th class="g">비고</th></tr>
         <tbody>${matRows}</tbody>
       </table>
       <table class="xls lg lg-pack">
@@ -10781,7 +10792,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         <tr><td colspan="4" rowspan="2" class="ttl">원부재료 수불일지</td><th class="t">작 성</th><th class="t">승 인</th></tr>
         <tr><td class="sig"></td><td class="sig"></td></tr>
         <tr><th>작성일자</th><td colspan="5">${esc(lgDate(App.date))}</td></tr>
-        <tr class="g"><th class="g">제품명</th><th class="g">전일재고<br>(KG)</th><th class="g">입고량<br>(KG)</th><th class="g">사용량(KG)</th><th class="g">재고량<br>(KG)</th><th class="g">비고</th></tr>
+        <tr class="g"><th class="g">제품명</th><th class="g">전일재고(KG)</th><th class="g">입고량(KG)</th><th class="g">사용량(KG)</th><th class="g">재고량(KG)</th><th class="g">비고</th></tr>
         ${mat}
       </table>
       <div class="pgbreak"></div>
