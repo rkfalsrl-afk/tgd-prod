@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v47">
+<meta name="app-version" content="v48">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -3119,6 +3119,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
      원본 엑셀(생산일보 모음집) 그 품목 시트에 적힌 수치를 대외비 자료(products[].defaults)에서 가져온다.
      앱 파일에는 항목 이름만 두고 수치는 넣지 않는다. 새 일보에만 채우고, 저장된 일보는 적힌 값을 우선한다. */
   const PRODUCT_DEFAULT_KEYS = ['start', 'end', 'packStart', 'packEnd', 'people', 'machineHours'];
+  /* 찹쌀모나카 새 일보 기본값(2026-12-11 요청) — 생산속도 15rpm · 급속냉동 60분 */
+  const GLUT_REPORT_DEFAULTS = { rpm: '15', freezeHours: '60' };
   function productDefaults(p) {
     const d = (p && p.defaults) || {};
     const out = {};
@@ -3132,6 +3134,13 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     PRODUCT_DEFAULT_KEYS.forEach(k => {
       if (d[k] !== '' && (f[k] === '' || f[k] === undefined || f[k] === null)) f[k] = d[k];
     });
+    /* 찹쌀모나카 새 일보 기본값 — 생산속도 15rpm · 급속냉동 60분 (2026-12-11 요청).
+       찹쌀모나카만 해당하고, 초코모나카(rpm 19) 등 다른 아이스크림은 원래 값 그대로 둔다.
+       저장된 일보는 reportToForm 이 저장값으로 다시 덮으므로 지난 일보 수치는 바뀌지 않는다. */
+    if (p.kind === 'icecream' && /찹쌀/.test(String(p.name || ''))) {
+      if (f.rpm === '' || f.rpm === undefined || f.rpm === null) f.rpm = GLUT_REPORT_DEFAULTS.rpm;
+      if (f.freezeHours === '' || f.freezeHours === undefined || f.freezeHours === null) f.freezeHours = GLUT_REPORT_DEFAULTS.freezeHours;
+    }
     return f;
   }
 
@@ -3780,10 +3789,21 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   }
 
   /* 아이스크림 기계 능력 — 실제 엑셀 생산일보 식 그대로.
-     목표수량 = 4 × 생산속도(rpm) × 64 × 기계가동시간 × 0.9   (2026-12-03 초코모나카: 19rpm·3.5h → 15,321.6ea)
+     목표수량 = 4 × 생산속도(rpm) × 계수 × 기계가동시간 × 0.9
+       계수는 원본 「신규 생산일보 모음집」 시트 I30 식에서 온다 — 모나카 63 · 찹쌀모나카 60 · 초코모나카 64
+       (예: 초코모나카 19rpm·3.5h → 4×19×64×3.5×0.9 = 15,321.6ea / 찹쌀모나카 15rpm·3.7h → 11,988ea)
      최대 생산수량 = 믹스 투입량(kg) × 1000 ÷ g/ea          (같은 날: 900kg·52g/ea → 17,307.69ea) */
-  const ICE_CAP_PER_RPM_H = 4 * 64;
   const ICE_CAP_EFF = 0.9;
+  /* 목표수량 계수 — 품목명(과자명)으로만 고른다. 63 = 그 밖의 모나카(브랜드 모나카) */
+  const ICE_CAP_COEF = 63;
+  function iceCapCoef(product) {
+    const p = product || {};
+    const rec = recipeById(p.recipeId);
+    const nm = String(p.name || '') + ' ' + String(((rec && rec.params) || {}).cookieName || '');
+    if (/찹쌀/.test(nm)) return 60;
+    if (/초코/.test(nm)) return 64;
+    return ICE_CAP_COEF;
+  }
 
   function calcIce(product, produced, pboxes, opts) {
     const o = opts || {};
@@ -3802,7 +3822,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const maxEa = (gramPerEa && mixInKg) ? mixInKg * 1000 / gramPerEa : 0;
     const rpm = num(o.rpm, 0);
     const hours = num(o.machineHours, 0);
-    const capEa = (rpm && hours) ? ICE_CAP_PER_RPM_H * rpm * hours * ICE_CAP_EFF : 0;
+    const capEa = (rpm && hours) ? 4 * iceCapCoef(product) * rpm * hours * ICE_CAP_EFF : 0;
     const target = capEa || maxEa;                        // 엑셀 목표수량(능력 기준) 우선, 없으면 투입량 기준
     const cookieIn = p * perPbox;
     const cookieTheory = qty * num(params.cookiePerEa, 2);
@@ -4861,7 +4881,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
           <div class="field">
             <label>생산속도 (rpm)</label>
             <input type="number" id="inRpm" min="0" step="1" value="${esc(r.rpm)}" placeholder="0">
-            <div class="hint">목표수량 = rpm × 4 × 64 × 가동시간 × 0.9</div>
+            <div class="hint">목표수량 = rpm × 4 × ${iceCapCoef(prod)} × 가동시간 × 0.9</div>
           </div>
         </div>
         ${icePackFieldsHtml(prod, r)}` : `
@@ -12706,13 +12726,14 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   /* 파일 이름 — 원본과 비슷하게: 태극당 광주공장_생산일보(26.12.05)모,초,옛.xls */
   function reportFileDate() { return String(App.date || '').slice(2).replace(/-/g, '.'); }
   /* 품목명 → 기본 약자. 실제 품목명 목록은 두지 않고 이름·분류 패턴으로만 뽑는다.
-     아이스크림: 초코→초 · 참쌀→참 · 그 밖(브랜드 모나카)→태
+     아이스크림: 초코→초 · 찹쌀→찹 · 그 밖(브랜드 모나카)→태
      과자: 저가→저 · 초코→초 · 그 밖 과자류→모
      전병: 맛(임/김/떵콩/잣) */
   function baseShortName(p) {
     const name = String((p && p.name) || '').replace(/\s+/g, '');
     if (p && p.kind === 'icecream') {
-      return name.indexOf('초코') >= 0 ? '초' : (name.indexOf('참쌀') >= 0 ? '참' : '태');
+      /* 찹쌀모나카는 '찹' — 오타(참쌀)로 적힌 저장본도 같이 받는다 (v48 · 2026-12-11) */
+      return name.indexOf('초코') >= 0 ? '초' : (/찹쌀|참쌀/.test(name) ? '찹' : '태');
     }
     if (name.indexOf('과자') >= 0) {
       return name.indexOf('저가') >= 0 ? '저' : (name.indexOf('초코') >= 0 ? '초' : '모');
@@ -13154,6 +13175,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     generate: generateReportSheets, edit: startEditPicked, apply: applyPickedEdit,
     catOf: catKeyOf, blank: blankReport, mach: machAlloc, refreshMach: refreshMachines,
     sheet: buildReportSheet,
+    /* 목표수량 계수 점검용 (v48 · 2026-12-11) — 화면 없이 계산값만 본다 */
+    calc: calcIce, coef: iceCapCoef, glutDefaults: () => GLUT_REPORT_DEFAULTS,
     /* 진짜 .xlsx — 테스트에서 바이트를 직접 받아 검사한다 (2026-12-09) */
     xlsx: buildReportXlsx
   };
