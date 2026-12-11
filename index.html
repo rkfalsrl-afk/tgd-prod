@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
+<meta name="app-version" content="v46">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -806,6 +807,14 @@ table.xls.rc .rc-del{position:absolute;right:1px;top:50%;transform:translateY(-5
 #tokenBar.warn{background:#fdecec;color:#8a1c1c;border-bottom-color:#f3c9c9}
 #tokenBar.warn .tb-ic{color:#c81e1e}
 #tokenBar.warn .btn{background:#c81e1e;border-color:#c81e1e;color:#fff}
+/* v46 — 오늘이 아닌 날짜를 보고 있을 때의 안내 띠 (어제 날짜에 오늘 일보를 적는 일을 막는다) */
+#pastDateBar{display:flex;align-items:center;gap:8px;padding:7px 14px;background:#fff7e6;color:#7a4a00;
+  font-size:12.5px;font-weight:700;border-bottom:1px solid #f0dcb4}
+#pastDateBar[hidden]{display:none !important}
+#pastDateBar .tb-ic{display:inline-flex;align-items:center;color:#b45309}
+#pastDateBar #pastDateText{flex:1 1 auto;min-width:0}
+#pastDateBar .btn{margin-left:auto;min-height:28px;padding:3px 12px;font-size:12px;white-space:nowrap;
+  background:#b45309;border-color:#b45309;color:#fff}
 /* 자료가 오기 전에는 본문을 살짝 가라앉혀 잘못 누르는 일을 막는다(띠·상단바는 그대로) */
 #app.loading main{pointer-events:none;opacity:.55}
 
@@ -1618,6 +1627,13 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     <button type="button" class="btn sm" id="btnExtendToken">30일 연장</button>
   </div>
 
+  <!-- 오늘이 아닌 날짜를 보고 있을 때만 — 어제 날짜에 오늘 일보를 적는 일을 막는다 (v46) -->
+  <div id="pastDateBar" hidden role="status" aria-live="polite">
+    <span class="tb-ic" aria-hidden="true"><span data-ic="alert" data-ic-size="14"></span></span>
+    <span id="pastDateText">—</span>
+    <button type="button" class="btn sm" id="btnGoToday">오늘로 이동</button>
+  </div>
+
   <nav class="tabs" id="tabs">
     <button class="tab on" data-tab="report"><span class="em" data-ic="report"></span>생산일보<span class="cnt" data-cnt="report"></span></button>
     <button class="tab" data-tab="ledger"><span class="em" data-ic="package"></span><span class="hide-sm">원부재료 </span>수불일지</button>
@@ -1715,6 +1731,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
             <button class="btn sm dark" id="btnCloseMonth"><span data-ic="clipboardcheck"></span>월말 마감 · 실재고 맞춤</button>
             <button class="btn sm" id="btnXlsMonth"><span data-ic="sheet"></span>월간 엑셀</button>
             <button class="btn sm" id="btnPrintLedger"><span data-ic="printer"></span>인쇄</button>
+            <button class="btn sm" id="btnPrintAllLedger" title="이 달 기록이 있는 모든 날짜의 수불일지를 날짜순으로 한 번에 인쇄합니다"><span data-ic="printer"></span>전체 인쇄</button>
           </div>
         </div>
         <div class="dtabs" id="ledgerDateTabs"></div>
@@ -1913,6 +1930,10 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     picked: null,          // 그날 생산 담긴 품목 id 목록 (순서 = 시트 순서)
     pickedDate: '',        // picked 가 어느 작업일 기준인지
     forms: {},             // 품목별 입력값 보관 (시트를 오가도 유지)
+    /* v46 — 품목별 '마지막으로 서버(구글 시트)에서 받은 생산일보'. 다중 기기에서
+       이 기기가 들고 있던 옛 입력칸이 다른 기기의 수정을 덮어쓰지 않게 하는 기준값. */
+    formsBase: {},
+    _pullRefreshed: [],    // 방금 동기화에서 서버 값으로 다시 만든 품목 id
     cat: 'snack',          // 지금 보고 있는 분류 탭
     pickerOpen: true,      // 위 선택창(분류 탭·담기 칸) 펼침 여부
     generated: false,      // [생성]을 눌러 그날 시트가 만들어진 상태
@@ -1937,11 +1958,18 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     try { const v = JSON.parse(localStorage.getItem(LS.orderMemo) || '{}'); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; }
   }
   const memoOf = (date) => ((App.orderMemo || {})[date]) || {};
+  /* 발주서 메모는 글자를 칠 때마다 불리므로, 서버 저장은 잠깐 모았다가 한 번만 (v46) */
+  let _memoPushTimer = 0;
+  function pushMemoLater() {
+    clearTimeout(_memoPushTimer);
+    _memoPushTimer = setTimeout(() => { try { pushAux('orderMemo'); } catch (e) { /* 무시 */ } }, 1200);
+  }
   function setMemoOf(date, n, v) {
     App.orderMemo = App.orderMemo || {};
     App.orderMemo[date] = App.orderMemo[date] || {};
     App.orderMemo[date][n] = v;
     try { localStorage.setItem(LS.orderMemo, JSON.stringify(App.orderMemo)); } catch (e) { /* 저장 실패는 무시 */ }
+    pushMemoLater();        /* 폰에서 적은 메모가 PC 발주서에도 보이게 (v46) */
   }
 
   /* ───────── 기기 ↔ 구글 시트 공유 설정 ─────────
@@ -1949,7 +1977,10 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
      이제 Code.gs 의 DB 시트(kind='aux')에도 같이 넣어, 폰과 노트북 어디서 열어도 같은 값을 이어 쓴다.
      서버 주소가 없거나 오프라인이면 전과 똑같이 localStorage 만으로 동작한다. */
   const AUX_KEYS = { staff: 'staffRoster', orderWeek: 'weeklyOrder', orderProducts: 'orderProducts',
-                     closePack: 'closePackageWeight', iceSet: 'iceSettings' };
+                     closePack: 'closePackageWeight', iceSet: 'iceSettings',
+                     /* v46 — [📦 입고 확인] 반영 표시 · 발주서 메모 1~4 · 생산일보 시트 순서도
+                        기기끼리 같이 쓴다 (폰에서 반영한 입고를 PC가 또 더하지 않게) */
+                     orderReceived: 'orderReceived', orderMemo: 'orderMemos', pickOrder: 'pickOrder' };
   function readAuxMeta() {
     try { const v = JSON.parse(localStorage.getItem(LS.auxMeta) || '{}'); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; }
   }
@@ -2013,7 +2044,127 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     });
     /* 주간 발주 계획(weeklyOrder) 안에 발주요청서 저장본·규격 저장값이 같이 실려 있다 — 그것도 이 기기에 맞춘다 */
     if (adopted.indexOf('orderWeek') >= 0) { try { reqOnAuxAdopted(); } catch (e) { /* 무시 */ } }
+    /* 발주서 메모도 서버 값을 받았으면 화면이 쓰는 보관함을 다시 읽는다 */
+    if (adopted.indexOf('orderMemo') >= 0) { try { App.orderMemo = readMemoStore(); } catch (e) { /* 무시 */ } }
     return adopted;
+  }
+
+  /* ──────── 다중 기기(폰·PC) 충돌 방어 (v46 · 2026-12-11) ────────
+     구글 시트(서버)가 원본이다. 한 기기가 들고 있던 옛 값이 다른 기기의 새 값을 지우지 않게
+       ① 생산일보 — 품목별로 '마지막에 서버에서 받은 값'을 기준값으로 기억해 두고,
+                    동기화 때 서버 값이 달라졌으면 입력칸을 새 값으로 다시 만든다.
+                    이 기기에서 고친 중이면 저장할 때 '바꿁 칸'만 골라 서버 최신본에 얹는다.
+       ② 수불일지 — 저장 직전에 서버의 그 날짜 최신 기록을 다시 받아, 이 기기가 바꿁 칸만 얹는다.
+     (서버 Code.gs 는 그대로 쓸 수 있게, 합치기는 앱에서 한다 — 스크립트를 다시 붙이지 않아도 동작) */
+  const REC_SKIP_KEYS = ['updatedAt', 'updatedBy'];
+  function cloneJson(o) {
+    if (o == null) return null;
+    try { return JSON.parse(JSON.stringify(o)); } catch (e) { return null; }
+  }
+  /* 값 비교용 열쇠 — 빈칸·0·없음을 같게 보고, 1 과 1.0 · 1,000 같은 표기 차이도 흡수한다.
+     (화면을 그리면서 숫자 칸이 '' → '0' 으로 정리되는 것을 '사람이 고쳤다'로 보면 안 된다) */
+  function valKey(v) {
+    if (v === undefined || v === null) return '#0';
+    if (typeof v === 'object') { try { return 'j:' + JSON.stringify(v); } catch (e) { return 'j:?'; } }
+    if (typeof v === 'boolean') return v ? 'b:1' : 'b:0';
+    const s = String(v).trim();
+    if (s === '') return '#0';
+    if (/^-?[\d,]+(\.\d+)?$/.test(s)) return '#' + Number(s.replace(/,/g, ''));
+    return 's:' + s;
+  }
+  /* 이 품목 입력칸이 어느 서버 일보에서 시작했는지 기억한다 (그때의 입력값 사본도 함께) */
+  function rememberFormBase(pid, rec, form) {
+    if (!pid) return;
+    App.formsBase = App.formsBase || {};
+    const f = form || (App.forms && App.forms[pid]) || null;
+    App.formsBase[pid] = { sig: rec ? reportSignature(rec) : '', rec: rec ? cloneJson(rec) : null,
+                           form: f ? cloneJson(f) : null };
+  }
+  /* 이 품목 입력칸에 '아직 저장 안 한' 글자가 있는가 — 서버 값으로 갈아치우면 안 되는지 판단
+     (계산해서 만드는 값이 아니라, 화면에서 사람이 적은 입력칸 값이 달라졌는지만 본다) */
+  function formDirty(pid) {
+    const form = App.forms && App.forms[pid];
+    if (!form) return false;
+    const base = (App.formsBase || {})[pid];
+    if (!base || !base.form) return true;                    /* 기준값을 모르는 새 칸 */
+    const old = base.form || {};
+    const keys = Object.keys(form).concat(Object.keys(old));
+    for (let i = 0; i < keys.length; i++) {
+      if (valKey(form[keys[i]]) !== valKey(old[keys[i]])) return true;
+    }
+    return false;
+  }
+  /* 이 기기가 바꿁 칸 — 서버 최신본에 이것만 얹어 다른 기기 수정을 살린다 */
+  function changedReportFields(baseRec, newRec) {
+    const keys = Object.keys(newRec || {}).concat(Object.keys(baseRec || {}));
+    const out = [];
+    keys.forEach(k => {
+      if (REC_SKIP_KEYS.indexOf(k) >= 0 || out.indexOf(k) >= 0) return;
+      const a = baseRec ? baseRec[k] : undefined, b = newRec ? newRec[k] : undefined;
+      if (valKey(a) !== valKey(b)) out.push(k);
+    });
+    return out;
+  }
+  /* 동기화 직후 — ① 옛 입력칸을 서버 값으로 다시 만든다 ② 시트 탭을 그날 일보 기준으로 다시 맞춘다 */
+  function reconcileAfterPull() {
+    App._pullRefreshed = [];
+    App._pullRemoved = [];
+    if (!App.state || !App.picked || App.pickedDate !== App.date) return;
+    /* ① 입력칸이 옛 값이면 서버 값으로 */
+    Object.keys(App.forms || {}).forEach(pid => {
+      const prod = productById(pid);
+      if (!prod) { delete App.forms[pid]; delete (App.formsBase || {})[pid]; return; }
+      const srv = reportsOf(App.date).find(r => r.productId === pid) || null;
+      const base = (App.formsBase || {})[pid];
+      const srvSig = srv ? reportSignature(srv) : '';
+      if (base && srvSig === base.sig) return;          /* 서버도 그대로 — 손대지 않는다 */
+      if (!base && !srv) return;                        /* 이 기기에서 새로 담기만 한 칸 */
+      if (formDirty(pid)) return;                       /* 이 기기에서 고치는 중 — 저장할 때 칸 단위로 합친다 */
+      if (!srv) {                                       /* 다른 기기가 지운 일보 — 입력칸도 지운다 */
+        delete App.forms[pid]; delete (App.formsBase || {})[pid];
+        App._pullRemoved.push(pid);
+        return;
+      }
+      App.forms[pid] = reportToForm(srv);               /* 새 값으로 다시 만든다 */
+      rememberFormBase(pid, srv);
+      /* 지금 화면에 열려 있는 품목이면 화면이 보는 칸도 새 값으로 바꿔 준다(옛 칸을 그대로 두면 저장 때 되돌아간다) */
+      if (pid === App._activePid || (App.report && App.report.productId === pid)) App.report = App.forms[pid];
+      App._pullRefreshed.push(pid);
+    });
+    /* ② 시트 탭 — 다른 기기의 추가·삭제가 바로 보이게 */
+    const savedIds = reportsOf(App.date).filter(r => productById(r.productId)).map(r => r.productId);
+    const prevIds = (App._prevReports || []).filter(r => r.date === App.date).map(r => r.productId);
+    const cur = (App.picked || []).slice();
+    const next = cur.filter(id => {
+      if (savedIds.indexOf(id) >= 0) return true;
+      /* 이 기기가 알고 있던 일보가 서버에서 사라졌다면 다른 기기가 지운 것 — 저장 안 한 입력이 있으면 지킨다 */
+      if (prevIds.indexOf(id) >= 0) return formDirty(id);
+      return true;                                      /* 아직 저장 안 한 새 담기 — 그대로 둔다 */
+    });
+    savedIds.forEach(id => { if (next.indexOf(id) < 0) next.push(id); });
+    const ordered = orderPicked(next);
+    const removed = cur.filter(id => ordered.indexOf(id) < 0);
+    const added = ordered.filter(id => cur.indexOf(id) < 0);
+    if (!removed.length && !added.length) return;       /* 구성이 그대로면 이 기기 순서를 지킨다 */
+    App.picked = ordered;
+    App.generated = ordered.length > 0;
+    if (!ordered.length) App.pickerOpen = true;
+    if (App.report && App.report.productId && ordered.indexOf(App.report.productId) < 0) {
+      const pick = ordered[0] || '';
+      App._activePid = pick;
+      App.report = pick ? formOf(pick) : blankReport('');
+    }
+  }
+  /* 저장 직전에 서버 최신 일보·수불일지를 받아 둔다 — 실패해도 예전처럼 이 기기 값으로 저장한다 */
+  async function freshServer(mark) {
+    try {
+      const res = await api('getAll');
+      const d = res && res.data;
+      if (!d) return false;
+      if (mark !== 'ledger' && Array.isArray(d.reports)) App.state.reports = d.reports;
+      if (mark !== 'report' && d.ledger) App.state.ledger = Object.assign({}, App.state.ledger || {}, d.ledger);
+      return true;
+    } catch (e) { return false; }
   }
 
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -2652,8 +2803,11 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   }
 
   async function loadAll() {
+    /* 다른 기기가 지운 일보를 알아보려면 직전에 알고 있던 목록이 필요하다 (v46) */
+    const prevReports = (App.state && App.state.reports) || [];
     const res = await api('getAll');
     App.state = res.data;
+    App._prevReports = prevReports;
     if (res.user) App.user = res.user;
     if (res.mock) { App.mock = true; }
     if (!App.state || !App.state.products) throw new Error('데이터를 불러오지 못했습니다.');
@@ -2665,6 +2819,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     syncPendingPackRules();
     /* 2) 발주서 [+ 품목 추가]로 이 기기에서 만든 품목을 다시 붙인다 */
     mergeAddedProducts();
+    /* 3) v46 — 다른 기기가 고치거나 지운 일보가 있으면 이 기기 입력칸·시트 탭을 그 값에 맞춘다 */
+    reconcileAfterPull();
     App._pullAt = Date.now();      /* 창 전환 자동 동기화의 15초 간격 기준 */
   }
 
@@ -2716,6 +2872,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     if (now - (App._pullAt || 0) < AUTO_PULL_MS) return false;
     App._pullAt = now;                   /* 중복 요청 방지 — 시작 시각으로 먼저 찍는다 */
     const typing = snapshotTyping();
+    const wasPid = (App.report && App.report.productId) || '';
     syncForms();                         /* 지금 입력 중인 값은 품목별 보관함에 남긴다 */
     try {
       await loadAll();
@@ -2723,7 +2880,17 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       return false;                      /* 자동이라 조용히 넘긴다 */
     }
     renderAll();
-    restoreTyping(typing);
+    /* 입력칸을 서버 값으로 새로 만들었으면 쓰던 글자를 되돌리지 않는다(화면이 새 값이어야 한다) (v46) */
+    const refreshed = App._pullRefreshed || [];
+    const removedByOther = App._pullRemoved || [];
+    restoreTyping(refreshed.length && refreshed.indexOf(wasPid) >= 0 ? null : typing);
+    const nameOf = pid => (productById(pid) || {}).name || pid;
+    const short = arr => arr.slice(0, 2).map(nameOf).join(', ') + (arr.length > 2 ? ' 외 ' + (arr.length - 2) + '건' : '');
+    if (refreshed.length) {
+      toast('다른 기기에서 고친 값으로 다시 불러왔습니다 — ' + short(refreshed));
+    } else if (removedByOther.length) {
+      toast('다른 기기에서 지운 일보를 화면에서도 뻤습니다 — ' + short(removedByOther));
+    }
     App._pullAt = Date.now();
     return true;
   }
@@ -3146,6 +3313,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     if (!App.forms[pid]) {
       const saved = reportsOf(App.date).find(r => r.productId === pid);
       App.forms[pid] = saved ? reportToForm(saved) : blankReport(pid);
+      /* v46 — 이 칸이 어느 서버 값에서 시작했는지 기억한다 (다른 기기 수정을 덮어쓰지 않게) */
+      rememberFormBase(pid, saved || null);
     }
     return App.forms[pid];
   }
@@ -3174,6 +3343,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       m[App.pickedDate] = (App.picked || []).slice();
       localStorage.setItem(LS.pickOrder, JSON.stringify(m));
     } catch (e) { /* 무시 */ }
+    pushAux('pickOrder');        /* 같은 날 시트 순서를 다른 기기에서도 같게 (v46) */
   }
   /* 담긴 id 들을 기본 순서(품목 등록 순)로 늘어놓은 뒤, 기억한 순서를 앞에 둔다 */
   function orderPicked(ids) {
@@ -3199,6 +3369,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     if (App.picked && App.pickedDate === App.date) return;
     App.pickedDate = App.date;
     App.forms = {};
+    App.formsBase = {};
     App.editMode = false;
     App.editSnapshot = null;
     const order = products().map(p => p.id);
@@ -4167,6 +4338,19 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const lbl = dateLabel(App.date) + ' (' + weekday(App.date) + ')';
     $('#reportDateLabel').textContent = lbl;
     $('#ledgerDateLabel').textContent = lbl;
+    renderPastDateBar();
+  }
+  /* 오늘이 아닌 날짜를 보고 있으면 위에 안내 띠를 띄운다 (v46)
+     — 마지막에 보던 날짜로 열렸을 때 어제 날짜에 오늘 일보를 적는 일을 막는다. */
+  function renderPastDateBar() {
+    const bar = $('#pastDateBar'), txt = $('#pastDateText');
+    if (!bar) return;
+    const today = todayISO();
+    const same = App.date === today;
+    bar.hidden = same;
+    if (!same && txt) {
+      txt.textContent = `${dateLabel(App.date)} (${weekday(App.date)}) 를 보고 있습니다 — 오늘(${dateLabel(today)}) 날짜가 아닙니다.`;
+    }
   }
 
   /* ───────── 1. 생산일보 ───────── */
@@ -4500,6 +4684,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         await api('deleteReport', { id: rep.id });
         S().reports = (S().reports || []).filter(r => r.id !== rep.id);
         delete App.forms[pid];
+        delete (App.formsBase || {})[pid];
         done++;
       } catch (err) { toast(err.message, true); }
     }
@@ -5976,8 +6161,10 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     if (activeId && ids.indexOf(activeId) < 0) ids.push(activeId);
     if (!ids.length) { toast('품목을 선택하세요.', true); return; }
 
-    const savedNames = [], sameNames = [], emptyNames = [];
+    const savedNames = [], sameNames = [], emptyNames = [], mergedNames = [];
     let firstError = '';
+    /* v46 — 저장 직전에 서버의 최신 일보를 받아 둔다. 못 받으면 지금처럼 이 기기 값으로 저장한다. */
+    await freshServer('report');
     for (const id of ids) {
       const prod = productById(id);
       if (!prod) continue;
@@ -5989,15 +6176,39 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         continue;
       }
       const rep = built.rep;
-      const prev = (App.state.reports || []).find(r => r.id === rep.id);
-      if (prev && reportSignature(prev) === reportSignature(rep)) { sameNames.push(prod.name); continue; }
+      const srvRec = (App.state.reports || []).find(r => r.id === rep.id) || null;
+      const base = (App.formsBase || {})[id];
+      let toSend = rep;
+      let merged = false;
+      if (srvRec && base && base.rec && String(srvRec.updatedAt || '') !== String(base.rec.updatedAt || '')) {
+        /* 서버가 이 기기가 알던 값과 다르다 — 다른 기기가 먼저 고쳤다.
+           이 기기가 바꿁 칸만 골라 서버 최신본에 얹는다 (다른 기기 글자가 살아남는다) */
+        const ch = changedReportFields(base.rec, rep);
+        if (!ch.length) { sameNames.push(prod.name); continue; }
+        const patch = {};
+        ch.forEach(k => { patch[k] = rep[k]; });
+        toSend = Object.assign({}, srvRec, patch);
+        merged = true;
+      } else if (srvRec && reportSignature(srvRec) === reportSignature(rep)) {
+        rememberFormBase(id, srvRec);
+        sameNames.push(prod.name);
+        continue;
+      }
       try {
-        await api('saveReport', { report: rep });
+        const res = await api('saveReport', { report: toSend, baseUpdatedAt: (srvRec && srvRec.updatedAt) || '' });
+        const savedRec = (res && res.report) || Object.assign({}, toSend, { updatedAt: new Date().toISOString() });
         if (!App.mock) {
-          App.state.reports = (App.state.reports || []).filter(r => r.id !== rep.id).concat(rep);
+          App.state.reports = (App.state.reports || []).filter(r => r.id !== savedRec.id).concat(savedRec);
         }
+        /* 합쳤으면 입력칸도 서버에 남은 값으로 다시 만든다 — 다음 저장에 다른 기기 글자를 다시 지우지 않게 */
+        if (merged) {
+          delete App.forms[id];
+          const fresh = reportsOf(App.date).find(r => r.productId === id) ? formOf(id) : null;
+          if (fresh && id === activeId) { App._activePid = id; App.report = fresh; }
+        }
+        rememberFormBase(id, savedRec);
         if (prod.kind === 'icecream') rememberIceSet(prod.id, form);
-        savedNames.push(prod.name);
+        (merged ? mergedNames : savedNames).push(prod.name);
       } catch (e) {
         toast(e.message, true);
         return;
@@ -6005,14 +6216,16 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     }
 
     /* 저장한 품목은 그날 시트 목록에 들어 있고, 시트도 열려 있는 상태로 둔다 */
-    if (savedNames.length) {
+    const okNames = savedNames.concat(mergedNames);
+    if (okNames.length) {
       App.generated = true;
       ids.forEach(id => { if (!isPicked(id)) App.picked = (App.picked || []).concat([id]); });
     }
     App._stockCache = {}; clearAutoPackCache();
-    if (savedNames.length) {
+    if (okNames.length) {
       const head = App.mock ? '미리보기: ' : '';
-      toast(`${head}생산일보 ${savedNames.length}건을 저장했습니다. — ${savedNames.join(', ')}`);
+      toast(`${head}생산일보 ${okNames.length}건을 저장했습니다. — ${okNames.join(', ')}`
+        + (mergedNames.length ? ' (다른 기기에서 고친 칸도 함께 저장했습니다)' : ''));
     } else if (firstError) {
       toast(firstError, true);
     } else if (sameNames.length) {
@@ -6020,7 +6233,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     } else {
       toast('저장할 생산일보가 없습니다.', true);
     }
-    if (savedNames.length || sameNames.length) { renderReport(); renderLedger(); renderOrder(); }
+    if (okNames.length || sameNames.length) { renderReport(); renderLedger(); renderOrder(); }
   }
 
   /* ───────── 2. 수불일지 ───────── */
@@ -6236,23 +6449,42 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     toast(`${dateLabel(s)} 탭을 뺐습니다.`);
   }
 
+  /* 수불일지 저장 (v46) — 서버의 그 날짜 최신 기록을 먼저 받아, 이 기기가 바꿁 칸만 얹어 저장한다.
+     다른 기기가 넣은 입고·사용량·실사값이 이 기기의 옛 화면 때문에 통째로 사라지지 않게.
+     · patch(base) 안에서 base 를 고쳐 돌려주면 그것이 저장된다 (base = 서버 최신 + 이 기기 값)
+     · 서버가 응답하지 않으면 예전과 똑같이 이 기기 값으로 저장한다 */
+  async function pushLedger(date, patch, opts) {
+    const before = cloneJson((S().ledger || {})[date] || null);
+    /* 여러 날짜를 한 번에 저장할 때는 첫 날짜에서 한 번만 받아 온다(opts.fresh === false) */
+    if (!(opts && opts.fresh === false)) await freshServer('ledger');
+    const latest = (S().ledger || {})[date] || null;
+    const base = Object.assign({ date: date }, latest || {});
+    const rec = (typeof patch === 'function' ? patch(base) : base) || base;
+    rec.date = date;
+    const res = await api('saveLedger', { date: date, ledger: rec, baseUpdatedAt: (latest && latest.updatedAt) || '' });
+    const saved = (res && res.ledger) || rec;
+    S().ledger = S().ledger || {};
+    S().ledger[date] = saved;
+    App._stockCache = {}; clearAutoPackCache();
+    /* 다른 기기가 먼저 넣은 값도 함께 남았는지 — 화면 안내용 */
+    const merged = !!(latest && before && String(latest.updatedAt || '') !== String(before.updatedAt || '')
+      && JSON.stringify(latest) !== JSON.stringify(before));
+    return { rec: saved, merged: merged };
+  }
+
   /* [💾 저장] — 지금 날짜의 수불일지를 구글 시트에 그대로 올린다 (v40)
      입고·사용량은 칸에서 바로 저장되지만, 이 단추는 '이 날짜 수불일지를 남긴다'는 표시까지 한다.
      기록이 없는 날([+ 날짜 추가]로 연 월요일 등)에서 눌러도 rec.saved=true 로 남아
      날짜 탭과 월간 엑셀('기록 있는 날만')에 계속 보인다. */
   async function saveLedgerNow() {
     const btn = $('#btnSaveLedger');
-    const rec = Object.assign({ date: App.date }, (S().ledger || {})[App.date] || {});
-    rec.saved = true;
     if (btn) btn.disabled = true;
     try {
-      const res = await api('saveLedger', { date: App.date, ledger: rec });
-      const saved = (res && res.ledger) || rec;
-      S().ledger = S().ledger || {};
-      S().ledger[App.date] = Object.assign({}, saved, { saved: true });
-      forgetAddedDate(App.date);
+      const r = await pushLedger(App.date, (rec) => { rec.saved = true; return rec; });
       App._stockCache = {}; clearAutoPackCache();
-      toast(`${dateLabel(App.date)} 수불일지를 저장했습니다.`);
+      forgetAddedDate(App.date);
+      toast(`${dateLabel(App.date)} 수불일지를 저장했습니다.`
+        + (r.merged ? ' (다른 기기에서 먼저 넣은 값도 함께 남겼습니다)' : ''));
       renderLedger();
       renderTabCounts();
     } catch (e) {
@@ -6431,23 +6663,23 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   async function saveOpeningStock(isPack, name, value) {
     const v = String(value == null ? '' : value).trim();
     if (v !== '' && !isFinite(num(v, NaN))) { toast('숫자를 넣어 주세요.', true); return; }
-    const rec = Object.assign({ date: App.date }, (S().ledger || {})[App.date] || {});
-    if (isPack) {
-      rec.packOpenFixed = Object.assign({}, rec.packOpenFixed || {});
-      if (v === '') delete rec.packOpenFixed[name]; else rec.packOpenFixed[name] = round(num(v), 4);
-    } else {
-      rec.openFixed = Object.assign({}, rec.openFixed || {});
-      if (v === '') delete rec.openFixed[name]; else rec.openFixed[name] = round(num(v), 4);
-    }
     try {
-      await api('saveLedger', { date: App.date, ledger: rec });
-      S().ledger = S().ledger || {};
-      S().ledger[App.date] = rec;
-      App._stockCache = {}; clearAutoPackCache();
+      /* v46 — 서버 최신 기록에 이 품목의 전일재고만 얹는다 (다른 기기의 입고·사용량 보존) */
+      const r = await pushLedger(App.date, (rec) => {
+        if (isPack) {
+          rec.packOpenFixed = Object.assign({}, rec.packOpenFixed || {});
+          if (v === '') delete rec.packOpenFixed[name]; else rec.packOpenFixed[name] = round(num(v), 4);
+        } else {
+          rec.openFixed = Object.assign({}, rec.openFixed || {});
+          if (v === '') delete rec.openFixed[name]; else rec.openFixed[name] = round(num(v), 4);
+        }
+        return rec;
+      });
       closeModal();
-      toast(v === ''
+      toast((v === ''
         ? `${name} 전일재고를 자동 이월로 돌렸습니다.`
-        : `${name} 전일재고를 ${fmt(num(v), isPack ? 0 : 2)}${isPack ? '개' : 'kg'} 로 맞췄습니다 — 그날 재고·다음 날로 이어집니다.`);
+        : `${name} 전일재고를 ${fmt(num(v), isPack ? 0 : 2)}${isPack ? '개' : 'kg'} 로 맞췄습니다 — 그날 재고·다음 날로 이어집니다.`)
+        + (r.merged ? ' (다른 기기가 먼저 넣은 값도 함께 남겼습니다)' : ''));
       renderLedger(); renderOrder(); renderTabCounts();
     } catch (e) { toast(e.message, true); }
   }
@@ -6505,30 +6737,30 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const v = String(value == null ? '' : value).trim();
     const q = num(v, NaN);
     if (v !== '' && !(isFinite(q) && q >= 0)) { toast('0 이상의 숫자를 넣어 주세요.', true); return; }
-    const rec = Object.assign({ date: App.date }, (S().ledger || {})[App.date] || {});
     const key = isPack ? 'packUsage' : 'usage';
     const fxKey = isPack ? 'packFixed' : 'fixed';
-    rec[key] = Object.assign({}, rec[key] || {});
-    if (v === '') delete rec[key][name]; else rec[key][name] = round(q, 4);
-    if (!Object.keys(rec[key]).length) delete rec[key];
-    /* 실사(고정) 재고가 남아 있으면 사용량을 고쳐도 재고가 안 움직인다 — 숫자를 넣었을 때만 고정을 풀고 다시 계산한다 */
     let unpinned = false;
-    if (v !== '' && rec[fxKey] && Object.prototype.hasOwnProperty.call(rec[fxKey], name)) {
-      rec[fxKey] = Object.assign({}, rec[fxKey]);
-      delete rec[fxKey][name];
-      if (!Object.keys(rec[fxKey]).length) delete rec[fxKey];
-      unpinned = true;
-    }
     try {
-      await api('saveLedger', { date: App.date, ledger: rec });
-      S().ledger = S().ledger || {};
-      S().ledger[App.date] = rec;
-      App._stockCache = {}; clearAutoPackCache();
+      /* v46 — 서버 최신 기록에 이 품목의 사용량만 얹는다 (다른 기기의 입고가 사라지지 않게) */
+      const r = await pushLedger(App.date, (rec) => {
+        rec[key] = Object.assign({}, rec[key] || {});
+        if (v === '') delete rec[key][name]; else rec[key][name] = round(q, 4);
+        if (!Object.keys(rec[key]).length) delete rec[key];
+        /* 실사(고정) 재고가 남아 있으면 사용량을 고쳐도 재고가 안 움직인다 — 숫자를 넣었을 때만 고정을 풀고 다시 계산 */
+        if (v !== '' && rec[fxKey] && Object.prototype.hasOwnProperty.call(rec[fxKey], name)) {
+          rec[fxKey] = Object.assign({}, rec[fxKey]);
+          delete rec[fxKey][name];
+          if (!Object.keys(rec[fxKey]).length) delete rec[fxKey];
+          unpinned = true;
+        }
+        return rec;
+      });
       closeModal();
-      toast(v === ''
+      toast((v === ''
         ? `${name} 사용량을 생산일보 자동값으로 돌렸습니다.`
         : `${name} 사용량을 ${fmt(q, isPack ? 0 : 3)}${isPack ? '개' : 'kg'} 로 맞췄습니다 — 그날 재고·다음 날로 이어집니다.`
-          + (unpinned ? ' 실사(고정) 재고는 풀었습니다.' : ''));
+          + (unpinned ? ' 실사(고정) 재고는 풀었습니다.' : ''))
+        + (r.merged ? ' (다른 기기가 먼저 넣은 값도 함께 남겼습니다)' : ''));
       renderLedger(); renderOrder(); renderTabCounts();
     } catch (e) { toast(e.message, true); }
   }
@@ -6836,23 +7068,24 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       </div>`);
     $('#stockSave').addEventListener('click', async () => {
       const inputs = $$('[data-set]', $('#modalBox'));
-      const rec = Object.assign({ date: App.date }, (S().ledger || {})[App.date] || {});
-      rec.fixed = Object.assign({}, rec.fixed || {});
-      let n = 0;
+      const sets = [];
       inputs.forEach(inp => {
         if (inp.value === '') return;
-        rec.fixed[inp.dataset.set] = round(num(inp.value), 4);
-        n++;
+        sets.push([inp.dataset.set, round(num(inp.value), 4)]);
       });
-      if (!n) { toast('수정할 값을 입력하세요.', true); return; }
-      rec.closed = false;
-      rec.note = '재고 직접 수정 ' + dateLabel(App.date);
+      if (!sets.length) { toast('수정할 값을 입력하세요.', true); return; }
       try {
-        await api('saveLedger', { date: App.date, ledger: rec });
-        S().ledger[App.date] = rec;
-        App._stockCache = {}; clearAutoPackCache();
+        /* v46 — 서버 최신 기록에 이 품목들의 실사 재고만 얹는다 (다른 기기 입고·사용량 보존) */
+        const r = await pushLedger(App.date, (rec) => {
+          rec.fixed = Object.assign({}, rec.fixed || {});
+          sets.forEach(([name, v]) => { rec.fixed[name] = v; });
+          rec.closed = false;
+          rec.note = '재고 직접 수정 ' + dateLabel(App.date);
+          return rec;
+        });
         closeModal();
-        toast(n + '개 품목의 재고를 수정했습니다.');
+        toast(sets.length + '개 품목의 재고를 수정했습니다.'
+          + (r.merged ? ' (다른 기기가 먼저 넣은 값도 함께 남겼습니다)' : ''));
         renderLedger(); renderOrder();
       } catch (e) { toast(e.message, true); }
     });
@@ -7298,22 +7531,22 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const pickedIdx = $$('[data-oirow]', $('#modalBox')).filter(c => c.checked).map(c => Number(c.dataset.oirow));
     const rows = pickedIdx.map(i => cmp.rows[i]).filter(Boolean);
     if (!rows.length) { toast('반영할 항목을 하나 이상 골라 주세요.', true); return; }
-    const rec = Object.assign({ date: App.date }, (S().ledger || {})[App.date] || {});
-    rec.openFixed = Object.assign({}, rec.openFixed || {});
-    rec.packOpenFixed = Object.assign({}, rec.packOpenFixed || {});
-    rows.forEach(r => {
-      if (r.kind === 'pack') rec.packOpenFixed[r.name] = r.xls;
-      else rec.openFixed[r.name] = r.xls;
-    });
     try {
-      await api('saveLedger', { date: App.date, ledger: rec });
-      S().ledger = S().ledger || {};
-      S().ledger[App.date] = rec;
-      App._stockCache = {}; clearAutoPackCache();
+      /* v46 — 서버 최신 기록에 고른 품목의 전일재고만 얹는다 */
+      const r = await pushLedger(App.date, (rec) => {
+        rec.openFixed = Object.assign({}, rec.openFixed || {});
+        rec.packOpenFixed = Object.assign({}, rec.packOpenFixed || {});
+        rows.forEach(row => {
+          if (row.kind === 'pack') rec.packOpenFixed[row.name] = row.xls;
+          else rec.openFixed[row.name] = row.xls;
+        });
+        return rec;
+      });
       App.importXls = null;
       closeModal();
       renderLedger(); renderOrder(); renderTabCounts();
-      toast(`엑셀에 맞춰 전일재고 ${rows.length}종을 바꿨습니다 — 재고량과 다음 날로 이어집니다.`);
+      toast(`엑셀에 맞춰 전일재고 ${rows.length}종을 바꿨습니다 — 재고량과 다음 날로 이어집니다.`
+        + (r.merged ? ' (다른 기기가 먼저 넣은 값도 함께 남겼습니다)' : ''));
     } catch (e) { toast(e.message, true); }
   }
   /* 파일 고르면 바로 읽어 확인 창까지 */
@@ -7580,42 +7813,43 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const b = App.batch;
     if (!b.cart || !b.cart.length) { toast('담아둔 품목이 없습니다.', true); return; }
     const date = b.date || App.date;
-    const rec = Object.assign({ date: date }, (S().ledger || {})[date] || {});
-    ['inbound', 'returns', 'waste', 'memo', 'fixed', 'packInbound', 'packReturns', 'packWaste', 'packUsage', 'packFixed']
-      .forEach(k => { rec[k] = Object.assign({}, rec[k] || {}); });
     const total = b.cart.length;
-    b.cart.forEach(line => {
-      const name = line.name, qty = num(line.qty);
-      if (!(qty > 0)) return;
-      if (line.kind === 'adjust') {
-        if (line.isPack) rec.packFixed[name] = qty; else rec.fixed[name] = qty;
-      } else {
-        const key = line.isPack
-          ? (line.kind === 'inbound' ? 'packInbound' : line.kind === 'return' ? 'packReturns'
-            : line.kind === 'usage' ? 'packUsage' : 'packWaste')
-          : (line.kind === 'inbound' ? 'inbound' : line.kind === 'return' ? 'returns' : 'waste');
-        rec[key][name] = num(rec[key][name]) + qty;
-        /* 그 날짜에 재고를 직접 박아 둔 값(실사·마감)이 있으면 그 값도 같이 움직인다 */
-        const fx = line.isPack ? 'packFixed' : 'fixed';
-        if (rec[fx][name] != null) rec[fx][name] = num(rec[fx][name]) + (line.kind === 'inbound' ? qty : -qty);
-      }
-      if (line.memo) {
-        const prev = String(rec.memo[name] || '');
-        if (prev.indexOf(line.memo) < 0) rec.memo[name] = (prev ? prev + ' · ' : '') + line.memo;
-      }
-    });
-    rec.closed = false;
     try {
-      await api('saveLedger', { date: date, ledger: rec });
-      S().ledger[date] = rec;
-      App._stockCache = {}; clearAutoPackCache();
+      /* v46 — 서버 최신 기록 위에 입력한 수량만 더한다 (다른 기기 입고·사용량이 사라지지 않게) */
+      const r = await pushLedger(date, (rec) => {
+        ['inbound', 'returns', 'waste', 'memo', 'fixed', 'packInbound', 'packReturns', 'packWaste', 'packUsage', 'packFixed']
+          .forEach(k => { rec[k] = Object.assign({}, rec[k] || {}); });
+        b.cart.forEach(line => {
+          const name = line.name, qty = num(line.qty);
+          if (!(qty > 0)) return;
+          if (line.kind === 'adjust') {
+            if (line.isPack) rec.packFixed[name] = qty; else rec.fixed[name] = qty;
+          } else {
+            const key = line.isPack
+              ? (line.kind === 'inbound' ? 'packInbound' : line.kind === 'return' ? 'packReturns'
+                : line.kind === 'usage' ? 'packUsage' : 'packWaste')
+              : (line.kind === 'inbound' ? 'inbound' : line.kind === 'return' ? 'returns' : 'waste');
+            rec[key][name] = num(rec[key][name]) + qty;
+            /* 그 날짜에 재고를 직접 박아 둔 값(실사·마감)이 있으면 그 값도 같이 움직인다 */
+            const fx = line.isPack ? 'packFixed' : 'fixed';
+            if (rec[fx][name] != null) rec[fx][name] = num(rec[fx][name]) + (line.kind === 'inbound' ? qty : -qty);
+          }
+          if (line.memo) {
+            const prev = String(rec.memo[name] || '');
+            if (prev.indexOf(line.memo) < 0) rec.memo[name] = (prev ? prev + ' · ' : '') + line.memo;
+          }
+        });
+        rec.closed = false;
+        return rec;
+      });
       if (App.date !== date) {
         App.date = date;
         try { localStorage.setItem(LS.date, date); } catch (e) { /* 무시 */ }
       }
       closeModal();
       renderAll();
-      toast(`${dateLabel(date)} 수불일지에 ${total}건을 반영했습니다.`);
+      toast(`${dateLabel(date)} 수불일지에 ${total}건을 반영했습니다.`
+        + (r.merged ? ' (다른 기기가 먼저 넣은 값도 함께 남겼습니다)' : ''));
     } catch (e) { toast(e.message, true); }
   }
 
@@ -9851,23 +10085,25 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     picked.forEach(it => { (byDate[it.date] = byDate[it.date] || []).push(it); });
     const dates = Object.keys(byDate).sort();
     try {
-      dates.forEach(date => {
-        const rec = Object.assign({ date: date }, (S().ledger || {})[date] || {});
-        rec.inbound = Object.assign({}, rec.inbound || {});
-        rec.fixed = Object.assign({}, rec.fixed || {});
-        rec.memo = Object.assign({}, rec.memo || {});
-        byDate[date].forEach(it => {
-          const kg = round(num(it.kg), 3);
-          rec.inbound[it.name] = round(num(rec.inbound[it.name]) + kg, 3);
-          if (rec.fixed[it.name] != null) rec.fixed[it.name] = round(num(rec.fixed[it.name]) + kg, 3);
-          if (!rec.memo[it.name]) rec.memo[it.name] = '주간 발주 입고';
-        });
-        rec.closed = false;
-        S().ledger = S().ledger || {};
-        S().ledger[date] = rec;
-      });
+      /* v46 — 날짜마다 서버 최신 기록에 입고만 더한다 (다른 기기가 넣은 입고·사용량 위에 얹음) */
+      let mergedAny = false;
+      await freshServer('ledger');          /* 날짜가 여러 개라 최신본은 한 번만 받아 온다 */
       for (let i = 0; i < dates.length; i++) {
-        await api('saveLedger', { date: dates[i], ledger: S().ledger[dates[i]] });
+        const date = dates[i];
+        const r = await pushLedger(date, (rec) => {
+          rec.inbound = Object.assign({}, rec.inbound || {});
+          rec.fixed = Object.assign({}, rec.fixed || {});
+          rec.memo = Object.assign({}, rec.memo || {});
+          byDate[date].forEach(it => {
+            const kg = round(num(it.kg), 3);
+            rec.inbound[it.name] = round(num(rec.inbound[it.name]) + kg, 3);
+            if (rec.fixed[it.name] != null) rec.fixed[it.name] = round(num(rec.fixed[it.name]) + kg, 3);
+            if (!rec.memo[it.name]) rec.memo[it.name] = '주간 발주 입고';
+          });
+          rec.closed = false;
+          return rec;
+        }, { fresh: false });
+        if (r.merged) mergedAny = true;
       }
       App._stockCache = {}; clearAutoPackCache();
       const store = receivedStore();
@@ -9878,11 +10114,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
           date: d, name: it.name, kg: round(num(it.kg), 3), isPack: false
         }))), []) };
       try { localStorage.setItem(LS.orderReceived, JSON.stringify(store)); } catch (e) { /* 무시 */ }
+      pushAux('orderReceived');      /* 반영 표시를 다른 기기에도 (v46) — 같은 입고를 또 더하지 않게 */
       closeModal();
       renderLedger(); renderOrder();
       toast('수불일지에 입고를 반영했습니다 — ' +
         dates.map(d => `${monthDay(d)}(${weekday(d)}) ${byDate[d].length}건`).join(' · ') +
-        ' (실수면 [↩️ 입고 되돌리기])');
+        ' (실수면 [↩️ 입고 되돌리기])' + (mergedAny ? ' · 다른 기기가 먼저 넣은 값도 함께 남겼습니다' : ''));
     } catch (e) { toast(e.message, true); }
   }
 
@@ -9907,32 +10144,32 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     st.items.forEach(it => { (byDate[it.date] = byDate[it.date] || []).push(it); });
     const dates = Object.keys(byDate).sort();
     try {
-      dates.forEach(date => {
-        const rec = Object.assign({ date: date }, (S().ledger || {})[date] || {});
-        rec.inbound = Object.assign({}, rec.inbound || {});
-        rec.fixed = Object.assign({}, rec.fixed || {});
-        rec.memo = Object.assign({}, rec.memo || {});
-        byDate[date].forEach(it => {
-          const kg = round(num(it.kg), 3);
-          rec.inbound[it.name] = Math.max(0, round(num(rec.inbound[it.name]) - kg, 3));
-          if (rec.inbound[it.name] === 0) delete rec.inbound[it.name];
-          /* 입고 때 같이 움직인 실사 고정값도 같은 만큼 돌린다 */
-          if (rec.fixed[it.name] != null) rec.fixed[it.name] = round(num(rec.fixed[it.name]) - kg, 3);
-          if (String(rec.memo[it.name] || '') === '주간 발주 입고') delete rec.memo[it.name];
-          if (!Object.keys(rec.memo).length) delete rec.memo;
-        });
-        rec.closed = false;
-        S().ledger = S().ledger || {};
-        S().ledger[date] = rec;
-      });
+      await freshServer('ledger');          /* 날짜가 여러 개라 최신본은 한 번만 */
       for (let i = 0; i < dates.length; i++) {
-        await api('saveLedger', { date: dates[i], ledger: S().ledger[dates[i]] });
+        const date = dates[i];
+        await pushLedger(date, (rec) => {
+          rec.inbound = Object.assign({}, rec.inbound || {});
+          rec.fixed = Object.assign({}, rec.fixed || {});
+          rec.memo = Object.assign({}, rec.memo || {});
+          byDate[date].forEach(it => {
+            const kg = round(num(it.kg), 3);
+            rec.inbound[it.name] = Math.max(0, round(num(rec.inbound[it.name]) - kg, 3));
+            if (rec.inbound[it.name] === 0) delete rec.inbound[it.name];
+            /* 입고 때 같이 움직인 실사 고정값도 같은 만큼 돌린다 */
+            if (rec.fixed[it.name] != null) rec.fixed[it.name] = round(num(rec.fixed[it.name]) - kg, 3);
+            if (String(rec.memo[it.name] || '') === '주간 발주 입고') delete rec.memo[it.name];
+            if (!Object.keys(rec.memo).length) delete rec.memo;
+          });
+          rec.closed = false;
+          return rec;
+        }, { fresh: false });
       }
       App._stockCache = {}; clearAutoPackCache();
       st.undone = true;
       st.undoneAt = new Date().toISOString();
       store[base] = st;
       try { localStorage.setItem(LS.orderReceived, JSON.stringify(store)); } catch (e) { /* 무시 */ }
+      pushAux('orderReceived');      /* 되돌림도 다른 기기에 알린다 (v46) */
       closeModal();
       renderLedger(); renderOrder();
       toast('입고 반영을 되돌렸습니다 — ' +
@@ -11513,32 +11750,43 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   async function applyCloseStock() {
     const plan = App.closing && App.closing.plan;
     if (!plan) { toast('먼저 [미리보기]를 눌러 주세요.', true); return; }
-    const touched = {};
     const targets = [];
+    const byDate = {};
     let itemN = 0, dayN = 0;
     plan.items.forEach(it => {
       if (it.note === 'same' || !it.parts.length) return;
       itemN++;
       targets.push(it);
       it.parts.forEach(p => {
-        const rec = Object.assign({ date: p.date }, (S().ledger || {})[p.date] || {});
-        rec.usage = Object.assign({}, rec.usage || {});
-        rec.fixed = Object.assign({}, rec.fixed || {});
-        rec.memo = Object.assign({}, rec.memo || {});
-        rec.usage[it.name] = Math.max(0, round(p.next == null ? num(p.usage) + num(p.delta) : num(p.next), 4));
-        delete rec.fixed[it.name];           /* 이 원료의 실사 고정값은 사용량으로 맞춤 */
-        if (!rec.memo[it.name]) rec.memo[it.name] = it.basis ? '실재고 맞춤 · ' + it.basis : '실재고 맞춤';
-        rec.closed = false;
-        if (!Object.keys(rec.fixed).length) delete rec.fixed;
-        touched[p.date] = rec;
+        (byDate[p.date] = byDate[p.date] || []).push({
+          name: it.name,
+          qty: Math.max(0, round(p.next == null ? num(p.usage) + num(p.delta) : num(p.next), 4)),
+          memo: it.basis ? '실재고 맞춤 · ' + it.basis : '실재고 맞춤'
+        });
         dayN++;
       });
     });
     if (!itemN) { toast('맞출 차이가 없습니다.', true); return; }
     try {
-      const dates = Object.keys(touched).sort();
-      for (let i = 0; i < dates.length; i++) await api('saveLedger', { date: dates[i], ledger: touched[dates[i]] });
-      dates.forEach(d => { S().ledger[d] = touched[d]; });
+      const dates = Object.keys(byDate).sort();
+      /* v46 — 날짜마다 서버 최신 기록에 이 품목의 사용량만 얹는다 (다른 기기 입고·사용량 보존) */
+      await freshServer('ledger');        /* 날짜가 여러 개라 최신본은 한 번만 */
+      for (let i = 0; i < dates.length; i++) {
+        const d = dates[i];
+        await pushLedger(d, (rec) => {
+          rec.usage = Object.assign({}, rec.usage || {});
+          rec.fixed = Object.assign({}, rec.fixed || {});
+          rec.memo = Object.assign({}, rec.memo || {});
+          byDate[d].forEach(x => {
+            rec.usage[x.name] = x.qty;
+            delete rec.fixed[x.name];           /* 이 원료의 실사 고정값은 사용량으로 맞춤 */
+            if (!rec.memo[x.name]) rec.memo[x.name] = x.memo;
+          });
+          rec.closed = false;
+          if (!Object.keys(rec.fixed).length) delete rec.fixed;
+          return rec;
+        }, { fresh: false });
+      }
       App._stockCache = {}; clearAutoPackCache();
       /* 실제로 맞았는지 확인 — 안 맞는 원료가 있으면 숨기지 않고 알린다 */
       const after = ledgerRows(App.date).rows;
@@ -11579,9 +11827,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   };
   /* 작성일자 — 원본 수불일지는 2026.12.03 처럼 띄어쓰기 없이 적는다(생산일보는 2026. 12.03) */
   const lgDate = (iso) => (iso ? String(iso).split('-').join('.') : '');
-  function buildLedgerSheet() {
-    const { rows } = ledgerRows(App.date);
-    const packs = packRows(App.date);
+  /* 수불일지 한 장 — date 를 주면 그 날짜 기준으로 만든다(전체 인쇄·월간 엑셀에서 날짜를 바꿔 가며 쓴다).
+     date 를 안 주면 지금 화면 날짜(App.date). App.date 는 건드리지 않는다. */
+  function buildLedgerSheet(date) {
+    const day = date || App.date;
+    const { rows } = ledgerRows(day);
+    const packs = packRows(day);
     const matRows = rows.map(r => `<tr class="d">
         <td>${esc(r.name)}</td><td class="n">${lgNum2(r.prev)}</td>
         <td class="n">${r.inbound ? lgNum2(r.inbound) : ''}</td><td class="n">${r.usage ? lgNum2(r.usage) : ''}</td>
@@ -11601,7 +11852,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
           <th class="t" style="height:3.5mm">작 성</th><th class="t" style="height:3.5mm">승 인</th>
         </tr>
         <tr><td class="sig"></td><td class="sig"></td></tr>
-        <tr><th>작성일자</th><td colspan="5" class="t lg-date">${esc(lgDate(App.date))}</td></tr>
+        <tr><th>작성일자</th><td colspan="5" class="t lg-date">${esc(lgDate(day))}</td></tr>
         <tr class="g"><th class="g">제품명</th><th class="g">전일재고(KG)</th><th class="g">입고량(KG)</th><th class="g">사용량(KG)</th><th class="g">재고량(KG)</th><th class="g">비고</th></tr>
         <tbody>${matRows}</tbody>
       </table>
@@ -11612,6 +11863,24 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       </table>
     </div>`;
   }
+  /* [전체 인쇄] — 이 달 기록이 있는 모든 날짜의 수불일지를 날짜순으로 한 번에 (v46 · 2026-12-11)
+     기준은 [월간 엑셀]의 '기록 있는 날만'과 같다(ledgerHasRecord) — 빈 주말·공휴일은 빠진다. */
+  function ledgerPrintDays(date) {
+    const md = monthDays(date || App.date);
+    return md.days.filter(d => ledgerHasRecord(d));
+  }
+  function ledgerPrintAllHtml(date) {
+    const days = ledgerPrintDays(date);
+    if (!days.length) return '';
+    return days.map(d => `<div class="print-page">${buildLedgerSheet(d)}</div>`).join('');
+  }
+  function printAllLedger() {
+    const days = ledgerPrintDays(App.date);
+    if (!days.length) { toast('인쇄할 수불일지가 없습니다.', true); return; }
+    printHtml(ledgerPrintAllHtml(App.date));
+    toast(`${monthDays(App.date).m}월 수불일지 ${days.length}일치를 인쇄합니다.`);
+  }
+
   /* 수불일지 엑셀 본문 — 표 2개(원료 / 포장재), 포장재표는 새 쪽에서 시작 */
   function buildLedgerExcelBody() {
     const { rows } = ledgerRows(App.date);
@@ -12060,6 +12329,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     /* [💾 저장] — 지금 날짜 수불일지를 시트에 올리고 날짜 탭에 남긴다 */
     $('#btnSaveLedger').addEventListener('click', saveLedgerNow);
     $('#btnPrintLedger').addEventListener('click', () => printHtml(buildLedgerSheet()));
+    const btnPrintAllLg = $('#btnPrintAllLedger');
+    if (btnPrintAllLg) btnPrintAllLg.addEventListener('click', printAllLedger);
     $('#ledgerTable').addEventListener('click', e => {
       /* 행 앞 ＋/－ 버튼은 없앴다 — 입고·반품·폐기·재고 수정은 상단 [📦 입고·반품·폐기] 한 곳에서 */
       if (e.target.closest('[data-adjust]')) openBatchModal();
@@ -12256,6 +12527,14 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') autoPull();
     });
+    /* v46 — 창을 계속 켜 두어도(PC 사무실) 60초마다 조용히 최신 자료를 받는다.
+       입력 팝업·저장 중이면 autoPull 이 알아서 건너뛰고, 보고 있지 않은 탭에서는 요청하지 않는다. */
+    setInterval(() => {
+      if (document.visibilityState === 'visible') autoPull();
+    }, 60000);
+    /* 오늘이 아닌 날짜 안내 띠의 [오늘로 이동] */
+    const btnToday = $('#btnGoToday');
+    if (btnToday) btnToday.addEventListener('click', () => goDate(todayISO()));
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
   }
 
@@ -12777,7 +13056,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   window.__SP_APP__.sync = {
     pull: autoPull, blocked: autoPullBlocked,
     at: () => App._pullAt || 0, setAt: (v) => { App._pullAt = v || 0; },
-    net: () => App._netBusy || 0, typing: snapshotTyping
+    net: () => App._netBusy || 0, typing: snapshotTyping,
+    /* v46 — 다중 기기 충돌 방어 (테스트 핸들) */
+    refreshed: () => (App._pullRefreshed || []).slice(),
+    formsBase: () => App.formsBase, dirty: formDirty, changed: changedReportFields,
+    reconcile: reconcileAfterPull,
+    pastBar: () => { const b = $('#pastDateBar'); return b ? { hidden: b.hidden, text: ($('#pastDateText') || {}).textContent || '' } : null; }
   };
   /* 👥 직원 명단·연차 담기 — 테스트에서 직접 다루는 핸들 (명단은 localStorage 에만) */
   window.__SP_APP__.staff = {
@@ -12832,6 +13116,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     addDate: applyDateAdd, openAdd: openDateAdd, toggleAll: toggleLedgerAllDates,
     removeDate: removeAddedDateTab, suggestDate: suggestLedgerDate,
     save: saveLedgerNow, dayXlsx: exportDayLedgerXlsx,
+    /* v46 — 전체 인쇄(기록 있는 모든 날짜) · 서버 최신본에 칸만 얹는 저장 (테스트 핸들) */
+    printAll: printAllLedger, printAllHtml: ledgerPrintAllHtml, printDays: ledgerPrintDays,
+    push: pushLedger, fresh: freshServer, sheetOf: buildLedgerSheet,
     /* v16 — 월말 마감 [➕ 합산] (테스트에서 직접 다루는 핸들) */
     closeOpen: openMonthClose, ccCalc: ccCalc, ccPack: ccPackKg, ccStore: ccStore, packShort: packShort
   };
