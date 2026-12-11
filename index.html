@@ -3619,6 +3619,60 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     mixInput: input ? input.mixInput : '', rpm: input ? input.rpm : '', machineHours: input ? input.machineHours : ''
   });
 
+  /* ───────── 찹쌀모나카 사입 과자(찹쌀피) 자동 차감 (v44 · 2026-12-11) ─────────
+     찹쌀모나카는 공장에서 굽는 과자가 아니라 사입한 찹쌀피를 쓴다. 생산일보에 적은
+     P박스(×448ea)만큼 수불일지 원재료 사용량에 넣는다 — 사용자가 확정한 규칙:
+       투입한 P박스 기준(실제 쓴 개수 · 448개입 환산) · 낱개(ea) 차감
+     · 일반 모나카(우유·초코)는 공장에서 직접 구우므로 이 차감이 없다 — /찹쌀/ 인 품목만.
+     · 원료 이름은 코드에 적지 않는다 — 비공개 자료(레시피 cookieName·원부재료 목록)에서만 고른다.
+       (대외비 0건 유지: 이 파일에는 이름이 한 글자도 남지 않는다) */
+  const GLUT_PER_PBOX = 448;                 /* 찹쌀모나카 1P박스 = 448개입 (v42 에서 확정) */
+  /* 낱개(ea)로 세는 원료인가 — 이름에 (ea)·(개) 가 붙었거나 단위가 ea·개 */
+  function isEaMaterial(ing) {
+    if (!ing) return false;
+    return /[([{]\s*(?:ea|개|매)\s*[)\]}]/i.test(String(ing.name || ''))
+      || /^(?:ea|개|매)$/i.test(String(ing.unit || '').trim());
+  }
+  /* 차감할 개수 — P박스 × 448 (저장본의 cookieEa 가 있으면 그것이 우선: 이미 P박스 × 개입수) */
+  function glutWaferEa(rep) {
+    /* 생산량이 0인 빈 시트는 아직 쓴 것이 아니다 — 믹스 차감과 같은 기준(v34) */
+    if (!(num(rep && rep.produced, 0) > 0)) return 0;
+    const saved = num(rep && rep.cookieEa, 0);
+    if (saved > 0) return Math.round(saved);
+    const p = num(rep && rep.cookiePboxes, 0);
+    const raw = num(rep && rep.cookiePerPbox, 0);
+    const perPbox = (raw && raw !== 330) ? raw : GLUT_PER_PBOX;   /* 330 은 일반 모나카 기본값 → 찹쌀은 448 */
+    return p > 0 ? Math.round(p * perPbox) : 0;
+  }
+  /* 차감할 원재료 이름 — 비공개 원부재료 목록에서만 고른다 */
+  function glutWaferIngKey(names) {
+    const mats = (S().ingredients || []).filter(i => i.group === 'material');
+    const trackedMats = mats.filter(i => i.tracked !== false);
+    const best = (list) => {
+      const cands = list.filter(i => /찹쌀/.test(String(i.name || '')) && /(피|과자)/.test(String(i.name || '')));
+      if (!cands.length) return null;
+      /* 낱개(ea)로 세는 원료 우선, 그다음 '피'(사입 웨이퍼) 이름 우선 */
+      const score = (i) => (isEaMaterial(i) ? 2 : 0) + (/피/.test(String(i.name || '')) ? 1 : 0);
+      return cands.slice().sort((a, b) => score(b) - score(a))[0].name;
+    };
+    /* 1) 레시피·일보에 적힌 과자 이름이 그대로 '재고관리' 원료면 그것
+          (이름만 같은 재고외 원료가 있으면 수불일지에 안 보이므로 건너뛴다) */
+    for (const n of names) {
+      const c = canonName(n);
+      if (!c) continue;
+      const hit = trackedMats.find(i => i.name === c);
+      if (hit) return hit.name;
+    }
+    /* 2) 재고관리 원료 중 이름에 찹쌀 + (피|과자) 가 있는 것 */
+    const t = best(trackedMats);
+    if (t) return t;
+    /* 3) 재고관리 원료에 없으면 원부재료 전체 → 그래도 없으면 적힌 이름 그대로 */
+    const any = best(mats);
+    if (any) return any;
+    for (const n of names) { const c = canonName(n); if (c) return c; }
+    return canonName('찹쌀피');
+  }
+
   /* 날짜별 자동 사용량(kg) — 생산일보에서 합산 */
   function autoUsage(date) {
     const out = {};
@@ -3627,8 +3681,16 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const prod = productById(rep.productId);
       if (!prod) return;
       if (prod.kind === 'icecream') {
-        const mixName = prod.mixIngredient || (recipeById(prod.recipeId) || {}).params?.mixIngredient;
+        const rp = (recipeById(prod.recipeId) || {}).params || {};
+        const mixName = prod.mixIngredient || rp.mixIngredient;
         if (mixName) out[canonName(mixName)] = (out[canonName(mixName)] || 0) + num(rep.mixKg);
+        /* 찹쌀모나카 — 사입 찹쌀피를 P박스 × 448ea 만큼 낱개로 뺀다 (v44) */
+        const isGlut = /찹쌀/.test(String(prod.name || '') + String(rep.cookieName || '') + String(rp.cookieName || ''));
+        if (isGlut) {
+          const usedEa = glutWaferEa(rep);
+          const waferIngKey = glutWaferIngKey([rep.cookieName, rp.cookieName]);
+          if (usedEa > 0 && waferIngKey) out[waferIngKey] = (out[waferIngKey] || 0) + usedEa;
+        }
         return;
       }
       (rep.items || []).forEach(it => {
@@ -3880,6 +3942,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         waste: num((rec.waste || {})[name]),
         usage: hasManual ? num(rec.usage[name]) : num(auto[name]),
         auto: num(auto[name]),
+        /* 낱개(ea)로 세는 원료 — kg 합계(KPI)에서 뺀다 (v44: 찹쌀피 낱개 차감) */
+        ea: isEaMaterial(ing),
         manual: hasManual && !fixed,
         /* 기록된 사용량이면 실사(고정) 재고가 걸려 있어도 ✎ 를 붙인다(자동 아님을 보이게) */
         manualRaw: hasManual,
@@ -6149,7 +6213,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
 
     $('#ledgerTable').innerHTML = head + '<tbody>' + body + packHtml + '</tbody>';
 
-    const totalUse = rows.reduce((s, r) => s + r.usage, 0);
+    /* 원료 사용 합계는 kg 단위 원료만 — 낱개(ea)로 세는 원료(사입 과자 등)는 섞이면 안 된다 */
+    const totalUse = rows.filter(r => !r.ea).reduce((s, r) => s + r.usage, 0);
     const lowRows = rows.filter(r => r.stock <= 0);
     const matRet = rows.reduce((s, r) => s + r.returns, 0), matWaste = rows.reduce((s, r) => s + r.waste, 0);
     const packRet = packs.reduce((s, p) => s + p.returns, 0), packWaste = packs.reduce((s, p) => s + p.waste, 0);
