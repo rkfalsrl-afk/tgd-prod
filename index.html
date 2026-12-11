@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v50">
+<meta name="app-version" content="v51">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -1689,7 +1689,7 @@ table.tbl.test-mat-tbl{min-width:0}
     <div class="topbar-right">
       <div class="datebox">
         <label for="dateInput">작업일</label>
-        <input type="date" id="dateInput">
+        <input type="date" id="dateInput" min="2020-01-01" max="2099-12-31">
       </div>
       <div class="userchip" id="userChip">
         <span class="avatar" id="userAvatar">·</span>
@@ -1954,6 +1954,26 @@ table.tbl.test-mat-tbl{min-width:0}
 (function () {
   'use strict';
 
+  /* ── 작업일 검증 (v51) ─────────────────────────────────────────────
+     날짜 input 이 글자 칸으로 열리는 환경(안드로이드 웹뷰·구형 브라우저)에서는
+     '202612-10-11' 같은 값이 그대로 들어와 화면이 '202612. 10. 11 (undefined)' 로
+     깨지고, 그 깨진 날짜가 저장·조회까지 따라갔다. 아래 규칙에 맞는 날짜만 받는다.
+       · YYYY-MM-DD (월·일은 2026-1-5 처럼 한 자리도 받아 2026-01-05 로 맞춘다)
+       · 연도 2020~2099
+       · 달력에 실제로 있는 날(2026-02-30 같은 날은 받지 않는다) */
+  const DATE_MIN_YEAR = 2020;
+  const DATE_MAX_YEAR = 2099;
+  function normalizeISODate(v) {
+    const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(v == null ? '' : v).trim());
+    if (!m) return '';
+    const y = Number(m[1]), mo = Number(m[2]), da = Number(m[3]);
+    if (y < DATE_MIN_YEAR || y > DATE_MAX_YEAR) return '';
+    if (mo < 1 || mo > 12 || da < 1 || da > 31) return '';
+    const dt = new Date(Date.UTC(y, mo - 1, da));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== da) return '';
+    return y + '-' + String(mo).padStart(2, '0') + '-' + String(da).padStart(2, '0');
+  }
+
   const LS = {
     api: 'sp_api_url',
     date: 'sp_last_date',
@@ -1993,7 +2013,8 @@ table.tbl.test-mat-tbl{min-width:0}
     token: null,
     state: null,
     user: null,
-    date: localStorage.getItem(LS.date) || todayISO(),
+    /* 저장된 작업일도 검증한다 — 깨진 값이 남아 있으면 오늘로 연다 (v51) */
+    date: normalizeISODate(localStorage.getItem(LS.date)) || todayISO(),
     tab: 'report',
     mock: false,
     loggingIn: false,
@@ -2552,44 +2573,49 @@ table.tbl.test-mat-tbl{min-width:0}
     return new Date(d.getTime() - off).toISOString().slice(0, 10);
   }
   function dateLabel(iso) {
-    if (!iso) return '';
-    const [y, m, d] = iso.split('-');
+    const s = normalizeISODate(iso);
+    if (!s) return '';
+    const [y, m, d] = s.split('-');
     return `${y}. ${m}. ${d}`;
   }
   /* 엑셀 양식 표기: 2026. 12.03 */
   function dateExcel(iso) {
-    if (!iso) return '';
-    const [y, m, d] = iso.split('-');
+    const s = normalizeISODate(iso);
+    if (!s) return '';
+    const [y, m, d] = s.split('-');
     return `${y}. ${m}.${d}`;
   }
   function weekday(iso) {
     const names = ['일', '월', '화', '수', '목', '금', '토'];
-    return names[new Date(iso + 'T00:00:00').getDay()];
+    const s = normalizeISODate(iso);
+    if (!s) return '';
+    const d = new Date(s + 'T00:00:00');
+    return isNaN(d.getTime()) ? '' : names[d.getDay()];
   }
 
-  function toast(msg, isErr) {
+  function toast(msg, isErr, ms) {
     const el = $('#toast');
     el.textContent = msg;
     el.className = 'show' + (isErr ? ' err' : '');
     clearTimeout(toast._t);
-    toast._t = setTimeout(() => { el.className = ''; }, 2600);
+    toast._t = setTimeout(() => { el.className = ''; }, ms || 2600);
   }
 
   /* ───────── API ───────── */
   /* 저장 요청이 날아가 있는 동안은 App._netBusy 가 1 이상이다 — 창 전환 자동 동기화가
      저장 중에 끼어들어 자료를 갈아치우지 않게 하려고 센다. (2026-12-08) */
-  async function api(action, payload) {
+  async function api(action, payload, opts) {
     if (App.mock) return mockApi(action, payload);
     if (!App.api) throw new Error('연결 주소가 없습니다. 연결 설정에서 Apps Script 주소를 넣어 주세요.');
     const writing = action !== 'getAll';
     if (writing) App._netBusy = (App._netBusy || 0) + 1;
     try {
-      return await apiCall(action, payload);
+      return await apiCall(action, payload, opts);
     } finally {
       if (writing) App._netBusy = Math.max(0, (App._netBusy || 1) - 1);
     }
   }
-  async function apiCall(action, payload) {
+  async function apiCall(action, payload, opts) {
     const body = JSON.stringify(Object.assign({ action: action, token: App.token }, payload || {}));
     let res;
     try {
@@ -2619,9 +2645,14 @@ table.tbl.test-mat-tbl{min-width:0}
       throw err;
     }
     if (!json || json.ok !== true) {
-      const err = new Error((json && json.error) || '요청 실패');
+      /* 호출한 쪽이 실패 응답을 직접 다뤄야 할 때(냉동실 연동 안내 등)는 던지지 않고 그대로 넘긴다 (v51)
+         — 전에는 여기서 곧바로 throw 해서 "서버가 준 안내(res.message·forbidden 등)" 가
+           쓰이지 못하고 '요청 실패' 만 보였다. */
+      if (opts && opts.allowFail) return json || { ok: false };
+      const err = new Error((json && (json.error || json.message)) || '요청 실패');
       /* 서버가 알려 준 사유 코드(unauthorized·locked·bad_pin …)를 그대로 실어 보낸다 */
       err.code = json && json.code;
+      err.payload = json || null;
       throw err;
     }
     return json;
@@ -4881,7 +4912,7 @@ table.tbl.test-mat-tbl{min-width:0}
         <p class="hint" style="margin-top:12px">저장본을 지우면 수불일지 사용량과 재고에서도 빠집니다. 그대로 두면 일보 목록에 ‘목록에서 뺌’으로 남습니다.</p>
       </div>
       <div class="modal-f">
-        <button class="btn" data-close>목록에서만 뺴기</button>
+        <button class="btn" data-close>목록에서만 빼기</button>
         <button class="btn danger" id="delSavedOk">저장본도 삭제</button>
       </div>`);
     $('#delSavedOk').addEventListener('click', () => { deleteSavedReports(ids); });
@@ -7277,7 +7308,18 @@ table.tbl.test-mat-tbl{min-width:0}
   }
   /* 날짜 바꾸기 — 상단 작업일·날짜 탭·발주 입고가 모두 이 함수를 지난다 */
   function goDate(date) {
-    const d = date || todayISO();
+    const prev = App.date;
+    const raw = String(date == null ? '' : date).trim();
+    const d = raw ? normalizeISODate(raw) : todayISO();
+    if (!d) {
+      /* 쓸 수 없는 날짜 — 직전 정상 날짜로 되돌리고 알린다 (v51)
+         (깨진 값이 그대로 들어가면 '202612. 10. 11 (undefined)' 처럼 보이고
+          다른 날 일보에 값이 적힐 수 있다) */
+      const inp = $('#dateInput');
+      if (inp) inp.value = prev || '';
+      toast(`'${raw || '(빈칸)'}' 은(는) 쓸 수 없는 날짜입니다. 2020~2099년 날짜를 2026-12-11 처럼 넣어 주세요 — ${dateLabel(prev) || '직전 날짜'} 그대로 둡니다.`, true, 5200);
+      return;
+    }
     if (d !== App.date) {
       App.date = d;
       try { localStorage.setItem(LS.date, d); } catch (e) { /* 무시 */ }
@@ -8617,13 +8659,14 @@ table.tbl.test-mat-tbl{min-width:0}
         rec.closed = false;
         return rec;
       });
-      if (App.date !== date) {
-        App.date = date;
-        try { localStorage.setItem(LS.date, date); } catch (e) { /* 무시 */ }
+      const rcvDate = normalizeISODate(date) || App.date;
+      if (App.date !== rcvDate) {
+        App.date = rcvDate;
+        try { localStorage.setItem(LS.date, rcvDate); } catch (e) { /* 무시 */ }
       }
       closeModal();
       renderAll();
-      toast(`${dateLabel(date)} 수불일지에 ${total}건을 반영했습니다.`
+      toast(`${dateLabel(rcvDate)} 수불일지에 ${total}건을 반영했습니다.`
         + (r.merged ? ' (다른 기기가 먼저 넣은 값도 함께 남겼습니다)' : ''));
     } catch (e) { toast(e.message, true); }
   }
@@ -12667,7 +12710,7 @@ table.tbl.test-mat-tbl{min-width:0}
     const list = $('#dtpList');
     if (list) list.innerHTML = days.map(d => {
       const on = pick.indexOf(d) >= 0;
-      return `<button type="button" class="dtp-row ${on ? 'on' : 'off'}" data-dtp-d="${d}" aria-pressed="${on}" aria-label="${esc(ledgerPrintLabel(d))} ${on ? '인쇄에 넣음' : '인쇄에서 뺴'}">
+      return `<button type="button" class="dtp-row ${on ? 'on' : 'off'}" data-dtp-d="${d}" aria-pressed="${on}" aria-label="${esc(ledgerPrintLabel(d))} ${on ? '인쇄에 넣음' : '인쇄에서 빼'}">
         <span class="chk">${on ? '✔' : ''}</span>
         <span class="nm">${esc(ledgerPrintLabel(d))}</span>
         ${d === today ? '<span class="tag">오늘</span>' : ''}
@@ -13618,15 +13661,36 @@ table.tbl.test-mat-tbl{min-width:0}
   /* 전병 줄 판단 — 전병 생산량은 패키지 수로 넣고, 알림 문구도 '패키지'로 보여 준다 (v41) */
   const isJeonRow = (p) => String((p || {}).group || '').toLowerCase() === 'jeonbyeong' || catKeyOf(p) === 'jeonbyeong';
 
+  /* 냉동실 앱 연동이 안 됐을 때 — 서버가 준 사유 코드와 안내 문구를 그대로 살려 보여 준다 (v51)
+     · not_configured : 주소·토큰 설정을 아직 안 한 경우
+     · forbidden      : 두 앱의 SECRET_PROD_TOKEN 이 서로 다른 경우(냉동실 앱이 거절)
+     · bad_date       : 날짜 형식이 틀려 냉동실 앱이 받지 않은 경우
+     서버가 message·error 를 함께 주면 뒤에 덧붙여, 어느 값을 고쳐야 하는지 알 수 있게 한다. */
+  function freezerFail(res) {
+    const r = res || {};
+    const code = String(r.code == null ? '' : r.code).trim();
+    const given = String(r.message || r.error || '').trim();
+    let msg;
+    if (code === 'not_configured') {
+      msg = '냉동실 앱 연동 주소가 아직 설정되지 않았습니다. Code.gs 스크립트 속성의 FREEZER_API_URL에 냉동실 앱 주소를 넣어 주세요.';
+    } else if (code === 'forbidden' || code === 'unauthorized' || code === '401' || code === '403') {
+      msg = '냉동실 앱이 연동을 거절했습니다(토큰 불일치). 두 앱의 SECRET_PROD_TOKEN 값이 같은지 확인해 주세요.';
+    } else if (code === 'bad_date') {
+      msg = '작업일 형식이 잘못돼 냉동실 앱에 물어보지 못했습니다. 날짜를 다시 골라 주세요.';
+    } else if (/^http_\d+$/.test(code)) {
+      msg = '냉동실 앱이 응답하지 않습니다 (HTTP ' + code.slice(5) + '). 잠시 뒤 다시 시도해 주세요.';
+    } else {
+      msg = '냉동실 앱에서 가져오지 못했습니다.' + (code ? ' (' + code + ')' : '');
+    }
+    if (given && msg.indexOf(given) < 0) msg += ' — ' + given;
+    toast(msg, true, 6500);
+  }
+
   async function loadFromFreezer() {
     try {
-      const res = await api('fetchFreezerSummary', { date: App.date });
-      if (!res.ok) {
-        toast(res.code === 'not_configured'
-          ? '냉동실 앱 연동 주소가 아직 설정되지 않았습니다. Code.gs의 FREEZER_API_URL에 주소를 넣어 주세요.'
-          : '냉동실 앱에서 가져오지 못했습니다. (' + (res.code || 'error') + ')', true);
-        return;
-      }
+      /* 실패 응답(res.ok !== true)도 여기서 직접 받아 사유별 안내를 보여 준다 (v51) */
+      const res = await api('fetchFreezerSummary', { date: App.date }, { allowFail: true });
+      if (!res || res.ok !== true) { freezerFail(res); return { ok: false, code: (res && res.code) || 'error' }; }
       const list = res.items || [];
       if (!list.length) { toast('이 날짜의 냉동실 앱 생산 기록이 없습니다.'); return; }
       const plist = products();
@@ -13905,7 +13969,7 @@ table.tbl.test-mat-tbl{min-width:0}
       App.mockToken = 'mock-token';
       App.state = mock.state;
       App.user = mock.user || { name: '관리자', label: '관리자' };
-      App.date = mock.date || App.date;
+      App.date = normalizeISODate(mock.date) || App.date;
       // 미리보기: 잠금 화면을 건너뛰지 않고 비밀번호를 거쳐 들어간다 (mockPin)
       window.__SP_PIN__ = App.mockPin;
       setLockMsg('미리보기 데이터 · 비밀번호 ' + App.mockPin, true);
