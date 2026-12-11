@@ -13154,7 +13154,7 @@ table.tbl.test-mat-tbl{min-width:0}
         const p = anyProduct(id);
         return p ? `<div class="print-page">${buildReportSheet(p, formOf(id))}</div>` : '';
       }).filter(Boolean);
-      if (!sheets.length) { toast('인쇄할 생산일보가 없습니다.', true); return; }
+      if (!sheets.length) { toast('인쇄할 생산일보가 없습니다 — 🧪 제품테스트 일보는 그 일보를 연 뒤 [인쇄]로 찍습니다.', true); return; }
       printHtml(sheets.join(''));
     });
     $('#btnJsonReport').addEventListener('click', () => {
