@@ -9885,7 +9885,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       const row = lastDay.rows.find(x => x.name === name) || { stock: 0 };
       const book = num(row.stock);
       const real = lastFixedOf(name, false);
-      out.push([L(name), L(ing.unit || 'kg'), prevDate ? N(round(num(startMap[name]), 3)) : L(''), N(round(inb, 3)), N(round(use, 3)),
+      /* 단위 칸 — 낱개(ea)로 세는 원료는 'ea' 로 적는다(v44). 자료의 unit 이 kg 로 남아 있어도
+         숫자가 낱개이므로 그대로 kg 라 적으면 오해한다. */
+      out.push([L(name), L(isEaMaterial(ing) ? 'ea' : (ing.unit || 'kg')), prevDate ? N(round(num(startMap[name]), 3)) : L(''), N(round(inb, 3)), N(round(use, 3)),
         N(round(ret, 3)), N(round(book, 3)), real == null ? L('') : N(round(real, 3)),
         real == null ? L('') : N(round(book - real, 3))]);
     });
