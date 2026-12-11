@@ -7317,7 +7317,7 @@ table.tbl.test-mat-tbl{min-width:0}
           다른 날 일보에 값이 적힐 수 있다) */
       const inp = $('#dateInput');
       if (inp) inp.value = prev || '';
-      toast(`'${raw || '(빈칸)'}' 은(는) 쓸 수 없는 날짜입니다. 2020~2099년 날짜를 2026-12-11 처럼 넣어 주세요 — ${dateLabel(prev) || '직전 날짜'} 그대로 둡니다.`, true, 5200);
+      toast(`'${raw || '(빈칸)'}' — 쓸 수 없는 날짜입니다. 2020~2099년 날짜를 2026-12-11 처럼 넣어 주세요. ${dateLabel(prev) || '직전 날짜'} 그대로 둡니다.`, true, 5200);
       return;
     }
     if (d !== App.date) {
