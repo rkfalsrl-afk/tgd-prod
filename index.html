@@ -1009,6 +1009,16 @@ details.more .field{margin-top:10px}
 .ice-set-row input[type=number]{min-height:38px;padding:7px 9px;font-size:14px}
 .ice-set-row input[data-set-chg]{border-color:#f0c36d;background:#fffdf5}
 .ice-set-row input[data-set-chg]::placeholder{color:#b98a2b;font-weight:700}
+/* 🍦 아이스크림 출고 칸 — 박스 + 잔량 개 (v45) */
+.ice-box-row{display:flex;align-items:center;gap:4px;padding-right:8px}
+.ice-box-field{min-width:0}
+.ice-box-row input[type=number]{flex:1 1 0;width:100%;min-width:0;min-height:38px;padding:7px 6px;font-size:14px;text-align:center}
+.ice-box-row .unit{flex:0 0 auto;font-size:12px;font-weight:700;color:var(--ink2);white-space:nowrap}
+/* 좁은 화면(폰)에서는 이커머스·3P 칸을 위아래로 펼쳐 한 줄씩 크게 적게 한다 */
+@media (max-width:560px){
+  .ice-note > .inline.wrap{display:block}
+  .ice-box-field + .ice-box-field{margin-top:8px}
+}
 .ice-set-chg{min-height:38px;width:30px;border:1px solid var(--line);background:#fff;border-radius:8px;
   color:var(--ink2);font-weight:800;font-size:14px;cursor:pointer;line-height:1;padding:0}
 .ice-set-chg:hover{border-color:#b98a2b;background:#fffdf5;color:#92400e}
@@ -4164,10 +4174,49 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     ['inRemark', 'remark'], ['inStart', 'start'], ['inEnd', 'end'],
     /* 전병류 — 생산시간과 따로 적는 포장시간(원본 시트 '생산시간/포장시간' 칸) */
     ['inPackStart', 'packStart'], ['inPackEnd', 'packEnd'],
-    ['inPeople', 'people'], ['inMachine', 'machineHours'], ['inFreeze', 'freezeHours'],
-    /* 아이스크림 — 출고(3P·이커머스)와 프리저 셋팅값. 불량수량 칸은 없앴다. */
-    ['inP3', 'p3Qty'], ['inEcomQty', 'ecomQty']
+    ['inPeople', 'people'], ['inMachine', 'machineHours'], ['inFreeze', 'freezeHours']
+    /* 아이스크림 출고(3P·이커머스)는 박스·잔량 칸이라 여기서 다루지 않는다 — wireIceBoxInputs (v45) */
   ].concat(ICE_SETS.map(x => ['inSet_' + x.k, x.k]), ICE_SETS.map(x => ['inSetChg_' + x.k, x.k + 'Chg']));
+
+  /* ───────── 아이스크림 출고 단위 — 박스 + 잔량 개 (v45 · 2026-12-11) ─────────
+     냉동실 앱은 아이스크림 출고를 '몇 박스 몇 개'로 적는다(예: 이커머스 54박스 · 3P 50박스 45개).
+     생산일보도 같은 모양으로 적고 보여 주되, 저장·포장재 자동 계산은 지금처럼 낱개(ea)로 한다.
+       1박스 입수는 비공개 자료의 포장재 연결(packLinks)에서 읽는다 —
+         이커머스 = base 'ecom' 의 가장 큰 입수(80입 외박스) · 3P = base 'p3' 의 입수(100입 물류박스)
+       자료에 연결이 없을 때만 80·100 을 기본값으로 쓴다(앱 파일에는 규칙만 둔다). */
+  const ICE_BOX_FALLBACK = { ecom: 80, p3: 100 };
+  function iceBoxPer(prod) {
+    const out = { ecom: ICE_BOX_FALLBACK.ecom, p3: ICE_BOX_FALLBACK.p3 };
+    const links = packLinksOf(prod);
+    const ecomLink = links.filter(l => l.base === 'ecom' && num(l.per, 0) > 1)
+      .sort((a, b) => num(b.per, 0) - num(a.per, 0))[0];
+    if (ecomLink) out.ecom = Math.round(num(ecomLink.per, 0));
+    const p3Link = links.find(l => l.base === 'p3' && num(l.per, 0) > 1);
+    if (p3Link) out.p3 = Math.round(num(p3Link.per, 0));
+    return out;
+  }
+  /* 낱개 → 박스·잔량 */
+  function iceBoxSplit(qty, per) {
+    const p = num(per, 0) > 0 ? num(per, 0) : 1;
+    const q = Math.max(0, round(num(qty, 0), 0));
+    const box = Math.floor(q / p + 1e-9);
+    return { box: box, ea: round(q - box * p, 0), per: p };
+  }
+  /* 낱개 → '54박스' (잔량이 있으면 '66박스 92개') */
+  function iceBoxText(qty, per) {
+    const s = iceBoxSplit(qty, per);
+    return fmt(s.box, 0) + '박스' + (s.ea > 0 ? ' ' + fmt(s.ea, 0) + '개' : '');
+  }
+  /* 입력칸 아래 안내 — 지금 적힌 박스·잔량이 낱개로 몇 개인지 (3P 는 물류박스 수까지) */
+  function iceBoxHint(qty, per, label) {
+    const raw = String(qty == null ? '' : qty).trim();
+    const head = '1박스 ' + fmt(per, 0) + '입';
+    if (raw === '') return head + ' — 냉동실 앱 ' + label + ' 입고에서 자동';
+    const q = Math.max(0, round(num(raw, 0), 0));
+    /* 3P 는 포장할 물류박스 수까지 — 66박스 92개면 물류박스 67개(남는 분량도 한 상자) */
+    if (label === '3P') return '= ' + fmt(q, 0) + 'ea · 물류박스 ' + fmt(Math.ceil(q / (num(per, 0) || 1) - 1e-9), 0) + '개';
+    return '= ' + fmt(q, 0) + 'ea · ' + head;
+  }
 
   /* 아이스크림 특이사항 입력칸 — 원본 시트 하단 양식(프리저 셋팅값·출고)을 그대로 적는다.
      · 3P·이커머스 수량: 냉동실 앱에서 딸려오고 직접 고칠 수도 있다 (불량수량 칸은 없앴다)
@@ -4177,6 +4226,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const h = num(r.machineHours, 0), q = num(r.produced, 0);
     const hr = (h > 0 && q > 0) ? fmt(q / h) + 'ea' : '—';
     const val = (v) => esc(v == null ? '' : v);
+    /* 출고 칸 — 냉동실처럼 박스·잔량으로 적는다(v45). 1박스 입수는 이 품목의 포장재 연결에서 읽는다 */
+    const per = iceBoxPer(productById(r.productId));
+    const ecomSplit = iceBoxSplit(r.ecomQty, per.ecom);
+    const p3Split = iceBoxSplit(r.p3Qty, per.p3);
+    const boxVal = (qty, s) => (String(qty == null ? '' : qty).trim() === '' ? '' : String(s.box));
+    const eaVal = (qty, s) => (String(qty == null ? '' : qty).trim() === '' || !(s.ea > 0) ? '' : String(s.ea));
     const setRows = ICE_SETS.map(x => {
       const chg = val(r[x.k + 'Chg']);
       const open = !!String(chg || '').trim();
@@ -4193,10 +4248,22 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       <label>특이사항 (출고 · 프리저 셋팅값)</label>
       <div class="hint" style="margin:-1px 0 7px">생산량/hr = 생산량 ÷ 기계가동시간 = <b id="hrHint">${hr}</b> (자동)</div>
       <div class="inline wrap">
-        <div class="field"><label>3P 수량 (ea)</label><input type="number" id="inP3" min="0" step="1" value="${val(r.p3Qty)}" placeholder="0">
-          <div class="hint">냉동실 앱 3P 입고에서 자동</div></div>
-        <div class="field"><label>이커머스 수량 (ea)</label><input type="number" id="inEcomQty" min="0" step="1" value="${val(r.ecomQty)}" placeholder="0">
-          <div class="hint">냉동실 앱 이커머스 입고에서 자동</div></div>
+        <div class="field ice-box-field"><label>이커머스 (박스)</label>
+          <div class="ice-box-row">
+            <input type="number" id="inEcomBox" min="0" step="1" inputmode="numeric" value="${val(boxVal(r.ecomQty, ecomSplit))}" placeholder="0">
+            <span class="unit">박스</span>
+            <input type="number" id="inEcomEa" min="0" step="1" inputmode="numeric" value="${val(eaVal(r.ecomQty, ecomSplit))}" placeholder="0">
+            <span class="unit">개</span>
+          </div>
+          <div class="hint" id="ecomBoxHint">${iceBoxHint(r.ecomQty, per.ecom, '이커머스')}</div></div>
+        <div class="field ice-box-field"><label>3P (박스)</label>
+          <div class="ice-box-row">
+            <input type="number" id="inP3Box" min="0" step="1" inputmode="numeric" value="${val(boxVal(r.p3Qty, p3Split))}" placeholder="0">
+            <span class="unit">박스</span>
+            <input type="number" id="inP3Ea" min="0" step="1" inputmode="numeric" value="${val(eaVal(r.p3Qty, p3Split))}" placeholder="0">
+            <span class="unit">개</span>
+          </div>
+          <div class="hint" id="p3BoxHint">${iceBoxHint(r.p3Qty, per.p3, '3P')}</div></div>
       </div>
       <div class="ice-sets" id="iceSets">
         <div class="ice-sets-h">*컨티뉴스 프리저 셋팅값</div>
@@ -4676,6 +4743,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         refreshReportLive();
       });
     });
+    /* 🍦 아이스크림 이커머스·3P — 박스 + 잔량으로 적고, 저장·포장재 계산은 낱개(ea)로 (v45) */
+    if (prod.kind === 'icecream') wireIceBoxInputs(prod);
     /* 🍦 아이스크림 포장 칸 — 적으면 그 값, 비우면 생산량으로 자동 계산한 값이 쓰인다 */
     $$('#reportInputs [data-packlink]').forEach(inp => {
       inp.addEventListener('input', e => {
@@ -4930,10 +4999,54 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     });
   }
 
+  /* 출고 칸(이커머스·3P)을 박스·잔량으로 적게 한다 — 적는 즉시 낱개(ea)로 바꿔 저장·포장재 계산에 넘긴다 (v45) */
+  function wireIceBoxInputs(prod) {
+    const per = iceBoxPer(prod);
+    [
+      { box: 'inEcomBox', ea: 'inEcomEa', key: 'ecomQty', per: per.ecom, hint: 'ecomBoxHint', label: '이커머스' },
+      { box: 'inP3Box', ea: 'inP3Ea', key: 'p3Qty', per: per.p3, hint: 'p3BoxHint', label: '3P' }
+    ].forEach(row => {
+      const bEl = $('#' + row.box), eEl = $('#' + row.ea);
+      if (!bEl || !eEl) return;
+      const commit = () => {
+        const bRaw = String(bEl.value == null ? '' : bEl.value).trim();
+        const eRaw = String(eEl.value == null ? '' : eEl.value).trim();
+        App.report[row.key] = (bRaw === '' && eRaw === '')
+          ? '' : String(round(num(bRaw, 0) * row.per + num(eRaw, 0), 0));
+        const hintEl = $('#' + row.hint);
+        if (hintEl) hintEl.textContent = iceBoxHint(App.report[row.key], row.per, row.label);
+        refreshReportLive();
+      };
+      /* 잔량이 1박스 입수를 넘으면 박스로 올려 칸을 정리한다 — 칸에서 손을 뗄 때만 */
+      const tidy = () => {
+        const raw = String(App.report[row.key] == null ? '' : App.report[row.key]).trim();
+        if (raw === '') return;
+        const s = iceBoxSplit(raw, row.per);
+        const wantEa = s.ea > 0 ? String(s.ea) : '';
+        if (String(bEl.value || '').trim() !== String(s.box) || String(eEl.value || '').trim() !== wantEa) {
+          bEl.value = String(s.box);
+          eEl.value = wantEa;
+        }
+      };
+      bEl.addEventListener('input', commit);
+      eEl.addEventListener('input', commit);
+      bEl.addEventListener('change', tidy);
+      eEl.addEventListener('change', tidy);
+    });
+  }
+
   /* 입력칸 아래 안내문만 다시 쓴다 (입력 중인 칸을 다시 그리지 않게) */
   function refreshPboxHints(prod) {
     const ph = $('#pboxHint');
     if (ph && isPboxProduct(prod)) ph.textContent = pboxHintText(prod, App.report);
+    /* 출고 칸 안내 — 박스·잔량 → 낱개(ea) 환산 (v45) */
+    if (prod.kind === 'icecream') {
+      const per = iceBoxPer(prod);
+      const ecomHint = $('#ecomBoxHint');
+      if (ecomHint) ecomHint.textContent = iceBoxHint(App.report.ecomQty, per.ecom, '이커머스');
+      const p3Hint = $('#p3BoxHint');
+      if (p3Hint) p3Hint.textContent = iceBoxHint(App.report.p3Qty, per.p3, '3P');
+    }
     const ch = $('#cookieHint');
     if (ch && prod.kind === 'icecream') ch.textContent = cookieHintText(prod, App.report);
     const vh = $('#vinylHint');
@@ -5328,7 +5441,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       if (a === '' && b === '') return '';
       return (a === '' ? '—' : a) + (b !== '' ? ' → ' + b : '') + (unit || '');
     };
-    const ea = (v) => (pick(v) === '' ? '' : round(num(v, 0), 0).toFixed(0) + 'ea');
+    /* 출고 줄은 냉동실처럼 '몇 박스 몇 개'로 적는다(v45). 1박스 입수는 이 품목 포장재 연결에서 읽는다 */
+    const icePer = iceBoxPer(productById(input.productId));
+    const boxQty = (v, per) => (pick(v) === '' ? '' : iceBoxText(v, per));
     /* 프리저 4칸 — 입력칸 값이 비어 있으면 옛 메모에 적혀 있던 수치를 그대로 살려 쓴다 */
     const legacy = legacyIceSet(note);
     const setVal = (k, unit) => {
@@ -5338,7 +5453,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     };
     /* 맨 윗줄은 **늘 지금 입력칸 값으로 새로 쓴다** — 예전 일보 메모에 박혀 있는 옛 숫자
        (이커머스 0ea·3P 0ea)에 갇혀 입력한 수량이 안 바뀌던 문제 수정(2026-12-07 요청). */
-    const head = ' -생산량/hr : ' + hr + 'ea        * 이커머스 - ' + ea(input.ecomQty) + '   3P - ' + ea(input.p3Qty);
+    const head = ' -생산량/hr : ' + hr + 'ea        * 이커머스 - ' + boxQty(input.ecomQty, icePer.ecom)
+      + '   3P - ' + boxQty(input.p3Qty, icePer.p3);
     /* 양식(생산량/hr + 프리저 셋팅값)은 **언제나 지금 값으로 새로 쓴다.**
        예전에는 메모에 '생산량/hr' 글자가 조금이라도 있으면 메모 글자를 그대로 써서
        프리저 셋팅값 줄이 통째로 빠졌다 — 찹쌀모나카 특이사항이 모나카와 달랐던 원인(2026-12-11 지적).
@@ -12272,8 +12388,15 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     }
     if (p.kind === 'icecream') {
       add('생산량', 'ea', f.produced);
-      add('3P', 'ea', f.p3Qty);
-      add('이커머스', 'ea', f.ecomQty);
+      /* 출고는 박스·잔량으로 보여 준다(v45) */
+      const per = iceBoxPer(p);
+      const boxPart = (label, qty, n) => {
+        const raw = String(qty == null ? '' : qty).trim();
+        if (raw === '' || !(num(raw, 0) > 0)) return;
+        out.push(label + ' ' + iceBoxText(raw, n));
+      };
+      boxPart('3P', f.p3Qty, per.p3);
+      boxPart('이커머스', f.ecomQty, per.ecom);
       return out;
     }
     add('생산량', p.outputUnit === 'box' ? 'box' : 'ea', f.produced);
@@ -12300,6 +12423,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       ? `${h.p.name} P박스 ${fmt(h.pboxes, 1)}개`
       : (h.p.kind === 'icecream'
         ? `${h.p.name} ${fmt(h.produced)}ea`
+          + (h.p3 !== null && h.p3 !== undefined ? ` · 3P ${iceBoxText(h.p3, iceBoxPer(h.p).p3)}` : '')
+          + (h.ecom !== null && h.ecom !== undefined ? ` · 이커머스 ${iceBoxText(h.ecom, iceBoxPer(h.p).ecom)}` : '')
         : `${h.p.name} ${fmt(h.produced, frac2(h.produced))}${h.p.outputUnit === 'box' ? 'box' : 'ea'}`)).join(' · ');
     const miss = (skipped && skipped.length)
       ? `<p class="hint" style="margin-top:8px;color:#b45309">품목을 못 알아본 항목 — ${esc(skipped.join(' · '))}</p>`
@@ -12450,7 +12575,13 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
           /* 🧊 그날 3P·이커머스로 들어온 수량(냉동실 앱 입고 용도) — 생산일보 '3P 수량'·'이커머스 수량' 으로 */
           const p3 = firstNum(x, ['p3Qty', 'inP3', 'p3', 'outP3', 'threeP']);
           const ecom = firstNum(x, ['ecomQty', 'inEcom', 'ecom', 'outEcom']);
-          hits.push({ p: p, produced: q, p3: p3, ecom: ecom, wafer: waferOf(p, x) });
+          /* 냉동실 앱이 박스 수만 주는 응답도 있다 — 1박스 입수(이커머스 80·3P 100)로 낱개를 되살린다 (v45) */
+          const fper = iceBoxPer(p);
+          const p3Boxes = firstNum(x, ['p3Boxes', 'p3Box', 'inP3Boxes']);
+          const ecomBoxes = firstNum(x, ['ecomBoxes', 'ecomBox', 'inEcomBoxes']);
+          const p3ea = p3 !== null ? p3 : (p3Boxes !== null ? round(p3Boxes * fper.p3, 0) : null);
+          const ecomea = ecom !== null ? ecom : (ecomBoxes !== null ? round(ecomBoxes * fper.ecom, 0) : null);
+          hits.push({ p: p, produced: q, p3: p3ea, ecom: ecomea, wafer: waferOf(p, x) });
           return;
         }
         if (isPboxProduct(p)) {
@@ -12520,8 +12651,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const parts = hits.map(h => isPboxProduct(h.p)
       ? `${h.p.name} P박스 ${fmt(h.pboxes, 1)}개(${fmt(h.produced)}ea)`
       : (h.p.kind === 'icecream'
-        ? `${h.p.name} ${fmt(h.produced)}ea` + (h.p3 !== null && h.p3 !== undefined ? ` · 3P ${fmt(h.p3, 0)}ea` : '')
-          + (h.ecom !== null && h.ecom !== undefined ? ` · 이커머스 ${fmt(h.ecom, 0)}ea` : '')
+        ? `${h.p.name} ${fmt(h.produced)}ea` + (h.p3 !== null && h.p3 !== undefined ? ` · 3P ${iceBoxText(h.p3, iceBoxPer(h.p).p3)}` : '')
+          + (h.ecom !== null && h.ecom !== undefined ? ` · 이커머스 ${iceBoxText(h.ecom, iceBoxPer(h.p).ecom)}` : '')
         : (isJeonRow(h.p)
           ? `${h.p.name} ${fmt(h.produced, frac2(h.produced))}패키지`
           : `${h.p.name} ${fmt(h.produced, frac2(h.produced))}${h.p.outputUnit === 'box' ? 'box' : 'ea'}`)));
