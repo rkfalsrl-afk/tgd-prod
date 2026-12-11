@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v48">
+<meta name="app-version" content="v49">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -1482,6 +1482,68 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
 .rp-qbtn.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .rp-qbtn.custom{font-size:12px;border-style:dashed;padding:0 11px}
 .rp-qbtn.custom.on{border-style:solid}
+/* ───────── v49 🧪 제품테스트 일보 ─────────
+   품목 목록과 섞이지 않게 담기 칸 맨 위에 따로 한 줄로 둔다(진한 남색 단추). */
+.test-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:9px 11px;
+  border:1px solid #c7d2fe;border-radius:12px;background:linear-gradient(180deg,#eef2ff,#f9faff)}
+.test-bar .btn.test-add{background:#4338ca;border-color:#4338ca;color:#fff;font-weight:900;min-height:40px;
+  box-shadow:0 4px 14px rgba(67,56,202,.24)}
+.test-bar .btn.test-add:hover{background:#3730a3;border-color:#3730a3}
+.test-bar .hint{margin:0;flex:1 1 190px;min-width:130px;line-height:1.35}
+.test-chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.test-chips:empty{display:none}
+.test-chips .chip.test{background:#eef2ff;border-color:#c7d2fe;color:#3730a3}
+.test-chips .chip.test .open{font-weight:800;cursor:pointer}
+.test-mats{margin:12px 0 4px;border:1px solid #dbeafe;background:#f8faff;border-radius:12px;padding:10px 11px}
+.test-mats .tm-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.test-mats .tm-head b{font-size:12.5px;color:var(--brand2)}
+.test-mats .tm-head .right{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.test-mat-tbl{min-width:0;table-layout:fixed}
+table.tbl.test-mat-tbl{min-width:0}
+.test-mat-tbl th,.test-mat-tbl td{padding:5px 6px;font-size:12.5px}
+.test-mat-tbl th.c-g,.test-mat-tbl td.c-g{width:48px}
+.test-mat-tbl th.c-n{width:auto}
+.test-mat-tbl th.c-q,.test-mat-tbl td.c-q{width:110px;text-align:right}
+.test-mat-tbl th.c-u,.test-mat-tbl td.c-u{width:78px}
+.test-mat-tbl th.c-x,.test-mat-tbl td.c-x{width:38px}
+.test-mat-tbl .g-tag{font-size:10.5px;font-weight:800;color:#475569}
+.test-mat-tbl .gdot{display:none;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.test-mat-tbl .gdot.mat{background:#2e9e4f}
+.test-mat-tbl .gdot.pack{background:#0891b2}
+.test-mat-tbl td input[type=number]{max-width:118px;text-align:right;font-variant-numeric:tabular-nums}
+.test-mat-tbl td.nm{white-space:normal;word-break:break-all;font-weight:700}
+.test-mat-tbl .unit-btn{min-height:30px;padding:0 8px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;
+  font-size:11.5px;font-weight:800;color:var(--ink2);font-variant-numeric:tabular-nums}
+.test-mat-tbl .unit-btn:hover{border-color:var(--brand);background:#eff6ff}
+.test-mat-tbl .unit-btn.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.test-empty{padding:14px 8px;text-align:center;color:var(--muted);font-size:12.5px}
+@media(max-width:560px){
+  /* 폰 — 구분 칸을 빼고 이름 앞 색점으로 보여 준다(이름이 잘리지 않게) */
+  .test-mat-tbl th.c-g,.test-mat-tbl td.c-g{display:none}
+  .test-mat-tbl .gdot{display:inline-block}
+  .test-mat-tbl th.c-q,.test-mat-tbl td.c-q{width:88px}
+  .test-mat-tbl th.c-u,.test-mat-tbl td.c-u{width:60px}
+  .test-mat-tbl th.c-x,.test-mat-tbl td.c-x{width:32px}
+  .test-mat-tbl td input[type=number]{max-width:80px}
+  .test-mats{padding:8px}
+  .test-bar .btn.test-add{width:100%;justify-content:center}
+}
+/* 고르는 창 — 원재료·포장재 목록 */
+.tm-pick-list{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+.tm-pick-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:9px 10px;
+  border:0;border-bottom:1px solid var(--line);background:#fff;font:inherit;cursor:pointer}
+.tm-pick-item:last-child{border-bottom:0}
+.tm-pick-item:hover{background:#f1f7ff}
+.tm-pick-item .nm{font-weight:700;flex:1;word-break:keep-all}
+.tm-pick-item .u{font-size:11.5px;color:var(--muted);font-weight:700}
+.tm-pick-item.on{background:#eef7ee}
+.tm-pick-item.on .nm{color:var(--ok)}
+/* 제품테스트 A4 인쇄 — 태극당 생산일보와 같은 검정 표 테두리 + 회색 머리글 */
+.rp-test .rpt-tbl td{font-size:9pt;font-weight:400}
+.rp-test .rpt-tbl td.rp-ttl{font-size:14.4pt;font-weight:800;letter-spacing:2px}
+.rp-test .rpt-tbl td.h{background:#d9d9d9;font-weight:800}
+.rp-test .rpt-tbl td.lbl{background:#f2f2f2;font-weight:800}
+.rp-test .rpt-tbl td.note{vertical-align:top;text-align:left;white-space:pre-wrap;padding:1.2mm 1.6mm;line-height:1.28}
 /* ───────── v15 월말 마감 · 실재고 맞춤 ───────── */
 .close-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
 .close-bar .btn{min-height:38px}
@@ -1686,6 +1748,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
           </div>
         </div>
         <div class="panel-b" id="pickerBody">
+          <!-- 🧪 제품테스트 (v49) — 진짜 품목이 아니라 신제품·배합 테스트 일보. 분류·품목 목록과 섞지 않는다. -->
+          <div class="test-bar" id="testBar">
+            <button type="button" class="btn test-add" id="btnAddTest">🧪 제품테스트</button>
+            <span class="hint">신제품·배합 테스트를 일반 생산일보처럼 작성·저장·인쇄하고, 쓴 원재료·포장재는 그날 수불일지에서 자동으로 뺍니다. 여러 건이면 다시 누르세요.</span>
+          </div>
+          <div class="test-chips" id="testChips"></div>
           <div class="cat-tabs" id="catTabs" role="tablist" aria-label="품목 분류">
             <button class="cat-tab on" data-cat="snack" role="tab"><span class="em"></span>과자류</button>
             <button class="cat-tab" data-cat="icecream" role="tab"><span class="em"></span>아이스크림류</button>
@@ -2141,7 +2209,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     if (!App.state || !App.picked || App.pickedDate !== App.date) return;
     /* ① 입력칸이 옛 값이면 서버 값으로 */
     Object.keys(App.forms || {}).forEach(pid => {
-      const prod = productById(pid);
+      const prod = anyProduct(pid);
       if (!prod) { delete App.forms[pid]; delete (App.formsBase || {})[pid]; return; }
       const srv = reportsOf(App.date).find(r => r.productId === pid) || null;
       const base = (App.formsBase || {})[pid];
@@ -2161,7 +2229,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       App._pullRefreshed.push(pid);
     });
     /* ② 시트 탭 — 다른 기기의 추가·삭제가 바로 보이게 */
-    const savedIds = reportsOf(App.date).filter(r => productById(r.productId)).map(r => r.productId);
+    const savedIds = reportsOf(App.date).filter(r => anyProduct(r.productId)).map(r => r.productId);
     const prevIds = (App._prevReports || []).filter(r => r.date === App.date).map(r => r.productId);
     const cur = (App.picked || []).slice();
     const next = cur.filter(id => {
@@ -3081,8 +3149,70 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   const isDocCopyProduct = (p) => /서류용/.test(String((p || {}).name || ''));
   const isReportProduct = (p) => !isDocCopyProduct(p);
 
+  /* ───────── 🧪 제품테스트 일보 (v49 · 2026-12-11) ─────────
+     신제품·배합 테스트를 일반 생산일보처럼 작성·저장·인쇄·엑셀하고, 쓴 원재료·포장재를
+     그날 수불일지 사용량에서 자동으로 빼기 위한 일보.
+     · 진짜 품목이 아니므로 products 목록에는 넣지 않는다. productId 만 `test_<시각>`으로 두고
+       reports 배열에는 일반 일보와 똑같은 모양(kind:'test')으로 담아 서버 저장·동기화를 그대로 탄다.
+       (일보 id 는 일반 일보와 같은 규칙 `rep_<날짜>_<품목>` → 여러 건이면 id 가 저절로 달라진다)
+     · 원재료·포장재는 수불일지 단위(ingredient.unit) 그대로 적는다 — kg 재료는 g 로 적고
+       [g↔kg] 단추로 바꿔 볼 수 있지만, 저장·차감은 늘 그 재료의 수불일지 단위다. */
+  const TEST_PREFIX = 'test_';
+  const isTestId = (id) => String(id == null ? '' : id).indexOf(TEST_PREFIX) === 0;
+  const TEST_UNITS = ['ea', 'box', 'kg'];
+  const TEST_DEFAULT_NAME = '제품테스트';
+  const testUnitOf = (u) => (TEST_UNITS.indexOf(String(u || '')) >= 0 ? String(u) : 'ea');
+  /* 그 제품테스트 일보의 재료 목록 — 저장본도 입력칸도 같은 모양 */
+  function testMaterialsOf(rep) {
+    const list = (rep && Array.isArray(rep.testMaterials)) ? rep.testMaterials : [];
+    return list.filter(m => m && String(m.name || '').trim()).map(m => ({
+      materialId: String(m.materialId || ''), name: String(m.name).trim(),
+      group: m.group === 'pack' ? 'pack' : 'material',
+      qty: num(m.qty), unit: String(m.unit || '').trim()
+    }));
+  }
+  /* 제품테스트 일보를 일반 품목처럼 다룰 때 쓰는 가짜 품목 — 이름은 입력칸·저장본에서 가져온다 */
+  function testProductOf(id) {
+    if (!isTestId(id)) return null;
+    const live = (App.forms && App.forms[id]) || null;
+    const rep = (S().reports || []).find(r => r.productId === id && (r.kind === 'test' || isTestId(r.productId))) || null;
+    const nm = String((live && live.testName) || (rep && rep.testName) || (rep && rep.productName) || '').trim();
+    return {
+      id: id, name: nm || TEST_DEFAULT_NAME, kind: 'test', group: 'test', category: 'test',
+      outputUnit: testUnitOf((live && live.unit) || (rep && rep.unit)), active: true, test: true, sheet: nm || TEST_DEFAULT_NAME
+    };
+  }
+  /* 품목이든 제품테스트든 같은 함수로 꺼낸다 (인쇄·엑셀·시트 탭·저장) */
+  const anyProduct = (id) => productById(id) || testProductOf(id);
+  const prodIcon = (p, sz) => (p && p.kind === 'test')
+    ? '<span class="em" aria-hidden="true">🧪</span>' : catIcon(catKeyOf(p), sz);
+  /* 새 제품테스트 일보의 입력칸 한 벌 */
+  function blankTestForm(pid) {
+    return {
+      productId: pid || '', isTest: true, testName: '', produced: '', unit: 'ea',
+      start: '', end: '', people: '', note: '',
+      /* [{ materialId, name, group, qty, unit, inUnit }] — qty 는 늘 수불일지 단위(unit) */
+      testMaterials: [], fromSaved: false
+    };
+  }
+  /* 저장된 제품테스트 일보 → 입력칸 */
+  function testReportToForm(rep) {
+    const f = blankTestForm(rep.productId);
+    const nm = String(rep.testName || rep.productName || '').trim();
+    f.testName = (nm === TEST_DEFAULT_NAME) ? '' : nm;
+    f.produced = (rep.produced === 0 ? '0' : (rep.produced === undefined || rep.produced === null ? '' : String(rep.produced)));
+    f.unit = testUnitOf(rep.unit);
+    f.start = rep.start || ''; f.end = rep.end || '';
+    f.people = (rep.people === undefined || rep.people === null) ? '' : String(rep.people);
+    f.note = rep.note || '';
+    f.testMaterials = testMaterialsOf(rep).map(m => Object.assign({}, m, { inUnit: m.unit }));
+    f.fromSaved = true;
+    return f;
+  }
+
   /* 입력칸 한 벌 — 품목을 오가도 값이 유지되게 품목별로 들고 있는다 */
   function blankReport(pid) {
+    if (isTestId(pid)) return blankTestForm(pid);
     const f = {
       productId: pid || '', batches: '1', produced: '', pboxes: '', mixInput: '', rpm: '',
       note: '', start: '', end: '', packStart: '', packEnd: '', people: '', machineHours: '', freezeHours: '',
@@ -3228,6 +3358,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
 
   /* 저장된 일보를 작성 칸 모양으로 옮긴다 */
   function reportToForm(rep) {
+    /* 🧪 제품테스트 일보 — 일반 품목과 칸이 달라 자기 모양으로 되살린다 (v49) */
+    if (rep && (rep.kind === 'test' || isTestId(rep.productId))) return testReportToForm(rep);
     const f = blankReport(rep.productId);
     /* 아이스크림 빈 시트 — 생산량이 0인 저장본을 다시 열면 입력칸도 `0` 대신 빈칸으로 둔다
        (그대로 다시 인쇄해도 작업자 양식처럼 보이게 · 2026-12-10 요청). */
@@ -3411,7 +3543,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     App.editMode = false;
     App.editSnapshot = null;
     const order = products().map(p => p.id);
-    const saved = reportsOf(App.date).filter(r => productById(r.productId)).map(r => r.productId);
+    const saved = reportsOf(App.date).filter(r => anyProduct(r.productId)).map(r => r.productId);
     App.picked = orderPicked(saved);
     /* 이미 저장된 일보가 있는 날짜는 그 품목들이 담긴 채로 열린다 */
     App.generated = App.picked.length > 0;
@@ -3905,10 +4037,27 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   }
 
   /* 날짜별 자동 사용량(kg) — 생산일보에서 합산 */
+  /* 🧪 제품테스트 일보가 쓴 재료 — 수불일지 사용량에 그대로 더한다 (v49).
+     원재료(material)는 autoUsage 로, 포장재(pack)는 autoPackUsage 로 나눠 담는다.
+     수량은 이미 그 재료의 수불일지 단위(ingredient.unit)로 적혀 있다. */
+  function testUsageInto(out, rep, only) {
+    (rep && Array.isArray(rep.testMaterials) ? rep.testMaterials : []).forEach(m => {
+      if (!m) return;
+      const nm = String(m.name || '').trim();
+      if (!nm) return;
+      const isPack = m.group === 'pack';
+      if (only === 'pack' ? !isPack : isPack) return;
+      const q = num(m.qty);
+      if (!(q > 0)) return;
+      out[nm] = (out[nm] || 0) + q;
+    });
+  }
   function autoUsage(date) {
     const out = {};
     const byReport = {};
     reportsOf(date).forEach(rep => {
+      /* 🧪 제품테스트 — 적어 둔 원재료 사용량을 그대로 더한다 (v49) */
+      if (rep.kind === 'test' || isTestId(rep.productId)) { testUsageInto(out, rep, 'material'); return; }
       const prod = productById(rep.productId);
       if (!prod) return;
       if (prod.kind === 'icecream') {
@@ -3987,6 +4136,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     if (_autoPackCache[date]) return _autoPackCache[date];
     const out = {};
     reportsOf(date).forEach(rep => {
+      /* 🧪 제품테스트 — 적어 둔 포장재 사용량도 그대로 더한다 (v49) */
+      if (rep.kind === 'test' || isTestId(rep.productId)) { testUsageInto(out, rep, 'pack'); return; }
       const m = reportPackMap(rep);
       Object.keys(m).forEach(n => { out[n] = (out[n] || 0) + m[n]; });
     });
@@ -4540,10 +4691,11 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     $('#basketCount').textContent = App.picked.length ? App.picked.length + '개' : '';
     $('#basketChips').innerHTML = App.picked.length
       ? App.picked.map(id => {
-        const p = productById(id);
+        const p = anyProduct(id);
         if (!p) return '';
         const meta = catMeta(catKeyOf(p));
-        return `<span class="chip teal pick-chip" title="${esc(meta.label)}">${catIcon(catKeyOf(p), 13)}${esc(p.name)}` +
+        const title = (p.kind === 'test') ? '제품테스트' : meta.label;
+        return `<span class="chip teal pick-chip${p.kind === 'test' ? ' test' : ''}" title="${esc(title)}">${prodIcon(p, 13)}${esc(p.name)}` +
           `<button type="button" class="chipx" data-unpick="${esc(id)}" aria-label="${esc(p.name)} 빼기">×</button></span>`;
       }).join('')
       : '<span class="hint" style="margin:0">아직 담긴 품목이 없습니다. 위에서 품목을 눌러 담으세요.</span>';
@@ -4565,11 +4717,24 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     if (sum) {
       if (!App.pickerOpen && App.generated && App.picked.length) {
         const per = REPORT_CATS.map(c => Object.assign({}, c, {
-          n: App.picked.filter(id => { const p = productById(id); return p && catKeyOf(p) === c.key; }).length
+          n: App.picked.filter(id => { const p = anyProduct(id); return p && p.kind !== 'test' && catKeyOf(p) === c.key; }).length
         })).filter(c => c.n);
         sum.innerHTML = `<span class="chip teal">담김 ${App.picked.length}개</span>` +
           per.map(c => `<span class="chip">${catIcon(c.key, 12)} ${esc(c.label)} ${c.n}</span>`).join('');
       } else sum.innerHTML = '';
+    }
+
+    /* 🧪 이 날짜의 제품테스트 일보 — 누르면 그 일보를 열고, × 로 지운다 (v49) */
+    const tch = $('#testChips');
+    if (tch) {
+      const tests = (App.picked || []).filter(isTestId).map(id => anyProduct(id)).filter(Boolean);
+      tch.innerHTML = tests.map(p => {
+        const saved = reportsOf(App.date).some(r => r.productId === p.id && (r.kind === 'test' || isTestId(r.productId)));
+        return `<span class="chip test" title="${esc(p.name)} — 누르면 열기">` +
+          `<button type="button" class="open chip-open" data-test-open="${esc(p.id)}" aria-label="${esc(p.name)} 열기">🧪 ${esc(p.name)}</button>` +
+          `${saved ? '<span class="dot" aria-hidden="true">●</span>' : ''}` +
+          `<button type="button" class="chipx" data-test-del="${esc(p.id)}" aria-label="${esc(p.name)} 지우기">×</button></span>`;
+      }).join('');
     }
   }
 
@@ -4580,12 +4745,12 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     if (!App.picked.length) { el.innerHTML = ''; el.hidden = true; return; }
     el.hidden = false;
     el.innerHTML = App.picked.map(id => {
-      const p = productById(id);
+      const p = anyProduct(id);
       if (!p) return '';
       const saved = reportsOf(App.date).some(r => r.productId === id);
       const on = id === App.report.productId;
       return `<button type="button" class="sheet-tab${on ? ' on' : ''}" data-sheet="${esc(id)}" role="tab" aria-selected="${on}" title="${esc(p.name)} — 끌어서 순서 바꾸기">
-        <span class="em">${catIcon(catKeyOf(p), 13)}</span><span class="nm">${esc(p.name)}</span>${saved ? '<span class="dot" title="저장됨"></span>' : ''}
+        <span class="em">${prodIcon(p, 13)}</span><span class="nm">${esc(p.name)}</span>${saved ? '<span class="dot" title="저장됨"></span>' : ''}
       </button>`;
     }).join('');
   }
@@ -4643,7 +4808,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
 
   /* 품목 체크 토글 — 담기·빼기 */
   function togglePicked(id) {
-    if (!id || !productById(id)) return;
+    if (!id || !anyProduct(id)) return;
     syncForms();
     if (isPicked(id)) {
       App.picked = App.picked.filter(x => x !== id);
@@ -4829,7 +4994,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     renderSheetTabs();
 
     const inputs = $('#reportInputs');
-    const prod = productById(App.report.productId);
+    const prod = anyProduct(App.report.productId);
     const previewName = $('#previewName');
     if (!hasSheets) {
       $('#reportKpi').innerHTML = '';
@@ -4840,7 +5005,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       renderSavedReports();
       return;
     }
-    if (previewName) previewName.textContent = prod ? prod.name + ' · 엑셀 양식' : '';
+    if (previewName) previewName.textContent = prod ? prod.name + (prod.kind === 'test' ? ' · 제품테스트 일보' : ' · 엑셀 양식') : '';
     if (!prod) {
       inputs.innerHTML = '<div class="empty" style="padding:16px 0">위 시트에서 품목을 고르세요.</div>';
       $('#reportKpi').innerHTML = '';
@@ -4850,6 +5015,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       return;
     }
     $('#btnSaveReport').disabled = false;
+    /* 🧪 제품테스트 — 자기 입력칸·자기 A4 시트로 그린다 (v49) */
+    if (prod.kind === 'test') { renderTestReport(prod); return; }
     const r = App.report;
     /* 열외인원 → 현재인원 자동 (총원이 비어 있으면 현재인원도 빈칸) */
     syncPeople(r);
@@ -5761,7 +5928,497 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   /* 제목 왼쪽 무궁화 — 원본 시트에 박혀 있는 그림 그대로(검정 실루엣 PNG, 투명 배경) */
   const RP_LOGO = 'data:image/png;base64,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';
 
+  /* ───────── 🧪 제품테스트 일보 — 입력칸 · A4 시트 (v49 · 2026-12-11) ─────────
+     일반 생산일보의 원본 엑셀 격자를 그대로 흉내 내지 않고, 같은 태극당 톤(검정 표 테두리·회색 머리글·
+     굴림)으로 제품테스트에 필요한 칸만 담는다: 테스트 제품명 · 생산량(단위) · 작업 시작/종료 · 생산 인원 ·
+     사용 원부재료 표(재료명·사용량·수불일지 단위) · 특이사항. A4 한 장에 들어간다. */
+  const TEST_SHEET_COLMM = [10, 22, 66, 30, 22, 20];        /* 합 170mm — A4 좌우 18mm 여백 안 */
+  const TEST_SHEET_SCALE = 0.95;
+
+  function buildTestReportSheet(prod, input) {
+    const r = input || {};
+    const s = TEST_SHEET_SCALE;
+    const row = (pt, cells, cls) => `<tr${cls ? ` class="${cls}"` : ''} style="height:${(pt * RP_PT2MM * s).toFixed(2)}mm">${cells}</tr>`;
+    const cell = (span, txt, cls, rspan) => `<td${span > 1 ? ` colspan="${span}"` : ''}${rspan ? ` rowspan="${rspan}"` : ''}${cls ? ` class="${cls}"` : ''}>${txt == null ? '' : txt}</td>`;
+    const gap = (pt) => row(pt, cell(6, '', 'nb'), 'sp');
+    const R = [];
+    const name = String(r.testName || '').trim() || TEST_DEFAULT_NAME;
+    const mats = (Array.isArray(r.testMaterials) ? r.testMaterials : [])
+      .filter(m => m && String(m.name || '').trim());
+    const qRaw = String(r.produced == null ? '' : r.produced).trim();
+    const qNum = num(qRaw, NaN);
+    const qDec = (isFinite(qNum) && Math.abs(qNum - Math.round(qNum)) > 1e-9) ? 2 : 0;
+    const qtyTxt = (qRaw === '' || !isFinite(qNum)) ? '' : fmt(qNum, qDec) + ' ' + testUnitOf(r.unit);
+    const pplRaw = String(r.people == null ? '' : r.people).trim();
+    const pplTxt = pplRaw === '' ? '' : fmt(num(pplRaw), 0) + ' 명';
+    const st = String(r.start || '').trim(), en = String(r.end || '').trim();
+    const timeTxt = (st || en) ? ((st || '—') + ' ~ ' + (en || '—')) : '';
+
+    /* ① 제목 — 원본 생산일보처럼 왼쪽 무궁화 + 가운데 제목(15pt 줄 4개 = 원본 행 번호 1~4) */
+    const logoH = 60 * RP_PT2MM * s;
+    for (let i = 0; i < 4; i++) {
+      R.push(row(15, i === 0
+        ? (cell(2, `<img class="rp-logo" src="${RP_LOGO}" alt="" style="height:${logoH.toFixed(2)}mm">`, 'nb tt tl rp-tb', 4)
+          + cell(3, '🧪 제 품 테 스 트 일 보', 'nb tt rp-ttl rp-tb', 4)
+          + cell(1, '', 'nb tt tr rp-tb', 4))
+        : ''));
+    }
+
+    /* ② 결재 — 원본처럼 왼쪽 '아래와 같이…', 오른쪽 작성/승인 칸 */
+    R.push(gap(4.9));
+    R.push(row(17.45,
+      cell(4, '<span class="rp-lead">아래와 같이 제품 테스트 작업일지를 제출합니다.</span>', 'nb', 5)
+      + cell(1, '작  성', 'ta h fw4') + cell(1, '승  인', 'ta h fw4')));
+    for (let i = 0; i < 4; i++) {
+      const b = i === 3 ? 'nb tb tl tr' : 'nb tl tr';
+      R.push(row(17.45, cell(1, '', b) + cell(1, '', b)));
+    }
+
+    /* ③ 테스트 내용 */
+    R.push(gap(4.9));
+    const infoRow = (lbl, val, cls) => row(24.95, cell(2, lbl, 'lbl ta tl') + cell(4, val, 'ta tr' + (cls ? ' ' + cls : '')));
+    R.push(infoRow('생 산 일 자', esc(dateExcel(App.date))));
+    R.push(infoRow('테스트 제품명', esc(name)));
+    R.push(infoRow('생 산 량', esc(qtyTxt)));
+    R.push(infoRow('생 산 인 원', esc(pplTxt)));
+    R.push(infoRow('작 업 시 간', esc(timeTxt)));
+    R.push(gap(4.9));
+
+    /* ④ 사용 원부재료 — 재료명 · 사용량 · 수불일지 단위 */
+    R.push(row(17.45, cell(6, '■ 사 용 원 부 재 료', 'ta rp-sec')));
+    R.push(row(19.85, cell(1, 'No', 'h ta') + cell(1, '구분', 'h ta') + cell(2, '재료명', 'h ta')
+      + cell(1, '사용량', 'h ta') + cell(1, '단위', 'h ta')));
+    const slots = Math.max(12, mats.length);
+    for (let i = 0; i < slots; i++) {
+      const m = mats[i];
+      if (m) {
+        const v = String(m.qty == null ? '' : m.qty).trim();
+        const vn = num(v, NaN);
+        const qTxt = (v === '' || !isFinite(vn)) ? ''
+          : fmt(vn, Math.abs(vn - Math.round(vn)) > 1e-9 ? 2 : 0);
+        R.push(row(19.85, cell(1, String(i + 1), 'ta')
+          + cell(1, (m.group === 'pack' ? '포장재' : '원재료'), 'ta')
+          + cell(2, esc(m.name), 'l ta')
+          + cell(1, qTxt, 'ta ra') + cell(1, esc(m.unit || ''), 'ta')));
+      } else {
+        R.push(row(19.85, cell(1, '', 'ta') + cell(1, '', 'ta') + cell(2, '', 'ta')
+          + cell(1, '', 'ta') + cell(1, '', 'ta')));
+      }
+    }
+
+    /* ⑤ 특이사항 */
+    R.push(gap(4.9));
+    R.push(row(17.45, cell(6, '■ 특 이 사 항', 'ta rp-sec')));
+    R.push(`<tr style="height:34mm">${cell(6, `<div class="nl" style="max-height:31mm">${esc(String(r.note || ''))}</div>`, 'ta note')}</tr>`);
+
+    const totalMm = TEST_SHEET_COLMM.reduce((a, b) => a + b, 0);
+    return `<div class="sheet doc rp-test"><table class="rpt-tbl" style="width:${totalMm}mm">`
+      + `<colgroup>${TEST_SHEET_COLMM.map(mm => `<col style="width:${mm}mm">`).join('')}</colgroup>`
+      + `<tbody>${R.join('')}</tbody></table></div>`;
+  }
+
+  /* 제품테스트 KPI — 생산량 · 사용 원재료 · 사용 포장재 · 생산 인원 */
+  function testKpiHtml(prod, r) {
+    const x = r || {};
+    const mats = (Array.isArray(x.testMaterials) ? x.testMaterials : []).filter(m => m && String(m.name || '').trim());
+    const nm = mats.filter(m => m.group !== 'pack').length;
+    const np = mats.filter(m => m.group === 'pack').length;
+    const q = String(x.produced == null ? '' : x.produced).trim();
+    const qn = num(q, NaN);
+    const qTxt = (q === '' || !isFinite(qn)) ? '—'
+      : fmt(qn, Math.abs(qn - Math.round(qn)) > 1e-9 ? 2 : 0);
+    const ppl = String(x.people == null ? '' : x.people).trim();
+    return `
+      <div class="box"><div class="k">생산량</div><div class="v">${qTxt}<small>${esc(testUnitOf(x.unit))}</small></div></div>
+      <div class="box"><div class="k">사용 원재료</div><div class="v">${nm || '—'}<small>종</small></div></div>
+      <div class="box"><div class="k">사용 포장재</div><div class="v">${np || '—'}<small>종</small></div></div>
+      <div class="box"><div class="k">생산 인원</div><div class="v">${ppl === '' ? '—' : fmt(num(ppl), 0)}<small>명</small></div></div>`;
+  }
+
+  /* 입력칸에서 바뀐 값을 바로 A4 미리보기에 반영 — 입력 중에는 목록을 다시 그리지 않는다(커서 유지) */
+  function refreshTestLive() {
+    const r = App.report;
+    if (!r || !r.isTest) return;
+    const prod = anyProduct(r.productId);
+    if (!prod) return;
+    $('#reportKpi').innerHTML = testKpiHtml(prod, r);
+    $('#reportSheet').innerHTML = buildTestReportSheet(prod, r);
+    const pv = $('#previewName');
+    if (pv) pv.textContent = prod.name + ' · 제품테스트 일보';
+  }
+
+  /* 재료 줄 목록 — 사용량은 수불일지 단위로 적고, kg 재료만 [g] 로 바꿔 적을 수 있다 */
+  function testMatRowsHtml(r) {
+    const mats = Array.isArray(r.testMaterials) ? r.testMaterials : [];
+    if (!mats.length) {
+      return '<div class="test-empty">아직 담긴 재료가 없습니다 — <b>[📋 기존 배합표 불러오기]</b> 또는 <b>[➕ 원재료/포장재 추가]</b>를 누르세요.</div>';
+    }
+    return `<div class="tbl-wrap"><table class="tbl test-mat-tbl"><colgroup><col><col><col><col><col></colgroup>
+      <thead><tr><th class="c-g">구분</th><th class="c-n">재료명</th><th class="c-q">사용량</th><th class="c-u">단위</th><th class="c-x"></th></tr></thead>
+      <tbody>${mats.map((m, i) => {
+        const inG = (m.inUnit === 'g' && m.unit === 'kg');
+        const shown = (String(m.qty == null ? '' : m.qty).trim() === '') ? ''
+          : String(round(num(m.qty) * (inG ? 1000 : 1), inG ? 3 : 4));
+        return `<tr>
+          <td class="c-g"><span class="g-tag">${m.group === 'pack' ? '포장' : '원료'}</span></td>
+          <td class="nm"><i class="gdot ${m.group === 'pack' ? 'pack' : 'mat'}" aria-hidden="true"></i>${esc(m.name)}</td>
+          <td class="c-q"><input type="number" id="tmQty${i}" min="0" step="any" inputmode="decimal" data-tm-qty="${i}" value="${esc(shown)}" placeholder="0"></td>
+          <td class="c-u">${esc(m.unit || '')}
+            ${m.unit === 'kg' ? `<button type="button" class="unit-btn${inG ? ' on' : ''}" data-tm-unit="${i}" title="g 와 kg 를 바꿔 적습니다 (저장·차감은 늘 kg)" aria-pressed="${inG}">${inG ? 'g' : 'kg'}</button>` : ''}
+          </td>
+          <td class="c-x"><button type="button" class="btn sm danger" data-tm-del="${i}" aria-label="${esc(m.name)} 빼기" title="이 재료 빼기">×</button></td>
+        </tr>`;
+      }).join('')}</tbody></table></div>
+      <div class="hint" style="margin-top:6px">사용량은 그 재료의 수불일지 단위(${esc(Array.from(new Set(mats.map(m => m.unit || ''))).filter(Boolean).join(' · '))})로 적힙니다 — 저장하면 그날 수불일지 사용량에서 자동으로 빠집니다.</div>`;
+  }
+
+  function paintTestMatRows() {
+    const box = $('#testMatBox');
+    if (!box) return;
+    const r = App.report;
+    if (!r || !r.isTest) { box.innerHTML = ''; return; }
+    box.innerHTML = testMatRowsHtml(r);
+  }
+
+  /* 재료 한 줄 담기 — 같은 재료가 이미 있으면 두 번 담지 않는다 */
+  function addTestMaterialRow(ing, qty) {
+    const r = App.report;
+    if (!r || !r.isTest || !ing) return 'noform';
+    if (!Array.isArray(r.testMaterials)) r.testMaterials = [];
+    const group = ing.group === 'pack' ? 'pack' : 'material';
+    if (r.testMaterials.some(m => m && m.name === ing.name && m.group === group)) return 'dup';
+    const unit = String(ing.unit || (group === 'pack' ? '개' : 'kg'));
+    r.testMaterials.push({ materialId: String(ing.id || ''), name: String(ing.name), group: group,
+      unit: unit, qty: (qty == null || qty === '') ? '' : round(num(qty), 4), inUnit: unit });
+    return 'ok';
+  }
+
+  /* 여러 재료를 한꺼번에(배합표 불러오기) — 같은 재료는 수량을 더한다 */
+  function addTestMaterials(list) {
+    const r = App.report;
+    if (!r || !r.isTest) return 0;
+    if (!Array.isArray(r.testMaterials)) r.testMaterials = [];
+    let n = 0;
+    (list || []).forEach(it => {
+      const nm = String((it && it.name) || '').trim();
+      if (!nm) return;
+      const ing = findTestIngredient(nm);
+      const name = ing ? ing.name : nm;
+      const group = (it.group === 'pack' || (ing && ing.group === 'pack')) ? 'pack' : 'material';
+      const unit = String((ing && ing.unit) || (group === 'pack' ? '개' : 'kg'));
+      const qty = round(num(it.qty), 4);
+      if (!(qty > 0)) return;
+      const hit = r.testMaterials.find(m => m && m.name === name && m.group === group);
+      if (hit) hit.qty = round(num(hit.qty) + qty, 4);
+      else r.testMaterials.push({ materialId: String((ing && ing.id) || ''), name: name, group: group,
+        unit: unit, qty: qty, inUnit: unit });
+      n++;
+    });
+    return n;
+  }
+
+  /* 이름으로 원부재료 찾기 — 적힌 이름 → 별칭(정식 이름) 순서 */
+  function findTestIngredient(name) {
+    const list = S().ingredients || [];
+    const raw = String(name == null ? '' : name).trim();
+    if (!raw) return null;
+    return list.find(i => i.name === raw) || list.find(i => i.name === canonName(raw)) || null;
+  }
+
+  /* 재료 고르는 창 상태 */
+  function testPickState() {
+    App.tmPick = App.tmPick || { cat: 'material', q: '' };
+    if (App.tmPick.cat !== 'pack') App.tmPick.cat = 'material';
+    return App.tmPick;
+  }
+  function renderTestPickList() {
+    const st = testPickState();
+    const q = String(st.q || '').trim();
+    const list = (S().ingredients || []).filter(i => i && i.active !== false && i.group === st.cat
+      && (!q || String(i.name || '').indexOf(q) >= 0 || String(i.reqName || '').indexOf(q) >= 0));
+    const cur = (App.report && App.report.testMaterials) || [];
+    const box = $('#tmPickList');
+    if (box) {
+      box.innerHTML = list.length ? list.map(i => {
+        const group = i.group === 'pack' ? 'pack' : 'material';
+        const has = cur.some(m => m && m.name === i.name && m.group === group);
+        return `<button type="button" class="tm-pick-item${has ? ' on' : ''}" data-tm-add="${esc(i.name)}" data-tm-addg="${group}">
+          <span class="nm">${esc(i.name)}</span><span class="u">${esc(i.unit || (group === 'pack' ? '개' : 'kg'))}${has ? ' · 담김 ✔' : ' ＋'}</span></button>`;
+      }).join('') : '<div class="test-empty">찾는 재료가 없습니다.</div>';
+    }
+    $$('#tmPickTabs [data-tm-cat]').forEach(b => {
+      const on = b.dataset.tmCat === st.cat;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+  function openTestMaterialPick() {
+    if (!App.report || !App.report.isTest) return;
+    App.tmPick = { cat: 'material', q: '' };
+    modal(`<div class="modal-h"><h3>➕ 원재료 / 포장재 추가</h3><button class="x" data-close>×</button></div>
+      <div class="modal-b">
+        <div class="cat-tabs" id="tmPickTabs" role="tablist" aria-label="원재료·포장재">
+          <button type="button" class="cat-tab on" data-tm-cat="material" role="tab">원재료</button>
+          <button type="button" class="cat-tab" data-tm-cat="pack" role="tab">포장재</button>
+        </div>
+        <div class="field" style="margin:10px 0 8px"><input type="search" id="tmSearch" placeholder="이름으로 찾기"></div>
+        <div class="tm-pick-list" id="tmPickList"></div>
+        <p class="hint" style="margin:8px 0 0">수불일지에 있는 원재료·포장재입니다. 누르면 바로 담기고, 사용량은 일보 화면에서 적으세요. kg 재료는 [g] 단추로 g 로도 적을 수 있습니다(저장·차감은 늘 kg).</p>
+      </div>
+      <div class="modal-f"><button class="btn primary" data-close>닫기</button></div>`);
+    renderTestPickList();
+    const tabs = $('#tmPickTabs');
+    if (tabs) tabs.addEventListener('click', e => {
+      const b = e.target.closest('[data-tm-cat]');
+      if (!b) return;
+      testPickState().cat = b.dataset.tmCat === 'pack' ? 'pack' : 'material';
+      renderTestPickList();
+    });
+    const sIn = $('#tmSearch');
+    if (sIn) sIn.addEventListener('input', () => { testPickState().q = sIn.value; renderTestPickList(); });
+    const list = $('#tmPickList');
+    if (list) list.addEventListener('click', e => {
+      const b = e.target.closest('[data-tm-add]');
+      if (!b) return;
+      const ing = (S().ingredients || []).find(i => i.name === b.dataset.tmAdd && (i.group === 'pack' ? 'pack' : 'material') === b.dataset.tmAddg);
+      if (!ing) return;
+      const res = addTestMaterialRow(ing);
+      if (res === 'dup') { toast(ing.name + ' 은(는) 이미 담겨 있습니다.', true); return; }
+      paintTestMatRows();
+      refreshTestLive();
+      renderTestPickList();
+      toast(ing.name + ' 담았습니다 — 사용량을 적으세요.');
+    });
+  }
+
+  /* 배합표 불러오기 — 기존 품목의 배합표(모나카·전병)를 배합수만큼 환산해 재료 목록으로 담는다 */
+  function testRecipeList() {
+    const out = [];
+    (S().recipes || []).forEach(rec => {
+      if (!rec || !Array.isArray(rec.items) || !rec.items.length) return;
+      if (String(rec.group || '') === 'icecream') return;          /* 아이스크림 배합은 재료 단위가 달라 뺀다 */
+      const prod = (S().products || []).find(p => p.recipeId === rec.id && p.active !== false);
+      out.push({ rec: rec, prod: prod || null, active: rec.status === 'active' });
+    });
+    return out.sort((a, b) => (b.active ? 1 : 0) - (a.active ? 1 : 0));
+  }
+  /* 배합표 한 장 → 재료 목록(수불일지 단위) — base 는 g, 배합수를 곱한다 */
+  function testRecipeMaterials(rec, batches) {
+    const b = num(batches, 1) || 1;
+    return (rec.items || []).map(it => {
+      const ing = findTestIngredient(it.name);
+      const unit = String((ing && ing.unit) || 'kg');
+      const base = num(it.base, 0);
+      const qty = (unit === 'kg') ? (base * b) / 1000 : (base * b);
+      return { name: (ing && ing.name) || String(it.name || ''), group: 'material', unit: unit, qty: round(qty, 4) };
+    }).filter(x => x.name && x.qty > 0);
+  }
+  function renderTestRecipePrev() {
+    const sel = $('#tmRecSel'), bt = $('#tmRecBatches'), box = $('#tmRecPrev');
+    if (!sel || !box) return;
+    const list = testRecipeList();
+    const hit = list[num(sel.value, 0)] || list[0];
+    if (!hit) { box.innerHTML = '<div class="test-empty">불러올 배합표가 없습니다.</div>'; return; }
+    const mats = testRecipeMaterials(hit.rec, bt ? bt.value : 1);
+    const head = `<div class="hint" style="margin:0 0 6px"><b>${esc(hit.rec.name)}</b> · 1배합 ${fmt(num(hit.rec.total, 0), 0)}g → 재료 ${mats.length}종</div>`;
+    box.innerHTML = head + `<div class="tm-pick-list" style="max-height:220px">` + mats.map(m =>
+      `<div class="tm-pick-item" style="cursor:default"><span class="nm">${esc(m.name)}</span><span class="u">${fmt(m.qty, m.unit === 'kg' ? 3 : 0)}${esc(m.unit)}</span></div>`).join('') + '</div>';
+  }
+  function openTestRecipePick() {
+    if (!App.report || !App.report.isTest) return;
+    const list = testRecipeList();
+    if (!list.length) { toast('불러올 배합표가 없습니다.', true); return; }
+    modal(`<div class="modal-h"><h3>📋 기존 배합표 불러오기</h3><button class="x" data-close>×</button></div>
+      <div class="modal-b">
+        <div class="inline">
+          <div class="field"><label>배합표</label>
+            <select id="tmRecSel">${list.map((x, i) => `<option value="${i}">${esc((x.prod ? x.prod.name + ' · ' : '') + x.rec.name)}${x.active ? '' : ' (보관)'}</option>`).join('')}</select>
+          </div>
+          <div class="field"><label>배합수</label><input type="number" id="tmRecBatches" min="0.1" step="0.5" value="1"></div>
+        </div>
+        <div id="tmRecPrev" style="margin-top:10px"></div>
+        <p class="hint" style="margin:10px 0 0">불러온 뒤 사용량은 일보 화면에서 고치거나 빼면 됩니다. 이미 담긴 재료는 수량이 더해집니다.</p>
+      </div>
+      <div class="modal-f">
+        <button class="btn" data-close>취소</button>
+        <button class="btn primary" id="tmRecApply">불러오기</button>
+      </div>`);
+    renderTestRecipePrev();
+    const sel = $('#tmRecSel'), bt = $('#tmRecBatches');
+    if (sel) sel.addEventListener('change', renderTestRecipePrev);
+    if (bt) bt.addEventListener('input', renderTestRecipePrev);
+    const ok = $('#tmRecApply');
+    if (ok) ok.addEventListener('click', () => {
+      const cur = testRecipeList()[num(sel ? sel.value : 0, 0)];
+      if (!cur) return;
+      const n = addTestMaterials(testRecipeMaterials(cur.rec, bt ? bt.value : 1));
+      closeModal();
+      paintTestMatRows();
+      refreshTestLive();
+      toast(n ? n + '종 재료를 담았습니다 — 사용량을 확인하세요.' : '담을 재료가 없습니다.', !n);
+    });
+  }
+
+  /* 합성 안내 — 제품테스트 입력칸 한 벌 */
+  function renderTestReport(prod) {
+    const r = App.report;
+    const inputs = $('#reportInputs');
+    const unitBtns = TEST_UNITS.map(u => `<button type="button" class="rp-qbtn${testUnitOf(r.unit) === u ? ' on' : ''}" data-test-unit="${u}" aria-pressed="${testUnitOf(r.unit) === u}">${u}</button>`).join('');
+    inputs.innerHTML = `
+      <div class="field"><label>테스트 제품명</label>
+        <input type="text" id="inTestName" value="${esc(r.testName || '')}" placeholder="${esc(TEST_DEFAULT_NAME)}" maxlength="40">
+        <div class="hint">신제품·배합 테스트 이름 — 인쇄·엑셀 제목과 파일명에 그대로 쓰입니다.</div>
+      </div>
+      <div class="inline">
+        <div class="field"><label>생산량</label>
+          <input type="number" id="inTestProduced" min="0" step="any" inputmode="decimal" value="${esc(r.produced == null ? '' : r.produced)}" placeholder="0">
+          <div class="od-qbtns" style="margin-top:6px" role="group" aria-label="생산량 단위">${unitBtns}</div>
+        </div>
+        <div class="field"><label>생산 인원(명)</label>
+          <input type="number" id="inTestPeople" min="0" step="1" value="${esc(r.people == null ? '' : r.people)}">
+        </div>
+      </div>
+      <div class="inline">
+        <div class="field"><label>작업 시작</label><input type="time" id="inTestStart" value="${esc(r.start || '')}"></div>
+        <div class="field"><label>작업 종료</label><input type="time" id="inTestEnd" value="${esc(r.end || '')}"></div>
+      </div>
+      <div class="test-mats">
+        <div class="tm-head">
+          <b>사용 원부재료</b>
+          <span class="right">
+            <button type="button" class="btn sm" id="btnTestRecipe">📋 기존 배합표 불러오기</button>
+            <button type="button" class="btn sm primary" id="btnTestMatAdd">➕ 원재료/포장재 추가</button>
+          </span>
+        </div>
+        <div id="testMatBox"></div>
+      </div>
+      <div class="field"><label>특이사항</label>
+        <textarea id="inTestNote" rows="3" placeholder="테스트 조건·결과·기계·특이 내용">${esc(r.note || '')}</textarea>
+      </div>`;
+    $('#reportKpi').innerHTML = testKpiHtml(prod, r);
+    $('#reportSheet').innerHTML = buildTestReportSheet(prod, r);
+    paintTestMatRows();
+    /* 입력·누름은 감싸개(#reportInputs)에 한 번만 걸어 둔다 — 칸을 다시 그려도 그대로 듣는다 */
+    if (!inputs._rtBound) {
+      inputs._rtBound = true;
+      inputs.addEventListener('input', onTestFormInput);
+      inputs.addEventListener('click', onTestFormClick);
+    }
+    renderSavedReports();
+  }
+
+  function onTestFormInput(e) {
+    const r = App.report;
+    if (!r || !r.isTest) return;
+    const el = e.target;
+    const id = String((el && el.id) || '');
+    if (id === 'inTestName') { r.testName = el.value; refreshTestLive(); return; }
+    if (id === 'inTestProduced') { r.produced = el.value; refreshTestLive(); return; }
+    if (id === 'inTestPeople') { r.people = el.value; refreshTestLive(); return; }
+    if (id === 'inTestStart') { r.start = el.value; refreshTestLive(); return; }
+    if (id === 'inTestEnd') { r.end = el.value; refreshTestLive(); return; }
+    if (id === 'inTestNote') { r.note = el.value; refreshTestLive(); return; }
+    const q = /^tmQty(\d+)$/.exec(id);
+    if (q) {
+      const m = (r.testMaterials || [])[num(q[1], -1)];
+      if (!m) return;
+      const raw = String(el.value == null ? '' : el.value).trim();
+      const inG = (m.inUnit === 'g' && m.unit === 'kg');
+      m.qty = raw === '' ? '' : round(num(raw, 0) * (inG ? 0.001 : 1), 6);
+      refreshTestLive();
+    }
+  }
+
+  function onTestFormClick(e) {
+    const r = App.report;
+    if (!r || !r.isTest) return;
+    const el = e.target;
+    if (!el || !el.closest) return;
+    const uBtn = el.closest('[data-test-unit]');
+    if (uBtn) {
+      r.unit = testUnitOf(uBtn.dataset.testUnit);
+      renderReport();
+      return;
+    }
+    if (el.closest('#btnTestRecipe')) { openTestRecipePick(); return; }
+    if (el.closest('#btnTestMatAdd')) { openTestMaterialPick(); return; }
+    const del = el.closest('[data-tm-del]');
+    if (del) {
+      const i = num(del.dataset.tmDel, -1);
+      if (i >= 0) { r.testMaterials.splice(i, 1); paintTestMatRows(); refreshTestLive(); }
+      return;
+    }
+    const conv = el.closest('[data-tm-unit]');
+    if (conv) {
+      const i = num(conv.dataset.tmUnit, -1);
+      const m = (r.testMaterials || [])[i];
+      if (!m) return;
+      /* g ↔ kg — 적어 둔 수량은 그대로 두고 보이는 단위만 바꾼다(값을 환산해 보여 준다) */
+      m.inUnit = (m.inUnit === 'g') ? 'kg' : 'g';
+      paintTestMatRows();
+    }
+  }
+
+  /* 새 제품테스트 일보 열기 — 누를 때마다 새 한 장(그날 여러 건도 각각 따로 남는다) */
+  function addTestReport() {
+    syncForms();
+    const base = 'test_' + Date.now().toString(36);
+    let pid = base, n = 0;
+    while (App.forms[pid] || (S().reports || []).some(x => x.productId === pid)) { n++; pid = base + '_' + n; }
+    App.forms[pid] = blankTestForm(pid);
+    App.picked = (App.picked || []).concat([pid]);
+    App.generated = true;
+    App.pickerOpen = false;
+    App.editMode = false;
+    App.editSnapshot = null;
+    App._activePid = pid;
+    App.report = App.forms[pid];
+    rememberPickOrder();
+    renderReport();
+    renderTabCounts();
+    toast('제품테스트 일보를 열었습니다 — 이름·생산량·쓴 재료를 적고 [저장]하세요.');
+    const box = $('#reportSheets');
+    if (box && window.innerWidth < 1080) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /* 제품테스트 일보 지우기 — 저장본이 있으면 수불일지 사용량에서도 빠진다(되돌릴 수 없음) */
+  function openTestDelete(pid) {
+    const rep = reportsOf(App.date).find(r => r.productId === pid && (r.kind === 'test' || isTestId(r.productId)));
+    const name = (anyProduct(pid) || {}).name || TEST_DEFAULT_NAME;
+    if (!rep) {
+      /* 아직 저장 안 한 테스트 일보 — 입력칸만 빼면 된다 */
+      if (App.forms) delete App.forms[pid];
+      if (App.formsBase) delete App.formsBase[pid];
+      App.picked = (App.picked || []).filter(x => x !== pid);
+      if (App.report && App.report.productId === pid) setActiveReport(App.picked[0] || '');
+      if (!App.picked.length) { App.generated = false; App.pickerOpen = true; }
+      rememberPickOrder();
+      renderReport();
+      renderTabCounts();
+      toast('저장하지 않은 제품테스트 일보를 닫았습니다.');
+      return;
+    }
+    modal(`<div class="modal-h"><h3>제품테스트 일보를 지울까요?</h3><button class="x" data-close>×</button></div>
+      <div class="modal-b">
+        <p style="margin:0 0 8px"><b>${esc(dateLabel(App.date))} · ${esc(name)}</b></p>
+        <p class="hint" style="margin:0">지우면 이 일보에 적은 원재료·포장재 사용량이 수불일지 사용량과 재고에서도 빠집니다. 되돌릴 수 없습니다.</p>
+      </div>
+      <div class="modal-f">
+        <button class="btn" data-close>취소</button>
+        <button class="btn danger" id="delTestOk">${ic('trash', 14)} 삭제</button>
+      </div>`);
+    const ok = $('#delTestOk');
+    if (ok) ok.addEventListener('click', () => {
+      const id = pid;
+      App.picked = (App.picked || []).filter(x => x !== id);
+      deleteSavedReports([id]);
+      if (App.report && App.report.productId === id) setActiveReport(App.picked[0] || '');
+    });
+  }
+
   function buildReportSheet(prod, input) {
+    /* 🧪 제품테스트 — 자기 A4 시트로 (v49) */
+    if (prod && prod.kind === 'test') return buildTestReportSheet(prod, input);
     /* 시트 모양 — 아이스크림 / 박스 단위(전병·4구·서류용) / 낱개 단위(모나카 P박스) */
     const kind = prod.kind === 'icecream' ? 'ice' : (prod.outputUnit === 'box' ? 'jeon' : 'monaka');
     const s = RP_SCALE[kind];
@@ -6094,6 +6751,30 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   function buildReportRecord(prod, form) {
     const f = form || {};
     let rep;
+    /* 🧪 제품테스트 일보 (v49) — 일반 일보와 같은 모양(kind:'test')으로 담아
+       서버 저장·다중 기기 동기화·수불일지 자동 차감을 그대로 탄다 */
+    if (prod && prod.kind === 'test') {
+      const nm = String(f.testName || '').trim();
+      const mats = (Array.isArray(f.testMaterials) ? f.testMaterials : [])
+        .map(m => {
+          if (!m || !String(m.name || '').trim()) return null;
+          const q = num(m.qty, NaN);
+          if (!isFinite(q) || !(q > 0)) return null;
+          return { materialId: String(m.materialId || ''), name: String(m.name).trim(),
+                   group: m.group === 'pack' ? 'pack' : 'material',
+                   qty: round(q, 4), unit: String(m.unit || '').trim() };
+        }).filter(Boolean);
+      rep = {
+        id: `rep_${App.date.replace(/-/g, '')}_${prod.id}`,
+        date: App.date, productId: prod.id, productName: nm || TEST_DEFAULT_NAME,
+        kind: 'test', isTest: true, testName: nm,
+        produced: round(num(f.produced), 4), unit: testUnitOf(f.unit),
+        start: f.start || '', end: f.end || '', people: num(f.people),
+        testMaterials: mats,
+        note: f.note || '', updatedAt: new Date().toISOString()
+      };
+      return { rep: rep };
+    }
     if (prod.kind === 'icecream') {
       const c = calcIce(prod, f.produced, f.pboxes, iceOptsOf(f));
       /* 아이스크림은 생산량이 비어 있어도(0) 저장한다 — 아침에 작업자에게 나눠 줄
@@ -6215,7 +6896,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     /* v46 — 저장 직전에 서버의 최신 일보를 받아 둔다. 못 받으면 지금처럼 이 기기 값으로 저장한다. */
     await freshServer('report');
     for (const id of ids) {
-      const prod = productById(id);
+      const prod = anyProduct(id);
       if (!prod) continue;
       const form = formOf(id);
       const built = buildReportRecord(prod, form);
@@ -10825,7 +11506,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
         rows.forEach(row => row.cells.forEach(c => {
           if (!c.font) return;
           const was = c.font.sz || 10;
-          const ttl = o.fontTitlePt && /생\s*산\s*일\s*보/.test(String(c.text || ''));
+          const ttl = o.fontTitlePt && (o.titleRe
+            ? new RegExp(o.titleRe).test(String(c.text || ''))
+            : /생\s*산\s*일\s*보/.test(String(c.text || '')));
           const sz = ttl ? o.fontTitlePt : o.fontPt;
           c.font = { name: o.fontName || c.font.name, sz: sz, b: true, i: false };
           /* 굵은 글자는 같은 크기에서도 조금 넣어야 한다 — 화면에서 잰 폭은 보통 굵기 기준 */
@@ -11168,12 +11851,17 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     const used = {};
     const models = [];
     (sheets || []).forEach(s => {
+      /* 🧪 제품테스트 시트 — 원본 엑셀이 없어 화면에서 잰 열 폭·글자를 그대로 담는다(고정 열 폭·원본 행 높이 없음) */
+      const isTest = /rp-test/.test(String(s.html || ''));
       /* 시트 모양(rp-monaka·rp-jeon·rp-ice)에 맞는 원본 행 높이 표를 넘긴다 —
          엑셀의 행 번호별 ht 가 원본 .xlsx 와 똑같아진다(2026-12-09 요청) */
-      const km = /rp-(monaka|jeon|ice)/.exec(String(s.html || ''));
-      const model = xlsxSheetFromHtml(s.html, { family: 'report', name: xlsxSheetName(s.name, used), setup: XLSX_REPORT_SETUP,
-        fontName: '굴림', fontPt: 10, fontTitlePt: 16, fontBoldPad: 1.16, fixedColPx: RP_FIX_PX,
-        rowHts: km ? RP_HTS[km[1]] : null, tailRows: km ? RP_TAIL_ROWS[km[1]] : null });
+      const km = isTest ? null : /rp-(monaka|jeon|ice)/.exec(String(s.html || ''));
+      const model = xlsxSheetFromHtml(s.html, isTest
+        ? { family: 'report', name: xlsxSheetName(s.name, used), setup: XLSX_REPORT_SETUP,
+            colCapPx: TEST_SHEET_COLMM.reduce((a, b) => a + b, 0) * 96 / 25.4 }
+        : { family: 'report', name: xlsxSheetName(s.name, used), setup: XLSX_REPORT_SETUP,
+            fontName: '굴림', fontPt: 10, fontTitlePt: 16, fontBoldPad: 1.16, fixedColPx: RP_FIX_PX,
+            rowHts: km ? RP_HTS[km[1]] : null, tailRows: km ? RP_TAIL_ROWS[km[1]] : null });
       if (model) models.push(xlsxAttachLogo(model));
     });
     return models.length ? xlsxWrite(models) : null;
@@ -12345,8 +13033,26 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     $('#basketChips').addEventListener('click', e => {
       const b = e.target.closest('[data-unpick]');
       if (!b) return;
+      /* 🧪 제품테스트 — 그냥 빼면 저장본이 숨은 채로 수불일지에서 계속 빠지므로, 지울지 물어본다 (v49) */
+      if (isTestId(b.dataset.unpick)) { openTestDelete(b.dataset.unpick); return; }
       togglePicked(b.dataset.unpick);
       renderReport();
+    });
+    /* 🧪 제품테스트 열기·지우기 — 담기 칸 위 알약 단추 */
+    const addTestBtn = $('#btnAddTest');
+    if (addTestBtn) addTestBtn.addEventListener('click', addTestReport);
+    const testChips = $('#testChips');
+    if (testChips) testChips.addEventListener('click', e => {
+      const del = e.target.closest('[data-test-del]');
+      if (del) { openTestDelete(del.dataset.testDel); return; }
+      const op = e.target.closest('[data-test-open]');
+      if (!op) return;
+      if (!isPicked(op.dataset.testOpen)) { App.picked = (App.picked || []).concat([op.dataset.testOpen]); rememberPickOrder(); }
+      App.generated = true;
+      App.pickerOpen = false;
+      setActiveReport(op.dataset.testOpen);
+      renderReport();
+      renderTabCounts();
     });
     $('#sheetTabs').addEventListener('click', e => {
       const b = e.target.closest('[data-sheet]');
@@ -12387,7 +13093,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
       toast('입력칸을 비웠습니다. 저장하면 이 품목 일보를 덮어씁니다.');
     });
     $('#btnPrintReport').addEventListener('click', () => {
-      const p = productById(App.report.productId);
+      const p = anyProduct(App.report.productId);
       if (!p) { toast('품목을 선택하세요.', true); return; }
       printHtml(buildReportSheet(p, App.report));
     });
@@ -12395,20 +13101,20 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     $('#btnPrintAllReport').addEventListener('click', () => {
       syncForms();
       const sheets = (App.picked || []).map(id => {
-        const p = productById(id);
+        const p = anyProduct(id);
         return p ? `<div class="print-page">${buildReportSheet(p, formOf(id))}</div>` : '';
       }).filter(Boolean);
       if (!sheets.length) { toast('인쇄할 생산일보가 없습니다.', true); return; }
       printHtml(sheets.join(''));
     });
     $('#btnJsonReport').addEventListener('click', () => {
-      const p = productById(App.report.productId);
+      const p = anyProduct(App.report.productId);
       if (!p) { toast('품목을 선택하세요.', true); return; }
       downloadJson(`생산일보_${App.date}_${p.name}.json`, { date: App.date, product: p.name, input: App.report, saved: reportsOf(App.date).find(r => r.productId === p.id) || null });
     });
     /* [엑셀] — 지금 연 품목 한 장을 진짜 .xlsx 로 (PC 크롬·엣지는 저장 위치를 고른다) */
     $('#btnXlsReport').addEventListener('click', () => {
-      const p = productById(App.report.productId);
+      const p = anyProduct(App.report.productId);
       if (!p) { toast('품목을 선택하세요.', true); return; }
       const html = buildReportSheet(p, App.report);
       const name = `태극당 광주공장_생산일보(${reportFileDate()})${shortNamesOf([p])}.xlsx`;
@@ -12417,7 +13123,7 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     /* 담긴 품목 전체를 엑셀 한 파일로 — 품목마다 시트 한 장씩, 파일명은 약자 목록 */
     $('#btnXlsAllReport').addEventListener('click', () => {
       syncForms();
-      const picked = (App.picked || []).map(id => productById(id)).filter(Boolean);
+      const picked = (App.picked || []).map(id => anyProduct(id)).filter(Boolean);
       if (!picked.length) { toast('엑셀로 받을 생산일보가 없습니다.', true); return; }
       const sheets = picked.map(p => ({ name: p.name, html: buildReportSheet(p, formOf(p.id)) }));
       const name = `태극당 광주공장_생산일보(${reportFileDate()})${shortNamesOf(picked)}.xlsx`;
@@ -12731,6 +13437,11 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
      전병: 맛(임/김/떵콩/잣) */
   function baseShortName(p) {
     const name = String((p && p.name) || '').replace(/\s+/g, '');
+    /* 🧪 제품테스트 — 테스트 제품명 앞 두 글자, 이름이 비면 '테' (v49) */
+    if (p && p.kind === 'test') {
+      const clean = name.replace(/[\\\/:*?"<>|]/g, '');
+      return clean ? clean.slice(0, 2) : '테';
+    }
     if (p && p.kind === 'icecream') {
       /* 찹쌀모나카는 '찹' — 오타(참쌀)로 적힌 저장본도 같이 받는다 (v48 · 2026-12-11) */
       return name.indexOf('초코') >= 0 ? '초' : (/찹쌀|참쌀/.test(name) ? '찹' : '태');
@@ -13284,6 +13995,15 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     reqPush: reqPushWeek, reqAdopt: reqOnAuxAdopted, reqStamp: reqStamp, reqChips: renderReqSavedBar
   };
 
+  /* 🧪 제품테스트 일보 (v49) — 테스트·검수 핸들(데이터는 담지 않음) */
+  window.__SP_APP__.test = {
+    add: addTestReport, open: (pid) => { if (!isPicked(pid)) App.picked = (App.picked || []).concat([pid]); App.generated = true; App.pickerOpen = false; setActiveReport(pid); renderReport(); },
+    del: openTestDelete, blank: blankTestForm, form: () => App.report,
+    sheet: buildTestReportSheet, kpi: testKpiHtml,
+    pick: openTestMaterialPick, pickList: renderTestPickList, addMat: addTestMaterialRow,
+    recipes: testRecipeList, recipeOpen: openTestRecipePick, recipeMats: testRecipeMaterials,
+    addMats: addTestMaterials, isTest: isTestId, unitOf: testUnitOf, name: (id) => (testProductOf(id) || {}).name || ''
+  };
   /* =========================================================
      모바일 뒤로가기 2번 종료 가드
      - 열린 창(모달)이 있으면 그것만 닫는다
