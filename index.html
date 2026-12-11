@@ -1789,6 +1789,7 @@ table.tbl.test-mat-tbl{min-width:0}
             <div class="btn-row" style="margin-top:14px">
               <button class="btn danger sm" id="btnDeleteReport" hidden><span data-ic="trash"></span>삭제</button>
               <button class="btn" id="btnNewReport"><span data-ic="plus"></span>새로 쓰기</button>
+              <button class="btn" id="btnAddTestInline" title="같은 날 제품테스트 일보를 한 장 더 엽니다">🧪 제품테스트 추가</button>
             </div>
             <p class="hint" style="margin-top:10px">저장하면 같은 날짜·품목의 일보를 덮어씁니다. 원료 사용량은 수불일지에 자동 반영됩니다.</p>
           </div>
@@ -13045,6 +13046,8 @@ table.tbl.test-mat-tbl{min-width:0}
     /* 🧪 제품테스트 열기·지우기 — 담기 칸 위 알약 단추 */
     const addTestBtn = $('#btnAddTest');
     if (addTestBtn) addTestBtn.addEventListener('click', addTestReport);
+    const addTestInline = $('#btnAddTestInline');
+    if (addTestInline) addTestInline.addEventListener('click', addTestReport);
     const testChips = $('#testChips');
     if (testChips) testChips.addEventListener('click', e => {
       const del = e.target.closest('[data-test-del]');
