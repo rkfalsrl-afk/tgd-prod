@@ -6276,6 +6276,7 @@ table.tbl.test-mat-tbl{min-width:0}
         <div class="field"><label>생산량</label>
           <input type="number" id="inTestProduced" min="0" step="any" inputmode="decimal" value="${esc(r.produced == null ? '' : r.produced)}" placeholder="0">
           <div class="od-qbtns" style="margin-top:6px" role="group" aria-label="생산량 단위">${unitBtns}</div>
+          <div class="hint">수불일지 차감은 이 칸이 아니라 아래 <b>사용 원부재료</b>에 적은 만큼만입니다(포장재 자동 계산·냉동실 연동 없음).</div>
         </div>
         <div class="field"><label>생산 인원(명)</label>
           <input type="number" id="inTestPeople" min="0" step="1" value="${esc(r.people == null ? '' : r.people)}">
