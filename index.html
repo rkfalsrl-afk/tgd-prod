@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v52">
+<meta name="app-version" content="v53">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -13540,7 +13540,7 @@ table.tbl.test-mat-tbl{min-width:0}
   /* 파일 이름 — 원본과 비슷하게: 태극당 광주공장_생산일보(26.12.05)모,초,옛.xls */
   function reportFileDate() { return String(App.date || '').slice(2).replace(/-/g, '.'); }
   /* 품목명 → 기본 약자. 실제 품목명 목록은 두지 않고 이름·분류 패턴으로만 뽑는다.
-     과자: 초코→초 · 저가→저 · 라이트→라 · 그 밖(모나카 과자)→모
+     과자: 초코→초 · 라이트→라 · 그 밖(모나카 과자)→모 ('저가' 약자는 v53에서 뺐다)
      아이스크림: 초코→초 · 찹쌀(참쌀)→찹 · 그 밖(브랜드 모나카)→태
      전병: 맛(옛/임/김/잣/땅) — 땅콩을 '떵콩'으로 적은 이름도 '땅' (v52) */
   function baseShortName(p) {
@@ -13555,12 +13555,11 @@ table.tbl.test-mat-tbl{min-width:0}
       if (/찹쌀|참쌀/.test(name)) return '찹';
       return name.indexOf('초코') >= 0 ? '초' : '태';
     }
-    /* 과자류도 아이스크림과 같은 1글자 약자 (v52) —
-       초코→초 · 저가→저 · 라이트→라 · 그 밖(모나카 과자)→모.
+    /* 과자류도 아이스크림과 같은 1글자 약자 (v52, v53에서 '저가=저' 뺌) —
+       초코→초 · 라이트→라 · 그 밖(모나카 과자·저가형 등)→모.
        (찹쌀 약자 '찹'은 아이스크림의 찹쌀모나카에만 쓴다 — '찹없음') */
     if ((p && p.kind === 'wafer') || name.indexOf('과자') >= 0) {
       if (name.indexOf('초코') >= 0) return '초';
-      if (name.indexOf('저가') >= 0) return '저';
       if (name.indexOf('라이트') >= 0) return '라';
       return '모';
     }
