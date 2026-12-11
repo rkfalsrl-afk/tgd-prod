@@ -5976,7 +5976,7 @@ table.tbl.test-mat-tbl{min-width:0}
 
     /* ③ 테스트 내용 */
     R.push(gap(4.9));
-    const infoRow = (lbl, val, cls) => row(24.95, cell(2, lbl, 'lbl ta tl') + cell(4, val, 'ta tr' + (cls ? ' ' + cls : '')));
+    const infoRow = (lbl, val, cls) => row(24.95, cell(2, lbl, 'lbl ta tl') + cell(4, val, 'ta ctr' + (cls ? ' ' + cls : '')));
     R.push(infoRow('생 산 일 자', esc(dateExcel(App.date))));
     R.push(infoRow('테스트 제품명', esc(name)));
     R.push(infoRow('생 산 량', esc(qtyTxt)));
@@ -6006,10 +6006,13 @@ table.tbl.test-mat-tbl{min-width:0}
       }
     }
 
-    /* ⑤ 특이사항 */
+    /* ⑤ 특이사항 — 남는 높이만큼 칸을 늘려 A4 한 장을 채운다(재료가 많으면 그만큼 줄인다).
+       usedMm = 제목·결재·정보·머리글·재료 줄까지의 높이(mm, 배율 0.95 반영) */
     R.push(gap(4.9));
     R.push(row(17.45, cell(6, '■ 특 이 사 항', 'ta rp-sec')));
-    R.push(`<tr style="height:34mm">${cell(6, `<div class="nl" style="max-height:31mm">${esc(String(r.note || ''))}</div>`, 'ta note')}</tr>`);
+    const usedMm = 116.06 + 6.65 * slots;
+    const noteMm = Math.max(24, Math.min(66, 261 - usedMm));
+    R.push(`<tr style="height:${noteMm.toFixed(2)}mm">${cell(6, `<div class="nl" style="max-height:${(noteMm - 3).toFixed(2)}mm">${esc(String(r.note || ''))}</div>`, 'ta note')}</tr>`);
 
     const totalMm = TEST_SHEET_COLMM.reduce((a, b) => a + b, 0);
     return `<div class="sheet doc rp-test"><table class="rpt-tbl" style="width:${totalMm}mm">`
