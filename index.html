@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v51">
+<meta name="app-version" content="v52">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -3544,15 +3544,28 @@ table.tbl.test-mat-tbl{min-width:0}
     } catch (e) { /* 무시 */ }
     pushAux('pickOrder');        /* 같은 날 시트 순서를 다른 기기에서도 같게 (v46) */
   }
-  /* 담긴 id 들을 기본 순서(품목 등록 순)로 늘어놓은 뒤, 기억한 순서를 앞에 둔다 */
+  /* 담긴 id 들을 생산일보 차례(과자 → 아이스크림 → 전병 → 제품테스트)로 늘어놓는다 (v52).
+     같은 분류 안에서는 기억한 순서(끌어 놓기)·품목 등록 순을 그대로 지킨다.
+     누르는 순서나 저장 순서에 따라 시트·인쇄·엑셀 순서가 바뀌지 않게 하는 자리다. */
   function orderPicked(ids) {
     const order = products().map(p => p.id);
     const mem = savedPickOrder(App.date);
-    return ids.slice().sort((a, b) => {
+    return (ids || []).slice().sort((a, b) => {
+      const ga = reportGroupOf(anyProduct(a)), gb = reportGroupOf(anyProduct(b));
+      if (ga !== gb) return ga - gb;
       const ia = mem.indexOf(a), ib = mem.indexOf(b);
       if (ia !== ib) return (ia < 0 ? 1e6 : ia) - (ib < 0 ? 1e6 : ib);
       return order.indexOf(a) - order.indexOf(b);
     });
+  }
+  /* 화면을 그리기 전에 담긴 목록을 늘 차례대로 맞춘다 — 새로 담기·저장으로 뒤에 붙은 것도 제자리로 */
+  function normalizePicked() {
+    const cur = App.picked || [];
+    if (cur.length < 2) return false;
+    const next = orderPicked(cur);
+    if (next.join('|') === cur.join('|')) return false;
+    App.picked = next;
+    return true;
   }
   /* 시트 순서를 바꾼다 — 끌어 놓은 자리 그대로 App.picked 를 다시 만든다 */
   function applyPickOrder(ids) {
@@ -5015,6 +5028,8 @@ table.tbl.test-mat-tbl{min-width:0}
     const hasSheets = !!(App.generated && (App.picked || []).length);
     /* 담긴 품목이 하나도 없으면 ‘생성된 상태’도 아니게 되돌린다 — 다시 담고 [생성]할 수 있게 */
     if (!(App.picked || []).length) App.generated = false;
+    /* 시트·인쇄·엑셀 순서를 늘 과자 → 아이스크림 → 전병 → 제품테스트로 맞춘다 (v52) */
+    normalizePicked();
     $('#reportPicker').classList.toggle('collapsed', !App.pickerOpen);
     $('#pickerBody').hidden = !App.pickerOpen;
     $('#reportSheets').hidden = !hasSheets;
@@ -13525,9 +13540,9 @@ table.tbl.test-mat-tbl{min-width:0}
   /* 파일 이름 — 원본과 비슷하게: 태극당 광주공장_생산일보(26.12.05)모,초,옛.xls */
   function reportFileDate() { return String(App.date || '').slice(2).replace(/-/g, '.'); }
   /* 품목명 → 기본 약자. 실제 품목명 목록은 두지 않고 이름·분류 패턴으로만 뽑는다.
-     아이스크림: 초코→초 · 찹쌀→찹 · 그 밖(브랜드 모나카)→태
-     과자: 저가→저 · 초코→초 · 그 밖 과자류→모
-     전병: 맛(임/김/떵콩/잣) */
+     과자: 초코→초 · 저가→저 · 라이트→라 · 그 밖(모나카 과자)→모
+     아이스크림: 초코→초 · 찹쌀(참쌀)→찹 · 그 밖(브랜드 모나카)→태
+     전병: 맛(옛/임/김/잣/땅) — 땅콩을 '떵콩'으로 적은 이름도 '땅' (v52) */
   function baseShortName(p) {
     const name = String((p && p.name) || '').replace(/\s+/g, '');
     /* 🧪 제품테스트 — 테스트 제품명 앞 두 글자, 이름이 비면 '테' (v49) */
@@ -13537,20 +13552,43 @@ table.tbl.test-mat-tbl{min-width:0}
     }
     if (p && p.kind === 'icecream') {
       /* 찹쌀모나카는 '찹' — 오타(참쌀)로 적힌 저장본도 같이 받는다 (v48 · 2026-12-11) */
-      return name.indexOf('초코') >= 0 ? '초' : (/찹쌀|참쌀/.test(name) ? '찹' : '태');
+      if (/찹쌀|참쌀/.test(name)) return '찹';
+      return name.indexOf('초코') >= 0 ? '초' : '태';
     }
-    if (name.indexOf('과자') >= 0) {
-      return name.indexOf('저가') >= 0 ? '저' : (name.indexOf('초코') >= 0 ? '초' : '모');
+    /* 과자류도 아이스크림과 같은 1글자 약자 (v52) —
+       초코→초 · 저가→저 · 라이트→라 · 그 밖(모나카 과자)→모.
+       (찹쌀 약자 '찹'은 아이스크림의 찹쌀모나카에만 쓴다 — '찹없음') */
+    if ((p && p.kind === 'wafer') || name.indexOf('과자') >= 0) {
+      if (name.indexOf('초코') >= 0) return '초';
+      if (name.indexOf('저가') >= 0) return '저';
+      if (name.indexOf('라이트') >= 0) return '라';
+      return '모';
     }
-    const taste = ['떵콩', '임', '김', '잣'].find(k => name.indexOf(k) >= 0);
-    return taste || name.slice(0, 2) || '품목';
+    /* 전병 맛 약자 (v52) — 옛 · 임 · 김 · 잣 · 땅.
+       '떵콩'은 땅콩을 잘못 적어 저장한 이름도 같은 맛으로 받기 위한 인식어이고 약자는 '땅'이다. */
+    const taste = [['옛', '옛'], ['임', '임'], ['김', '김'], ['잣', '잣'], ['떵콩', '땅'], ['땅', '땅']]
+      .find(kv => name.indexOf(kv[0]) >= 0);
+    return taste ? taste[1] : (name.slice(0, 2) || '품목');
+  }
+  /* 약자·시트 분류 순서 (v52) — 과자 0 → 아이스크림 1 → 전병 2 → 제품테스트 3.
+     파일명 약자와 생산일보 시트가 모두 이 차례로 늘어난다. */
+  function reportGroupOf(p) {
+    const name = String((p && p.name) || '').replace(/\s+/g, '');
+    if (p && p.kind === 'test') return 3;
+    if (p && p.kind === 'icecream') return 1;
+    if ((p && p.kind === 'wafer') || name.indexOf('과자') >= 0) return 0;
+    return 2;
   }
   /* 파일명에 쓰는 약자 목록.
-     4구 품목이 같은 맛의 일반 품목과 함께 있으면 `떵콩,(4구)`, 4구만 있으면 `4구 떵콩`. */
+     같은 맛의 일반 품목과 4구 품목을 같은 날 했으면 `옛(4구)` 처럼 쉼표 없이 붙여 쓰고,
+     4구만 있으면 `4구 옛`. 분류 순서는 과자 → 아이스크림 → 전병 (v52). */
   function shortNamesOf(products) {
-    const rows = (products || []).filter(Boolean).map(p => ({
-      base: baseShortName(p), is4: String(p.name || '').indexOf('4구') >= 0
+    const rows = (products || []).filter(Boolean).map((p, i) => ({
+      base: baseShortName(p), is4: String(p.name || '').indexOf('4구') >= 0,
+      g: reportGroupOf(p), i
     }));
+    /* 같은 분류 안에서는 담은 순서를 그대로 둔다 */
+    rows.sort((a, b) => (a.g - b.g) || (a.i - b.i));
     const hasTwin = (r) => rows.some(o => !o.is4 && o.base === r.base);
     const out = [], done = new Set();
     rows.forEach((r, i) => {
@@ -13561,7 +13599,10 @@ table.tbl.test-mat-tbl{min-width:0}
         return;
       }
       out.push(r.base);
-      rows.forEach((o, j) => { if (o.is4 && o.base === r.base) { out.push('(4구)'); done.add(j); } });
+      /* 같은 맛 4구는 쉼표 없이 바로 붙인다 — `옛(4구)` (v52) */
+      rows.forEach((o, j) => {
+        if (o.is4 && o.base === r.base) { out[out.length - 1] += '(4구)'; done.add(j); }
+      });
     });
     return out.join(',').replace(/[\/\\:*?"<>|]/g, '');
   }
@@ -13994,6 +14035,8 @@ table.tbl.test-mat-tbl{min-width:0}
     report: buildReportXlsx, ledger: buildLedgerXlsx, month: buildXlsx,
     sheetOf: xlsxSheetFromHtml, save: saveXlsx, picker: () => typeof window.showSaveFilePicker === 'function'
   };
+  /* 📄 엑셀 파일 이름 약자 — 테스트·검수 핸들(품목명 패턴만 보므로 담긴 자료는 없다) */
+  window.__SP_APP__.fname = { base: baseShortName, short: shortNamesOf, group: reportGroupOf, date: reportFileDate };
   /* 새 생산일보 화면(분류 체크 → 담기 → 생성 → 수정)을 직접 다루는 테스트 핸들 — 데이터는 담지 않음 */
   window.__SP_APP__.report = {
     render: renderReport, pick: togglePicked, setActive: setActiveReport,
