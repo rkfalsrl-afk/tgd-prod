@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v53">
+<meta name="app-version" content="v54">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -130,6 +130,19 @@ button{cursor:pointer}
   -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .avatar{width:24px;height:24px;border-radius:50%;background:rgba(34,211,238,.18);color:#7FE7F6;
   display:grid;place-items:center;font-size:11px;font-weight:800;box-shadow:inset 0 0 0 1px rgba(34,211,238,.26)}
+/* v54 — 마지막 서버 저장·동기화 시각 배지 (다중 기기에서 "정말 저장됐나" 눈으로 확인) */
+.syncbadge{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.085);
+  border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:4px 10px;
+  font-size:11.5px;font-weight:700;color:#CFDAE8;letter-spacing:.01em;font-variant-numeric:tabular-nums;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);white-space:nowrap}
+.syncbadge[hidden]{display:none !important}
+.syncbadge .dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto;background:#60A5FA;
+  box-shadow:0 0 0 2px rgba(96,165,250,.18)}
+.syncbadge.saved{color:#D8F7E7} .syncbadge.saved .dot{background:#34D399;box-shadow:0 0 0 2px rgba(52,211,153,.2)}
+.syncbadge.wait .dot{background:#FBBF24;box-shadow:0 0 0 2px rgba(251,191,36,.2);animation:sbPulse 1s ease-in-out infinite}
+.syncbadge.err{color:#FECACA;border-color:rgba(248,113,113,.45);background:rgba(185,28,28,.24)}
+.syncbadge.err .dot{background:#F87171;box-shadow:0 0 0 2px rgba(248,113,113,.22)}
+@keyframes sbPulse{0%,100%{opacity:1}50%{opacity:.3}}
 .tbtn{
   background:rgba(255,255,255,.085);border:1px solid rgba(255,255,255,.12);color:#E6EDF7;border-radius:999px;
   padding:7px 13px;font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:6px;
@@ -1687,6 +1700,10 @@ table.tbl.test-mat-tbl{min-width:0}
       </div>
     </div>
     <div class="topbar-right">
+      <!-- v54 — 마지막 서버 저장/동기화 시각 (숨김 상태로 시작, 첫 자료를 받으면 켜진다) -->
+      <div class="syncbadge" id="syncBadge" hidden title="마지막으로 구글 시트에 저장·동기화한 시각">
+        <span class="dot" aria-hidden="true"></span><span id="syncBadgeText">동기화 —</span>
+      </div>
       <div class="datebox">
         <label for="dateInput">작업일</label>
         <input type="date" id="dateInput" min="2020-01-01" max="2099-12-31">
@@ -2601,6 +2618,60 @@ table.tbl.test-mat-tbl{min-width:0}
     toast._t = setTimeout(() => { el.className = ''; }, ms || 2600);
   }
 
+  /* ───────── v54 — 마지막 서버 저장·동기화 시각 배지 ─────────
+     다중 기기(폰·PC)에서 "지금 저장된 게 서버에 들어갔나"를 눈으로 확인할 수 있게 상단에 남긴다.
+       · 저장 요청 시작 → 노란 점 · '저장 중…'
+       · 저장 성공 → 초록 점 · '저장 12:34:56'
+       · 자료 받기(getAll) 성공 → 파란 점 · '동기화 12:34'
+       · 저장 실패 → 빨간 점 · '저장 실패' (실패 사유는 title)
+     마지막 성공 기록은 이 기기에 남겨 새로고침해도 보인다. 값(자료)은 담지 않고 시각만 남긴다. */
+  const SYNC_KEY = 'sp_last_sync';
+  function clockText(ts, withSec) {
+    const d = new Date(ts || Date.now());
+    if (isNaN(d.getTime())) return '';
+    const p = n => String(n).padStart(2, '0');
+    return p(d.getHours()) + ':' + p(d.getMinutes()) + (withSec ? ':' + p(d.getSeconds()) : '');
+  }
+  function setSyncBadge(kind, at, detail) {
+    const el = $('#syncBadge'), tx = $('#syncBadgeText');
+    if (!el || !tx) return;
+    el.hidden = false;
+    el.classList.remove('saved', 'synced', 'wait', 'err');
+    const t = at || Date.now();
+    if (kind === 'saving') {
+      el.classList.add('wait');
+      tx.textContent = '저장 중…';
+      el.title = '구글 시트에 저장하는 중입니다.';
+      return;
+    }
+    if (kind === 'error') {
+      el.classList.add('err');
+      tx.textContent = '저장 실패';
+      el.title = (detail ? detail + ' — ' : '') + '저장하지 못했습니다. 잠시 뒤 다시 [저장]을 눌러 주세요.';
+      return;
+    }
+    const when = new Date(t);
+    const full = isNaN(when.getTime()) ? '' : when.toLocaleString('ko-KR',
+      { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    if (kind === 'saved') {
+      el.classList.add('saved');
+      tx.textContent = '저장 ' + clockText(t, true);
+      el.title = '마지막으로 구글 시트에 저장한 시각 — ' + full + '\n(폰·PC 어느 기기에서 저장했든 서버에 들어간 시각입니다)';
+    } else {
+      el.classList.add('synced');
+      tx.textContent = '동기화 ' + clockText(t, false);
+      el.title = '마지막으로 구글 시트에서 자료를 받아 온 시각 — ' + full;
+    }
+    try { localStorage.setItem(SYNC_KEY, JSON.stringify({ kind: kind, at: t })); } catch (e) { /* 무시 */ }
+  }
+  /* 새로고침 직후 — 지난번에 성공한 저장·동기화 시각을 먼저 보여 준다(첫 자료를 받으면 새 시각으로 바뀐다) */
+  function restoreSyncBadge() {
+    try {
+      const v = JSON.parse(localStorage.getItem(SYNC_KEY) || 'null');
+      if (v && v.at) setSyncBadge(v.kind === 'saved' ? 'saved' : 'synced', v.at);
+    } catch (e) { /* 무시 */ }
+  }
+
   /* ───────── API ───────── */
   /* 저장 요청이 날아가 있는 동안은 App._netBusy 가 1 이상이다 — 창 전환 자동 동기화가
      저장 중에 끼어들어 자료를 갈아치우지 않게 하려고 센다. (2026-12-08) */
@@ -2608,13 +2679,26 @@ table.tbl.test-mat-tbl{min-width:0}
     if (App.mock) return mockApi(action, payload);
     if (!App.api) throw new Error('연결 주소가 없습니다. 연결 설정에서 Apps Script 주소를 넣어 주세요.');
     const writing = action !== 'getAll';
+    /* v54 — 화면 위 저장 시각 배지에 쓸 구분(자료를 바꾸는 요청만 '저장') */
+    const isWrite = WRITE_ACTIONS.indexOf(action) >= 0;
     if (writing) App._netBusy = (App._netBusy || 0) + 1;
+    if (isWrite) setSyncBadge('saving');
     try {
-      return await apiCall(action, payload, opts);
+      const out = await apiCall(action, payload, opts);
+      if (isWrite) setSyncBadge('saved', Date.now());
+      else if (action === 'getAll') setSyncBadge('synced', Date.now());
+      return out;
+    } catch (e) {
+      if (isWrite) setSyncBadge('error', Date.now(), (e && e.message) || '');
+      throw e;
     } finally {
       if (writing) App._netBusy = Math.max(0, (App._netBusy || 1) - 1);
     }
   }
+  /* 저장 시각 배지가 "저장" 으로 볼 요청 — 사용자가 [저장]을 눌러 시트 내용을 바꾸는 것만.
+     login·tokenInfo·extendToken·fetchFreezerSummary(읽기) 와 saveAux(주간 발주 메모·담은 순서 같은
+     배경 기억)는 저장으로 치지 않는다 — 배지가 '저장 hh:mm' 을 실제 일보 저장 시각으로 보여 주게. */
+  const WRITE_ACTIONS = ['saveReport', 'deleteReport', 'saveLedger', 'saveIngredient', 'saveRecipe'];
   async function apiCall(action, payload, opts) {
     const body = JSON.stringify(Object.assign({ action: action, token: App.token }, payload || {}));
     let res;
@@ -2890,7 +2974,7 @@ table.tbl.test-mat-tbl{min-width:0}
       chip.textContent = '미리보기 · 더미 데이터';
     }
     switchTab(App.tab);
-    if (App.state && App.state.products) { renderAll(); switchTab(App.tab); setLoadBar(false); }
+    if (App.state && App.state.products) { renderAll({ deferTabs: true }); switchTab(App.tab); setLoadBar(false); }
     else setLoadBar(true, '구글 시트에서 자료를 불러오는 중…', false);
   }
   /* 자료 받기 + 그리기 — 실패하면 띠로 알려 주고 false */
@@ -2911,7 +2995,8 @@ table.tbl.test-mat-tbl{min-width:0}
       return false;
     }
     setLoadBar(false);
-    renderAll();
+    /* 첫 화면(오늘·지금 탭)부터 먼저 그리고, 나머지 탭은 프레임마다 하나씩 (v54) */
+    renderAll({ deferTabs: true });
     switchTab(App.tab);
     clearLoginPin();
     setLockMsg('');
@@ -2957,6 +3042,23 @@ table.tbl.test-mat-tbl{min-width:0}
      · 마지막으로 받아 온 지 15초가 지났을 때만 (탭을 여러 번 오가도 요청이 몰리지 않게)
      · 실패·세션 만료는 조용히 넘긴다 (자동이므로 알림도 잠금 화면 전환도 하지 않는다) */
   const AUTO_PULL_MS = 15000;
+  /* v54 — 유휴 자동 동기화 주기. 창을 켜 두었을 때(사무실 PC)는 30초에 한 번 조용히 맞춘다.
+     화면이 안 보이면(폰 다른 앱·화면 꺼짐·다른 탭) 타이머를 아예 멈춰 요청을 보내지 않는다. */
+  const IDLE_POLL_MS = 30000;
+  let _idlePollTimer = 0;
+  function stopIdlePoll() {
+    if (_idlePollTimer) { clearTimeout(_idlePollTimer); _idlePollTimer = 0; }
+  }
+  function startIdlePoll() {
+    stopIdlePoll();
+    const tick = () => {
+      _idlePollTimer = 0;
+      if (document.hidden) return;         /* 숨겨졌으면 다시 걸지 않는다 — visibilitychange가 다시 켜 준다 */
+      autoPull();
+      if (!document.hidden) _idlePollTimer = setTimeout(tick, IDLE_POLL_MS);
+    };
+    _idlePollTimer = setTimeout(tick, IDLE_POLL_MS);
+  }
   function autoPullBlocked() {
     if (App.mock || !App.api || !App.token || !App.state) return true;
     if ((App._netBusy || 0) > 0) return true;                    /* 저장 요청 진행 중 */
@@ -2992,10 +3094,11 @@ table.tbl.test-mat-tbl{min-width:0}
       if (!snap.isSelect && snap.s != null && el.setSelectionRange) el.setSelectionRange(snap.s, snap.e);
     } catch (e) { /* 무시 */ }
   }
-  async function autoPull() {
+  async function autoPull(force) {
     if (autoPullBlocked()) return false;
     const now = Date.now();
-    if (now - (App._pullAt || 0) < AUTO_PULL_MS) return false;
+    /* force — 창으로 돌아온 직후 한 번은 15초 문턱을 건너뛰고 바로 확인한다 (v54) */
+    if (!force && now - (App._pullAt || 0) < AUTO_PULL_MS) return false;
     App._pullAt = now;                   /* 중복 요청 방지 — 시작 시각으로 먼저 찍는다 */
     const typing = snapshotTyping();
     const wasPid = (App.report && App.report.productId) || '';
@@ -4543,7 +4646,9 @@ table.tbl.test-mat-tbl{min-width:0}
   /* ═════════════════════════════════════════════════════════════
      렌더링
      ═════════════════════════════════════════════════════════════ */
-  function renderAll() {
+  function renderAll(opts) {
+    opts = opts || {};
+    cancelDeferredRender();
     App._stockCache = {}; clearAutoPackCache();
     $('#dateInput').value = App.date;
     /* 화면 아이콘 — 정적 HTML 의 [data-ic] 자리를 선형 SVG 로 채워 둔다 */
@@ -4553,12 +4658,56 @@ table.tbl.test-mat-tbl{min-width:0}
       const firstRecipe = (S().recipes || []).find(r => r.status === 'active');
       if (firstRecipe) App.recipeId = firstRecipe.id;
     }
-    renderReport();
-    renderLedger();
-    renderRecipeList();
-    renderRecipeDetail();
-    renderOrder();
+    const tab = ['report', 'ledger', 'recipe', 'order'].indexOf(App.tab) >= 0 ? App.tab : 'report';
+    /* v54 — 지금 보고 있는 탭부터 그린다(첫 화면 체감 속도). 나머지 탭은
+       첫 화면이 뜨 뒤 프레임마다 하나씩(deferTabs) 또는 바로 그린다. */
+    renderTabNow(tab);
     renderTabCounts();
+    if (opts.deferTabs) {
+      scheduleDeferredTabs(tab);
+      return;
+    }
+    App._tabStale = {};
+    ['report', 'ledger', 'recipe', 'order'].forEach(t => { if (t !== tab) renderTabNow(t); });
+  }
+
+  /* v54 — 탭 하나만 그린다. renderAll 을 탭 단위로 나눠 부른다. */
+  function renderTabNow(tab) {
+    if (tab === 'ledger') { renderLedger(); return; }
+    if (tab === 'recipe') { renderRecipeList(); renderRecipeDetail(); return; }
+    if (tab === 'order') { renderOrder(); return; }
+    renderReport();
+  }
+  /* 아직 안 그린 탭이면 지금 그린다 — 탭을 누를 때, 또는 그 탭의 화면을 읽는 동작 전에 */
+  function ensureTabFresh(tab) {
+    App._tabStale = App._tabStale || {};
+    if (!App._tabStale[tab]) return false;
+    delete App._tabStale[tab];
+    try { renderTabNow(tab); } catch (e) { /* 무시 — 다음 renderAll 에서 다시 그린다 */ }
+    return true;
+  }
+  function cancelDeferredRender() {
+    if (App._deferRing) { try { cancelAnimationFrame(App._deferRing); } catch (e) { /* 무시 */ } App._deferRing = 0; }
+    if (App._deferTimer) { clearTimeout(App._deferTimer); App._deferTimer = 0; }
+  }
+  /* 첫 화면 뒤 나머지 탭을 다음 프레임부터 하나씩 그린다 — 화면이 먼저 뜨고 그 다음에 채워진다.
+     자료·계산은 그대로이고 DOM 만 나중에 만든다(인쇄·엑셀·수불일지 계산 값은 이 함수와 무관). */
+  function scheduleDeferredTabs(activeTab) {
+    cancelDeferredRender();
+    const others = ['report', 'ledger', 'recipe', 'order'].filter(t => t !== activeTab);
+    App._tabStale = {};
+    others.forEach(t => { App._tabStale[t] = 1; });
+    let i = 0;
+    const step = () => {
+      App._deferTimer = 0;
+      while (i < others.length && !App._tabStale[others[i]]) i++;   /* 이미 그려진 탭은 건너뛴다 */
+      if (i >= others.length) return;
+      const t = others[i++];
+      delete App._tabStale[t];
+      try { renderTabNow(t); } catch (e) { /* 한 탭이 실패해도 나머지는 그린다 */ }
+      App._deferTimer = setTimeout(step, 0);
+    };
+    App._deferRing = requestAnimationFrame(() => { App._deferRing = 0; App._deferTimer = setTimeout(step, 0); });
   }
 
   /* 탭 옆 건수 — 지금 화면에 있는 자료가 몇 건인지 한눈에 */
@@ -13465,16 +13614,15 @@ table.tbl.test-mat-tbl{min-width:0}
       await loadAndRender();
     });
     $('#modalRoot').addEventListener('click', e => { if (e.target.classList.contains('modal-bg')) closeModal(); });
-    /* 창을 다시 활성화하면(폰에서 다른 앱 갔다 오기·PC 탭 전환) 구글 시트 최신 자료를 조용히 다시 받는다.
-       입력 팝업이 열려 있거나 저장 중일 때는 autoPull 안에서 알아서 건너뛴다. (2026-12-08) */
+    /* 창을 다시 활성화하면(폰에서 다른 앱 갔다 오기·PC 탭 전환) 구글 시트 최신 자료를 조용히 다시 받고,
+       창을 닫거나 화면이 꺼지면 자동 동기화 타이머를 멈춘다. (v54 — 폴링 다이어트)
+       · 숨김이면 요청 0건 · 돌아오면 즉시 1회(autoPull(true)) · 유휴에는 30초마다
+       입력 팝업이 열려 있거나 저장 중일 때는 autoPull 안에서 알아서 건너뛴다. */
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') autoPull();
+      if (document.hidden) stopIdlePoll();
+      else { autoPull(true); startIdlePoll(); }
     });
-    /* v46 — 창을 계속 켜 두어도(PC 사무실) 60초마다 조용히 최신 자료를 받는다.
-       입력 팝업·저장 중이면 autoPull 이 알아서 건너뛰고, 보고 있지 않은 탭에서는 요청하지 않는다. */
-    setInterval(() => {
-      if (document.visibilityState === 'visible') autoPull();
-    }, 60000);
+    startIdlePoll();
     /* 오늘이 아닌 날짜 안내 띠의 [오늘로 이동] */
     const btnToday = $('#btnGoToday');
     if (btnToday) btnToday.addEventListener('click', () => goDate(todayISO()));
@@ -13949,6 +14097,7 @@ table.tbl.test-mat-tbl{min-width:0}
     App.tab = tab;
     $$('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     ['report', 'ledger', 'recipe', 'order'].forEach(t => { $('#tab-' + t).hidden = (t !== tab); });
+    ensureTabFresh(tab);        /* v54 — 첫 화면 뒤 미뤄 둔 탭은 누를 때 그린다 */
     if (tab === 'ledger') centerLedgerDateTab();
     const btn = $('.tab[data-tab="' + tab + '"]');
     // 좌우로 밀리는 탭 줄에서 선택한 탭이 잘리지 않게 끝까지 보여 준다
@@ -14001,6 +14150,7 @@ table.tbl.test-mat-tbl{min-width:0}
     window.addEventListener('orientationchange', syncChromeVar);
     bind();
     hydrateIcons();          /* 잠금 화면 아이콘부터 바로 채운다 */
+    restoreSyncBadge();      /* v54 — 지난번 성공한 저장·동기화 시각 배지 */
     setupPWA();              /* https 로 열렸을 때만 서비스워커·설치 안내를 준비한다 */
     const mock = window.__SP_MOCK__;
     if (mock) {
@@ -14021,6 +14171,12 @@ table.tbl.test-mat-tbl{min-width:0}
 
   // 테스트에서 명시적으로 호출할 수 있게 노출 (데이터는 담지 않음)
   window.__SP_APP__ = { app: App, login: doLogin, render: renderAll, switchTab: switchTab, goDate: goDate, autoLogin: autoLogin };
+  /* v54 — 탭별 렌더 비용 계측용 핸들(자료는 담지 않는다) */
+  window.__SP_APP__.perf = {
+    tab: renderTabNow, report: renderReport, ledger: renderLedger,
+    recipe: () => { renderRecipeList(); renderRecipeDetail(); }, order: renderOrder,
+    counts: renderTabCounts, stale: () => Object.keys(App._tabStale || {})
+  };
   /* 로그인 유지 30일 — 테스트·검수 핸들 */
   window.__SP_APP__.session = {
     extend: extendLogin, daysLeft: tokenDaysLeft, exp: readTokenExp,
@@ -14056,6 +14212,12 @@ table.tbl.test-mat-tbl{min-width:0}
     pull: autoPull, blocked: autoPullBlocked,
     at: () => App._pullAt || 0, setAt: (v) => { App._pullAt = v || 0; },
     net: () => App._netBusy || 0, typing: snapshotTyping,
+    /* v54 — 유휴 폴링 타이머·저장 시각 배지 (테스트 핸들) */
+    idleMs: IDLE_POLL_MS, pollStart: startIdlePoll, pollStop: stopIdlePoll,
+    pollRunning: () => !!_idlePollTimer, badge: () => {
+      const el = $('#syncBadge'), tx = $('#syncBadgeText');
+      return { hidden: !el || el.hidden, text: (tx && tx.textContent) || '', cls: el ? el.className : '' };
+    },
     /* v46 — 다중 기기 충돌 방어 (테스트 핸들) */
     refreshed: () => (App._pullRefreshed || []).slice(),
     formsBase: () => App.formsBase, dirty: formDirty, changed: changedReportFields,
