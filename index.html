@@ -1408,7 +1408,11 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
 }
 @media(max-width:640px){
   main{padding:10px}
-  .topbar{padding:9px 10px;gap:7px}
+  .topbar{padding:9px 10px;gap:7px;position:relative}
+  /* v54 — 좁은 화면에서는 저장 배지를 제목 줄 오른쪽 여유 자리에 붙여
+     단추 줄이 한 줄 더 늘어나지 않게 한다(상단 바 높이 v53과 같음) */
+  .syncbadge{position:absolute;top:9px;right:10px;padding:3px 9px;font-size:11px;gap:5px}
+  .brand{padding-right:96px}
   .brand-title{font-size:13px;max-width:none}
   .brand-sub{display:none}
   .topbar-right{gap:5px}
