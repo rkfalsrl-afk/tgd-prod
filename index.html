@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v54">
+<meta name="app-version" content="v55">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -130,6 +130,10 @@ button{cursor:pointer}
   -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .avatar{width:24px;height:24px;border-radius:50%;background:rgba(34,211,238,.18);color:#7FE7F6;
   display:grid;place-items:center;font-size:11px;font-weight:800;box-shadow:inset 0 0 0 1px rgba(34,211,238,.26)}
+/* v55 — 🧪 제품테스트에 `배합량(배합수)` 칸 추가 (2026-12-14)
+   · 입력칸: 테스트 제품명 옆 · A4·엑셀: 생산일보와 같은 `생산 제품명` 오른쪽 `반죽횟수(배합수)` 칸
+   · 생산량은 생산일보처럼 `■ 세부 내용` 맨 위 줄로 이동 — 줄 수·높이는 그대로라 A4 한 장 */
+
 /* v54 — 마지막 서버 저장·동기화 시각 배지 (다중 기기에서 "정말 저장됐나" 눈으로 확인) */
 .syncbadge{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.085);
   border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:4px 10px;
@@ -3296,6 +3300,8 @@ table.tbl.test-mat-tbl{min-width:0}
   const TEST_PREFIX = 'test_';
   const isTestId = (id) => String(id == null ? '' : id).indexOf(TEST_PREFIX) === 0;
   const TEST_UNITS = ['ea', 'box', 'kg'];
+  /* 배합량(배합수) 빠른 입력 단추 — 자주 쓰는 값(2026-12-14) */
+  const TEST_BATCH_QUICK = [0.5, 1, 2, 3];
   const TEST_DEFAULT_NAME = '제품테스트';
   const testUnitOf = (u) => (TEST_UNITS.indexOf(String(u || '')) >= 0 ? String(u) : 'ea');
   /* 그 제품테스트 일보의 재료 목록 — 저장본도 입력칸도 같은 모양 */
@@ -3326,6 +3332,9 @@ table.tbl.test-mat-tbl{min-width:0}
   function blankTestForm(pid) {
     return {
       productId: pid || '', isTest: true, testName: '', produced: '', unit: 'ea',
+      /* 배합량(배합수) — 생산일보의 `반죽횟수`와 같은 칸(2026-12-14 요청).
+         인쇄·엑셀에는 생산일보와 같은 자리(`생산 제품명` 오른쪽 칸)에 `반죽횟수(배합수)`로 찍힌다. */
+      batches: '',
       start: '', end: '', people: '', note: '',
       /* [{ materialId, name, group, qty, unit, inUnit }] — qty 는 늘 수불일지 단위(unit) */
       testMaterials: [], fromSaved: false
@@ -3337,6 +3346,8 @@ table.tbl.test-mat-tbl{min-width:0}
     const nm = String(rep.testName || rep.productName || '').trim();
     f.testName = (nm === TEST_DEFAULT_NAME) ? '' : nm;
     f.produced = (rep.produced === 0 ? '0' : (rep.produced === undefined || rep.produced === null ? '' : String(rep.produced)));
+    /* 배합량(배합수) — 0 도 `0` 으로 살리고, 없으면 빈칸 */
+    f.batches = (rep.batches === 0 ? '0' : (rep.batches == null || rep.batches === '' ? '' : String(rep.batches)));
     f.unit = testUnitOf(rep.unit);
     f.start = rep.start || ''; f.end = rep.end || '';
     f.people = (rep.people === undefined || rep.people === null) ? '' : String(rep.people);
@@ -6191,11 +6202,18 @@ table.tbl.test-mat-tbl{min-width:0}
       R.push(row(17.45, cell(6, '', b) + cell(6, '', b)));
     }
 
-    /* ③ 생산일자 · 테스트 제품명 · 생산량 — 생산일보와 같은 줄·같은 칸 나눔(8·5·5·5) */
+    /* ③ 생산일자 · 테스트 제품명 · 배합량(배합수) — 생산일보와 **같은 줄·같은 칸 나눔**(8·5·5·5).
+       생산일보는 `생산 제품명` 오른쪽에 `반죽횟수`(값은 `1.0` 처럼 소수 한 자리)를 찍는다 —
+       제품테스트도 같은 자리에 같은 이름으로 찍되, 비어 있으면 빈칸으로 둔다(2026-12-14 요청). */
+    const btRaw = String(r.batches == null ? '' : r.batches).trim();
+    const btNum = num(btRaw, NaN);
+    const btTxt = (btRaw === '' || !isFinite(btNum)) ? '' : esc(fmt(btNum, 1));
     R.push(gap(4.9));
     R.push(row(24.95, cell(8, '생 산 일 자', 'h tt tl') + cell(15, esc(dateExcel(App.date)), 'tt tr')));
     R.push(row(24.95, cell(8, '생산 제품명', 'h tb tl') + cell(5, esc(name), 'tb')
-      + cell(5, '생산량(' + esc(unit) + ')', 'h tb fw4') + cell(5, nq(qNum), 'tb tr')));
+      + cell(5, '반죽횟수(배합수)', 'h tb fw4') + cell(5, btTxt, 'tb tr')));
+    /* ③-2 생산량 — 생산일보와 같게 `■ 세 부 내용` 안으로 넣는다(2026-12-14 요청).
+       줄 수·줄 높이를 예전과 똑같이 둬야 A4 한 장 높이가 안 밀린다. */
     R.push(gap(4.9));
 
     /* ④ ■ 사 용 원 부 재 료 — 배합비율 표와 같은 줄 수·같은 열 나눔(8·1·1·3·5·5) */
@@ -6220,13 +6238,14 @@ table.tbl.test-mat-tbl{min-width:0}
     }
     R.push(gap(4.9));
 
-    /* ⑤ ■ 세 부 내 용 — 생산일보와 같은 6줄(25.15pt)·같은 칸 나눔(8·1·1·3·10) */
+    /* ⑤ ■ 세 부 내 용 — 생산일보와 같은 6줄(25.15pt)·같은 칸 나눔(8·1·1·3·10)
+       생산일보가 `생산량`을 이 안에 찍으므로 제품테스트도 맨 위 줄에 `생산량(단위)`를 둔다. */
     R.push(row(17.45, cell(23, '■ 세 부 내용', 'nb rp-sec')));
     const det = [
-      ['생산 인원(명)', pplRaw === '' ? '' : nq(pplNum), '생산 시작시간', st],
-      ['사용 원재료(종)', mats.length ? String(nMat) : '', '생산 종료시간', en],
-      ['사용 포장재(종)', mats.length ? String(nPack) : '', '작업시간', durTxt],
-      ['생산성(시간당)', perfTxt, '', ''],
+      ['생산량(' + unit + ')', nq(qNum), '생산 시작시간', st],
+      ['생산 인원(명)', pplRaw === '' ? '' : nq(pplNum), '생산 종료시간', en],
+      ['사용 원재료(종)', mats.length ? String(nMat) : '', '작업시간', durTxt],
+      ['사용 포장재(종)', mats.length ? String(nPack) : '', '생산성(시간당)', perfTxt],
       ['', '', '', ''],
       ['', '', '', '']
     ];
@@ -6260,7 +6279,7 @@ table.tbl.test-mat-tbl{min-width:0}
       + `<tbody>${R.join('')}</tbody></table></div>`;
   }
 
-  /* 제품테스트 KPI — 생산량 · 사용 원재료 · 사용 포장재 · 생산 인원 */
+  /* 제품테스트 KPI — 배합량(배합수) · 생산량 · 사용 원재료 · 사용 포장재 · 생산 인원 */
   function testKpiHtml(prod, r) {
     const x = r || {};
     const mats = (Array.isArray(x.testMaterials) ? x.testMaterials : []).filter(m => m && String(m.name || '').trim());
@@ -6271,7 +6290,10 @@ table.tbl.test-mat-tbl{min-width:0}
     const qTxt = (q === '' || !isFinite(qn)) ? '—'
       : fmt(qn, Math.abs(qn - Math.round(qn)) > 1e-9 ? 2 : 0);
     const ppl = String(x.people == null ? '' : x.people).trim();
+    const bt = String(x.batches == null ? '' : x.batches).trim();
+    const btTxt = (bt === '' || !isFinite(num(bt, NaN))) ? '—' : fmt(num(bt, 0), 1);
     return `
+      <div class="box"><div class="k">배합량(배합수)</div><div class="v">${btTxt}<small>회</small></div></div>
       <div class="box"><div class="k">생산량</div><div class="v">${qTxt}<small>${esc(testUnitOf(x.unit))}</small></div></div>
       <div class="box"><div class="k">사용 원재료</div><div class="v">${nm || '—'}<small>종</small></div></div>
       <div class="box"><div class="k">사용 포장재</div><div class="v">${np || '—'}<small>종</small></div></div>
@@ -6495,6 +6517,15 @@ table.tbl.test-mat-tbl{min-width:0}
       const cur = testRecipeList()[num(sel ? sel.value : 0, 0)];
       if (!cur) return;
       const n = addTestMaterials(testRecipeMaterials(cur.rec, bt ? bt.value : 1));
+      /* 배합표를 배합수만큼 환산해 담았으면 그 횟수를 배합량(배합수) 칸에도 그대로 넣는다 —
+         인쇄·엑셀의 `반죽횟수(배합수)` 칸과 담은 수량이 어긋나지 않게(2026-12-14) */
+      const rb = String(num(bt ? bt.value : 1, 1));
+      if (num(rb, 0) > 0) {
+        if (App.report) App.report.batches = rb;
+        const bi = $('#inTestBatches');
+        if (bi) bi.value = rb;
+        paintTestBatchBtns();
+      }
       closeModal();
       paintTestMatRows();
       refreshTestLive();
@@ -6507,10 +6538,20 @@ table.tbl.test-mat-tbl{min-width:0}
     const r = App.report;
     const inputs = $('#reportInputs');
     const unitBtns = TEST_UNITS.map(u => `<button type="button" class="rp-qbtn${testUnitOf(r.unit) === u ? ' on' : ''}" data-test-unit="${u}" aria-pressed="${testUnitOf(r.unit) === u}">${u}</button>`).join('');
+    /* 배합량(배합수) 빠른 입력 — 자주 쓰는 값은 눌러서 바로 (2026-12-14) */
+    const btVal = String(r.batches == null ? '' : r.batches).trim();
+    const btBtns = TEST_BATCH_QUICK.map(v => `<button type="button" class="rp-qbtn${btVal !== '' && num(btVal, NaN) === v ? ' on' : ''}" style="min-height:36px;padding:0 10px;font-size:13px" data-test-batches="${v}" aria-pressed="${btVal !== '' && num(btVal, NaN) === v}">${v}</button>`).join('');
     inputs.innerHTML = `
-      <div class="field"><label>테스트 제품명</label>
-        <input type="text" id="inTestName" value="${esc(r.testName || '')}" placeholder="${esc(TEST_DEFAULT_NAME)}" maxlength="40">
-        <div class="hint">신제품·배합 테스트 이름 — 인쇄·엑셀 제목과 파일명에 그대로 쓰입니다.</div>
+      <div class="inline wrap">
+        <div class="field" style="flex:1 1 220px"><label>테스트 제품명</label>
+          <input type="text" id="inTestName" value="${esc(r.testName || '')}" placeholder="${esc(TEST_DEFAULT_NAME)}" maxlength="40">
+          <div class="hint">신제품·배합 테스트 이름 — 인쇄·엑셀 제목과 파일명에 그대로 쓰입니다.</div>
+        </div>
+        <div class="field" style="flex:1 1 220px"><label>배합량(배합수)</label>
+          <input type="number" id="inTestBatches" min="0" step="any" inputmode="decimal" value="${esc(btVal)}" placeholder="예: 1">
+          <div class="od-qbtns" style="margin-top:6px" role="group" aria-label="배합량 빠른 입력">${btBtns}</div>
+          <div class="hint">생산일보의 <b>반죽횟수</b>와 같은 칸 — A4·엑셀에도 <b>생산 제품명</b> 오른쪽에 <b>반죽횟수(배합수)</b>로 찍힙니다.</div>
+        </div>
       </div>
       <div class="inline">
         <div class="field"><label>생산량</label>
@@ -6551,12 +6592,23 @@ table.tbl.test-mat-tbl{min-width:0}
     renderSavedReports();
   }
 
+  /* 배합량 빠른 입력 단추 표시를 지금 값에 맞춘다 */
+  function paintTestBatchBtns() {
+    const v = String(((App.report || {}).batches) == null ? '' : (App.report || {}).batches).trim();
+    Array.from(document.querySelectorAll('[data-test-batches]')).forEach(b => {
+      const on = v !== '' && num(b.dataset.testBatches, NaN) === num(v, NaN);
+      b.classList.toggle('on', !!on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
   function onTestFormInput(e) {
     const r = App.report;
     if (!r || !r.isTest) return;
     const el = e.target;
     const id = String((el && el.id) || '');
     if (id === 'inTestName') { r.testName = el.value; refreshTestLive(); return; }
+    if (id === 'inTestBatches') { r.batches = el.value; paintTestBatchBtns(); refreshTestLive(); return; }
     if (id === 'inTestProduced') { r.produced = el.value; refreshTestLive(); return; }
     if (id === 'inTestPeople') { r.people = el.value; refreshTestLive(); return; }
     if (id === 'inTestStart') { r.start = el.value; refreshTestLive(); return; }
@@ -6582,6 +6634,16 @@ table.tbl.test-mat-tbl{min-width:0}
     if (uBtn) {
       r.unit = testUnitOf(uBtn.dataset.testUnit);
       renderReport();
+      return;
+    }
+    /* 배합량(배합수) 빠른 입력 — 누르면 칸에도 같이 보인다 */
+    const bBtn = el.closest('[data-test-batches]');
+    if (bBtn) {
+      r.batches = bBtn.dataset.testBatches;
+      const inp = $('#inTestBatches');
+      if (inp) inp.value = r.batches;
+      paintTestBatchBtns();
+      refreshTestLive();
       return;
     }
     if (el.closest('#btnTestRecipe')) { openTestRecipePick(); return; }
@@ -7013,6 +7075,8 @@ table.tbl.test-mat-tbl{min-width:0}
         date: App.date, productId: prod.id, productName: nm || TEST_DEFAULT_NAME,
         kind: 'test', isTest: true, testName: nm,
         produced: round(num(f.produced), 4), unit: testUnitOf(f.unit),
+        /* 배합량(배합수) — 빈칸이면 ''(0 으로 굳히지 않는다), 적었으면 숫자 */
+        batches: String(f.batches == null ? '' : f.batches).trim() === '' ? '' : num(f.batches, 0),
         start: f.start || '', end: f.end || '', people: num(f.people),
         testMaterials: mats,
         note: f.note || '', updatedAt: new Date().toISOString()
