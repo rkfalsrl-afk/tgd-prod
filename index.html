@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v55">
+<meta name="app-version" content="v56">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -130,6 +130,11 @@ button{cursor:pointer}
   -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .avatar{width:24px;height:24px;border-radius:50%;background:rgba(34,211,238,.18);color:#7FE7F6;
   display:grid;place-items:center;font-size:11px;font-weight:800;box-shadow:inset 0 0 0 1px rgba(34,211,238,.26)}
+/* v56 — 🧪 제품테스트: 배합수 변경 → 사용 원부재료 수량 자동 환산 + [g↔kg] 가 A4 미리보기에도 반영 (2026-12-14)
+   · 배합수(빠른 단추 0.5·1·2·3 포함)를 바꾸면 원부재료 수량이 비율대로 함께 바뀐다
+   · 빈칸(지우는 중)·0 은 건드리지 않아 수량이 사라지지 않는다
+   · [g↔kg] 로 바꾸면 A4·엑셀도 g 로 ×1000 해서 찍히고, 저장·수불일지 차감은 kg 그대로 */
+
 /* v55 — 🧪 제품테스트에 `배합량(배합수)` 칸 추가 (2026-12-14)
    · 입력칸: 테스트 제품명 옆 · A4·엑셀: 생산일보와 같은 `생산 제품명` 오른쪽 `반죽횟수(배합수)` 칸
    · 생산량은 생산일보처럼 `■ 세부 내용` 맨 위 줄로 이동 — 줄 수·높이는 그대로라 A4 한 장 */
@@ -3310,7 +3315,9 @@ table.tbl.test-mat-tbl{min-width:0}
     return list.filter(m => m && String(m.name || '').trim()).map(m => ({
       materialId: String(m.materialId || ''), name: String(m.name).trim(),
       group: m.group === 'pack' ? 'pack' : 'material',
-      qty: num(m.qty), unit: String(m.unit || '').trim()
+      qty: num(m.qty), unit: String(m.unit || '').trim(),
+      /* [g] 로 적어 둔 kg 재료는 그대로 되살린다(저장했다가 다시 열어도 g 로 보이게 · v56) */
+      inUnit: (m.inUnit === 'g' && String(m.unit || '').trim() === 'kg') ? 'g' : ''
     }));
   }
   /* 제품테스트 일보를 일반 품목처럼 다룰 때 쓰는 가짜 품목 — 이름은 입력칸·저장본에서 가져온다 */
@@ -3337,7 +3344,9 @@ table.tbl.test-mat-tbl{min-width:0}
       batches: '',
       start: '', end: '', people: '', note: '',
       /* [{ materialId, name, group, qty, unit, inUnit }] — qty 는 늘 수불일지 단위(unit) */
-      testMaterials: [], fromSaved: false
+      testMaterials: [], fromSaved: false,
+      /* 마지막으로 재료 수량을 환산한 배합수 — 다음에 바뀌면 이 값과의 비율만 곱한다 (v56) */
+      _lastScaledBatches: 0
     };
   }
   /* 저장된 제품테스트 일보 → 입력칸 */
@@ -3352,9 +3361,41 @@ table.tbl.test-mat-tbl{min-width:0}
     f.start = rep.start || ''; f.end = rep.end || '';
     f.people = (rep.people === undefined || rep.people === null) ? '' : String(rep.people);
     f.note = rep.note || '';
-    f.testMaterials = testMaterialsOf(rep).map(m => Object.assign({}, m, { inUnit: m.unit }));
+    f.testMaterials = testMaterialsOf(rep).map(m => Object.assign({}, m, {
+      inUnit: (m.inUnit === 'g' && m.unit === 'kg') ? 'g' : m.unit
+    }));
     f.fromSaved = true;
+    /* 이 저장본의 수량은 지금 배합수 그대로 담겨 있다 — 바꿀 때 이 값과의 비율만큼 곱한다 (v56) */
+    f._lastScaledBatches = num(f.batches, 0) > 0 ? num(f.batches, 0) : 0;
     return f;
+  }
+
+  /* 배합량(배합수)이 바뀌면 사용 원부재료 수량을 비율대로 함께 환산한다 (v56)
+     — 마지막으로 환산한 배합수(_lastScaledBatches)와의 비율만 곱하므로
+       `1 → 2 → 0.5` 나 `1 → 1.5 → 3` 처럼 여러 번 바꿔도 값이 어긋나지 않는다.
+     빈칸·0·잘못된 값은 아무것도 건드리지 않는다 — `1` 을 지우고 `2` 를 적는 동안
+     수량이 0 이 되거나 사라지면 안 되기 때문(기준값도 그대로 둔다). */
+  function scaleTestMaterialsByBatches(r, newBatchesRaw) {
+    if (!r) return;
+    const newB = num(String(newBatchesRaw == null ? '' : newBatchesRaw).trim(), NaN);
+    if (!isFinite(newB) || newB <= 0) return;
+    const last = num(r._lastScaledBatches, 0);
+    if (last > 0 && Array.isArray(r.testMaterials) && r.testMaterials.length) {
+      const ratio = newB / last;
+      if (Math.abs(ratio - 1) > 1e-9) {
+        let changed = false;
+        r.testMaterials.forEach(m => {
+          if (!m) return;
+          const raw = String(m.qty == null ? '' : m.qty).trim();
+          const q = num(raw, NaN);
+          if (raw === '' || !isFinite(q)) return;      /* 빈칸은 빈칸으로 둔다 */
+          m.qty = round(q * ratio, 6);
+          changed = true;
+        });
+        if (changed) paintTestMatRows();                /* 화면 사용량 칸도 바로 바뀐다 */
+      }
+    }
+    r._lastScaledBatches = newB;
   }
 
   /* 입력칸 한 벌 — 품목을 오가도 값이 유지되게 품목별로 들고 있는다 */
@@ -6222,11 +6263,20 @@ table.tbl.test-mat-tbl{min-width:0}
       cell(8, '사용 재료명', 'h tt tl') + cell(1, '구분', 'h tt') + cell(1, '사용량', 'h tt')
       + cell(3, '단위', 'h tt') + cell(5, '', 'h tt') + cell(5, '', 'h tt tr')));
     const slots = Math.max(TEST_MAT_SLOTS, mats.length);
+    /* [g] 로 적은 kg 재료는 A4·엑셀에도 g 로 ×1000 해서 찍는다 — 화면 입력칸과 같은 값 (v56).
+       저장·수불일지 차감은 늘 수불일지 단위(kg) 그대로라 재고 계산은 건드리지 않는다. */
+    const isGram = (m) => !!m && m.inUnit === 'g' && String(m.unit || '').trim() === 'kg';
+    const qtyTxt = (m) => {
+      if (!m) return '';
+      if (String(m.qty == null ? '' : m.qty).trim() === '') return '';
+      return nq(isGram(m) ? num(m.qty, 0) * 1000 : m.qty);
+    };
+    const unitTxt = (m) => (!m ? '' : (isGram(m) ? 'g' : String(m.unit || '')));
     for (let i = 0; i < slots; i++) {
       const m = mats[i];
       R.push(row(24.95, m
         ? cell(8, esc(m.name)) + cell(1, m.group === 'pack' ? '포장재' : '원재료')
-          + cell(1, nq(m.qty)) + cell(3, esc(m.unit || '')) + cell(5, '') + cell(5, '')
+          + cell(1, qtyTxt(m)) + cell(3, esc(unitTxt(m))) + cell(5, '') + cell(5, '')
         : cell(8, '') + cell(1, '') + cell(1, '') + cell(3, '') + cell(5, '') + cell(5, '')));
     }
     /* 합계 줄 — 재료가 13줄을 넘으면 이 줄을 빼서 A4 한 장 높이를 지킨다(생산일보의 '배합총량' 자리) */
@@ -6521,7 +6571,8 @@ table.tbl.test-mat-tbl{min-width:0}
          인쇄·엑셀의 `반죽횟수(배합수)` 칸과 담은 수량이 어긋나지 않게(2026-12-14) */
       const rb = String(num(bt ? bt.value : 1, 1));
       if (num(rb, 0) > 0) {
-        if (App.report) App.report.batches = rb;
+        /* 담은 수량이 바로 이 배합수의 값이다 — 환산 기준을 여기서 다시 세운다 (v56) */
+        if (App.report) { App.report.batches = rb; App.report._lastScaledBatches = num(rb, 0); }
         const bi = $('#inTestBatches');
         if (bi) bi.value = rb;
         paintTestBatchBtns();
@@ -6550,7 +6601,7 @@ table.tbl.test-mat-tbl{min-width:0}
         <div class="field" style="flex:1 1 220px"><label>배합량(배합수)</label>
           <input type="number" id="inTestBatches" min="0" step="any" inputmode="decimal" value="${esc(btVal)}" placeholder="예: 1">
           <div class="od-qbtns" style="margin-top:6px" role="group" aria-label="배합량 빠른 입력">${btBtns}</div>
-          <div class="hint">생산일보의 <b>반죽횟수</b>와 같은 칸 — A4·엑셀에도 <b>생산 제품명</b> 오른쪽에 <b>반죽횟수(배합수)</b>로 찍힙니다.</div>
+          <div class="hint">생산일보의 <b>반죽횟수</b>와 같은 칸 — A4·엑셀에도 <b>생산 제품명</b> 오른쪽에 <b>반죽횟수(배합수)</b>로 찍힙니다.<br>배합수를 바꾸면 아래 <b>사용 원부재료</b> 수량도 비율대로 함께 바뀍니다.</div>
         </div>
       </div>
       <div class="inline">
@@ -6608,7 +6659,13 @@ table.tbl.test-mat-tbl{min-width:0}
     const el = e.target;
     const id = String((el && el.id) || '');
     if (id === 'inTestName') { r.testName = el.value; refreshTestLive(); return; }
-    if (id === 'inTestBatches') { r.batches = el.value; paintTestBatchBtns(); refreshTestLive(); return; }
+    if (id === 'inTestBatches') {
+      r.batches = el.value;
+      scaleTestMaterialsByBatches(r, el.value);   /* 적는 대로 재료 수량도 비율대로 (v56) */
+      paintTestBatchBtns();
+      refreshTestLive();
+      return;
+    }
     if (id === 'inTestProduced') { r.produced = el.value; refreshTestLive(); return; }
     if (id === 'inTestPeople') { r.people = el.value; refreshTestLive(); return; }
     if (id === 'inTestStart') { r.start = el.value; refreshTestLive(); return; }
@@ -6642,6 +6699,7 @@ table.tbl.test-mat-tbl{min-width:0}
       r.batches = bBtn.dataset.testBatches;
       const inp = $('#inTestBatches');
       if (inp) inp.value = r.batches;
+      scaleTestMaterialsByBatches(r, bBtn.dataset.testBatches);   /* 누른 배합수만큼 수량도 함께 (v56) */
       paintTestBatchBtns();
       refreshTestLive();
       return;
@@ -6659,9 +6717,11 @@ table.tbl.test-mat-tbl{min-width:0}
       const i = num(conv.dataset.tmUnit, -1);
       const m = (r.testMaterials || [])[i];
       if (!m) return;
-      /* g ↔ kg — 적어 둔 수량은 그대로 두고 보이는 단위만 바꾼다(값을 환산해 보여 준다) */
+      /* g ↔ kg — 적어 둔 수량(수불일지 단위 kg)은 그대로 두고 보이는 단위만 바꿔 보여 준다.
+         A4·엑셀 미리보기도 같이 바뀌어야 한다(2026-12-14 요청 · v56). */
       m.inUnit = (m.inUnit === 'g') ? 'kg' : 'g';
       paintTestMatRows();
+      refreshTestLive();
     }
   }
 
@@ -7068,7 +7128,9 @@ table.tbl.test-mat-tbl{min-width:0}
           if (!isFinite(q) || !(q > 0)) return null;
           return { materialId: String(m.materialId || ''), name: String(m.name).trim(),
                    group: m.group === 'pack' ? 'pack' : 'material',
-                   qty: round(q, 4), unit: String(m.unit || '').trim() };
+                   qty: round(q, 4), unit: String(m.unit || '').trim(),
+                   /* [g] 로 적어 둔 표시만 남긴다 — 수량·단위는 수불일지 단위(kg) 그대로 (v56) */
+                   inUnit: (m.inUnit === 'g' && String(m.unit || '').trim() === 'kg') ? 'g' : '' };
         }).filter(Boolean);
       rep = {
         id: `rep_${App.date.replace(/-/g, '')}_${prod.id}`,
