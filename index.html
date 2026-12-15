@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v57">
+<meta name="app-version" content="v58">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -130,6 +130,14 @@ button{cursor:pointer}
   -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .avatar{width:24px;height:24px;border-radius:50%;background:rgba(34,211,238,.18);color:#7FE7F6;
   display:grid;place-items:center;font-size:11px;font-weight:800;box-shadow:inset 0 0 0 1px rgba(34,211,238,.26)}
+/* v58 — 🧪 제품테스트: 손실율(%) 계산 + 사용 원부재료 [전체 g]·[전체 kg] (2026-12-15)
+   · 입력칸 `개당 중량(g)`(#inTestSplit) — 기존 배합표를 불러오면 그 제품 splitWeight 로 자동 채움
+   · A4 `■ 세 부 내용` 6줄을 일반 생산일보(`모나카 과자`)와 같은 배치로:
+     반죽량 (kg) · 총사용량(kg) · 손실량(kg) · 손실율(%) · 생산성 회색칸 · 생산성(시간당) · 개당 중량(g)
+   · 식: usedG = 생산량 × 개당 중량, lossG = 반죽량 − usedG, lossPct = lossG / 반죽량 × 100
+   · KPI 에도 `손실율` 박스 · 저장본에 splitWeight·doughG·usedG·lossG·lossPct
+   · `.tm-head` 에 [전체 g]·[전체 kg] — kg 재료를 한번에 (켜짐 표시·일부만 다르면 둘 다 꺼짐) */
+
 /* v57 — 🔄 아이스크림 생산속도(rpm)·급속냉동시간·기계가동시간도 품목별로 다음 날 자동 승계 (2026-12-14)
    · 프리저 셋팅값·믹스 투입량처럼 `rpm` · `freezeHours` · `machineHours` 도 그 품목의 마지막 수치를
      새 일보에 그대로 채운다(기억값 iceSet → 없으면 그 품목의 직전 저장본 lastIceFieldOf)
@@ -3348,6 +3356,8 @@ table.tbl.test-mat-tbl{min-width:0}
       /* 배합량(배합수) — 생산일보의 `반죽횟수`와 같은 칸(2026-12-14 요청).
          인쇄·엑셀에는 생산일보와 같은 자리(`생산 제품명` 오른쪽 칸)에 `반죽횟수(배합수)`로 찍힌다. */
       batches: '',
+      /* 개당 중량(g) — 생산량 × 이 중량 = 총사용량. 빈칸 허용(비우면 손실율 계산 안 함 · v58) */
+      splitWeight: '',
       start: '', end: '', people: '', note: '',
       /* [{ materialId, name, group, qty, unit, inUnit }] — qty 는 늘 수불일지 단위(unit) */
       testMaterials: [], fromSaved: false,
@@ -3363,6 +3373,9 @@ table.tbl.test-mat-tbl{min-width:0}
     f.produced = (rep.produced === 0 ? '0' : (rep.produced === undefined || rep.produced === null ? '' : String(rep.produced)));
     /* 배합량(배합수) — 0 도 `0` 으로 살리고, 없으면 빈칸 */
     f.batches = (rep.batches === 0 ? '0' : (rep.batches == null || rep.batches === '' ? '' : String(rep.batches)));
+    /* 개당 중량(g) — 0 도 `0` 으로 살리고, 없으면 빈칸 (v58) */
+    f.splitWeight = (rep.splitWeight === 0 ? '0'
+      : (rep.splitWeight == null || rep.splitWeight === '' ? '' : String(rep.splitWeight)));
     f.unit = testUnitOf(rep.unit);
     f.start = rep.start || ''; f.end = rep.end || '';
     f.people = (rep.people === undefined || rep.people === null) ? '' : String(rep.people);
@@ -6228,6 +6241,36 @@ table.tbl.test-mat-tbl{min-width:0}
      내용만 제품테스트에 맞춘다: 테스트 제품명·생산량 / 사용 원부재료 / 세부 내용(인원·시간·생산성) / 특이사항. */
   const TEST_MAT_SLOTS = 13;                 /* 전병 생산일보의 원료 표와 같은 줄 수 */
 
+  /* ───────── 🧪 제품테스트 손실 계산 (v58 · 2026-12-15) ─────────
+     일반 생산일보 `모나카 과자`의 `■ 세 부 내용` 손실율 영역과 **같은 식**으로 낸다.
+       doughG  = 사용 원부재료(포장재 제외) 중 단위 kg·g 인 것의 총 중량(g)  (kg → ×1000)
+       usedG   = 생산량 × 개당 중량(g)        lossG = doughG − usedG
+       lossPct = doughG > 0 ? lossG / doughG × 100 : NaN
+     생산량·개당 중량이 비었거나 0 이면 계산하지 않는다(빈칸 유지 — 0 을 얹지 않는다).
+     [g] 로 적어 둔 표시(inUnit)는 화면 표기만 바꾸는 것이라 여기서는 늘 수불일지 단위(kg)로 센다. */
+  function testLossCalc(r) {
+    const x = r || {};
+    const mats = (Array.isArray(x.testMaterials) ? x.testMaterials : [])
+      .filter(m => m && String(m.name || '').trim());
+    const doughG = mats.reduce((a, m) => {
+      if (m.group === 'pack') return a;                    /* 포장재는 반죽에 안 들어간다 */
+      const u = String(m.unit || '').trim();
+      if (u === 'kg') return a + num(m.qty, 0) * 1000;
+      if (u === 'g') return a + num(m.qty, 0);
+      return a;
+    }, 0);
+    const pRaw = String(x.produced == null ? '' : x.produced).trim();
+    const sRaw = String(x.splitWeight == null ? '' : x.splitWeight).trim();
+    const pNum = num(pRaw, NaN), sNum = num(sRaw, NaN);
+    const produced = (pRaw !== '' && isFinite(pNum)) ? pNum : NaN;
+    const split = (sRaw !== '' && isFinite(sNum)) ? sNum : NaN;
+    const able = doughG > 0 && isFinite(produced) && produced > 0 && isFinite(split) && split > 0;
+    const usedG = able ? produced * split : NaN;
+    const lossG = able ? doughG - usedG : NaN;
+    const lossPct = (doughG > 0 && isFinite(lossG)) ? (lossG / doughG * 100) : NaN;
+    return { doughG: doughG, produced: produced, split: split, usedG: usedG, lossG: lossG, lossPct: lossPct, able: able };
+  }
+
   function buildTestReportSheet(prod, input) {
     const r = input || {};
     const s = RP_SCALE.jeon;                 /* 전병·과자류 생산일보와 같은 배율·글자 크기 */
@@ -6329,20 +6372,40 @@ table.tbl.test-mat-tbl{min-width:0}
     }
     R.push(gap(4.9));
 
-    /* ⑤ ■ 세 부 내 용 — 생산일보와 같은 6줄(25.15pt)·같은 칸 나눔(8·1·1·3·10)
-       생산일보가 `생산량`을 이 안에 찍으므로 제품테스트도 맨 위 줄에 `생산량(단위)`를 둔다. */
+    /* ⑤ ■ 세 부 내 용 — 일반 생산일보(`모나카 과자`)의 손실율 영역과 **똑같은 배치·라벨·소수점** (v58)
+         1줄  반죽량 (kg) | (가운데 회색칸) 생산성 | 생산 시작시간 | 시작
+         2줄  생산량(단위)     | (빈칸)               | 생산 종료시간 | 종료
+         3줄  총사용량(kg)     | 손실율(%) 라벨       | 생산 인원(명) | 인원
+         4줄  손실량(kg)       | 손실율 값            | 작업시간      | 작업시간
+         5줄  사용 원재료(종) | (빈칸)               | 사용 포장재(종) | 종수
+         6줄  생산성(시간당)   | (빈칸)               | 개당 중량(g) | 중량
+       줄 수·줄 높이(25.15pt)는 그대로 둔다 — A4 한 장 높이가 밀리지 않게. */
     R.push(row(17.45, cell(23, '■ 세 부 내용', 'nb rp-sec')));
+    const L = testLossCalc(r);
+    const fx = (v, p, comma) => {
+      if (v === '' || v == null) return '';
+      const n = typeof v === 'number' ? v : num(v, NaN);
+      if (!isFinite(n)) return '';
+      let out = round(n, p).toFixed(p);
+      if (comma) { const q = out.split('.'); q[0] = q[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','); out = q.join('.'); }
+      return out;
+    };
+    const doughTxt = L.doughG > 0 ? fx(L.doughG / 1000, 2, true) : '';
+    const usedTxt = isFinite(L.usedG) ? fx(L.usedG / 1000, 2, true) : '';
+    const lossTxt = isFinite(L.lossG) ? fx(L.lossG / 1000, 2, true) : '';
+    const lossPctTxt = isFinite(L.lossPct) ? fx(L.lossPct, 1, false) : '';
+    const splitTxt = (isFinite(L.split) && L.split > 0) ? fx(L.split, 1, false) : '';
     const det = [
-      ['생산량(' + unit + ')', nq(qNum), '생산 시작시간', st],
-      ['생산 인원(명)', pplRaw === '' ? '' : nq(pplNum), '생산 종료시간', en],
-      ['사용 원재료(종)', mats.length ? String(nMat) : '', '작업시간', durTxt],
-      ['사용 포장재(종)', mats.length ? String(nPack) : '', '생산성(시간당)', perfTxt],
-      ['', '', '', ''],
-      ['', '', '', '']
+      { l: '반죽량 (kg)', v: doughTxt, m: '생산성', mc: 'g ta', r: '생산 시작시간', rv: st },
+      { l: '생산량(' + unit + ')', v: nq(qNum), m: '', mc: 'ta', r: '생산 종료시간', rv: en },
+      { l: '총사용량(kg)', v: usedTxt, m: '손실율(%)', mc: 'ta la', r: '생산 인원(명)', rv: pplRaw === '' ? '' : nq(pplNum) },
+      { l: '손실량(kg)', v: lossTxt, m: lossPctTxt, mc: 'ta ra', r: '작업시간', rv: durTxt },
+      { l: '사용 원재료(종)', v: mats.length ? String(nMat) : '', m: '', mc: 'ta', r: '사용 포장재(종)', rv: mats.length ? String(nPack) : '' },
+      { l: '생산성(시간당)', v: perfTxt, m: '', mc: 'ta', r: '개당 중량(g)', rv: splitTxt }
     ];
     det.forEach(d => R.push(row(25.15,
-      cell(8, d[0], d[0] ? 'h ta' : 'ta') + cell(1, d[1], 'ta')
-      + cell(1, '', 'ta') + cell(3, d[2], d[2] ? 'h ta' : 'ta') + cell(10, d[3], 'ta'))));
+      cell(8, d.l, 'h ta') + cell(1, d.v, 'ta ra') + cell(1, d.m, d.mc)
+      + cell(3, d.r || '', d.r ? 'h ta' : 'ta') + cell(10, d.rv, 'ta'))));
     R.push(gap(4.9));
 
     /* ⑥ 특 이 사 항 — 생산일보(전병)와 같은 머리 줄(18pt) + 4줄(16.15pt) 통짜 칸 */
@@ -6370,7 +6433,7 @@ table.tbl.test-mat-tbl{min-width:0}
       + `<tbody>${R.join('')}</tbody></table></div>`;
   }
 
-  /* 제품테스트 KPI — 배합량(배합수) · 생산량 · 사용 원재료 · 사용 포장재 · 생산 인원 */
+  /* 제품테스트 KPI — 배합량(배합수) · 생산량 · 사용 원재료 · 사용 포장재 · 생산 인원 · 손실율 */
   function testKpiHtml(prod, r) {
     const x = r || {};
     const mats = (Array.isArray(x.testMaterials) ? x.testMaterials : []).filter(m => m && String(m.name || '').trim());
@@ -6383,12 +6446,16 @@ table.tbl.test-mat-tbl{min-width:0}
     const ppl = String(x.people == null ? '' : x.people).trim();
     const bt = String(x.batches == null ? '' : x.batches).trim();
     const btTxt = (bt === '' || !isFinite(num(bt, NaN))) ? '—' : fmt(num(bt, 0), 1);
+    /* 손실율 — 생산량·개당 중량이 모자라면 `—` (일반 일보와 같은 식 · v58) */
+    const L = testLossCalc(x);
+    const lossTxt = isFinite(L.lossPct) ? round(L.lossPct, 1).toFixed(1) : '—';
     return `
       <div class="box"><div class="k">배합량(배합수)</div><div class="v">${btTxt}<small>회</small></div></div>
       <div class="box"><div class="k">생산량</div><div class="v">${qTxt}<small>${esc(testUnitOf(x.unit))}</small></div></div>
       <div class="box"><div class="k">사용 원재료</div><div class="v">${nm || '—'}<small>종</small></div></div>
       <div class="box"><div class="k">사용 포장재</div><div class="v">${np || '—'}<small>종</small></div></div>
-      <div class="box"><div class="k">생산 인원</div><div class="v">${ppl === '' ? '—' : fmt(num(ppl), 0)}<small>명</small></div></div>`;
+      <div class="box"><div class="k">생산 인원</div><div class="v">${ppl === '' ? '—' : fmt(num(ppl), 0)}<small>명</small></div></div>
+      <div class="box"><div class="k">손실율</div><div class="v">${lossTxt}${lossTxt === '—' ? '' : '<small>%</small>'}</div></div>`;
   }
 
   /* 입력칸에서 바뀐 값을 바로 A4 미리보기에 반영 — 입력 중에는 목록을 다시 그리지 않는다(커서 유지) */
@@ -6434,6 +6501,36 @@ table.tbl.test-mat-tbl{min-width:0}
     const r = App.report;
     if (!r || !r.isTest) { box.innerHTML = ''; return; }
     box.innerHTML = testMatRowsHtml(r);
+    paintTestAllUnitBtns();
+  }
+
+  /* [전체 g]·[전체 kg] 켜짐 표시 — kg 재료가 모두 g 면 [전체 g], 모두 kg 면 [전체 kg],
+     일부만 바뀌었으면 둘 다 꺼진다. kg 재료가 없으면 둘 다 눌러도 바뀔 게 없어 흐리게 둔다 (v58) */
+  function paintTestAllUnitBtns() {
+    const kg = (((App.report || {}).testMaterials) || [])
+      .filter(m => m && String(m.unit || '').trim() === 'kg');
+    const allG = kg.length > 0 && kg.every(m => m.inUnit === 'g');
+    const allKg = kg.length > 0 && kg.every(m => m.inUnit !== 'g');
+    [['#btnTestAllG', allG], ['#btnTestAllKg', allKg]].forEach(pair => {
+      const b = $(pair[0]);
+      if (!b) return;
+      b.classList.toggle('on', !!pair[1]);
+      b.setAttribute('aria-pressed', pair[1] ? 'true' : 'false');
+      b.disabled = kg.length === 0;
+    });
+  }
+
+  /* kg 재료 전부를 g 또는 kg 로 — 적어 둔 수량(수불일지 단위 kg)은 그대로 두고 보이는 단위만 바꾼다 */
+  function setTestAllUnit(toG) {
+    const r = App.report;
+    if (!r || !r.isTest) return 0;
+    const list = (Array.isArray(r.testMaterials) ? r.testMaterials : [])
+      .filter(m => m && String(m.unit || '').trim() === 'kg');
+    if (!list.length) return 0;
+    list.forEach(m => { m.inUnit = toG ? 'g' : ''; });
+    paintTestMatRows();
+    refreshTestLive();
+    return list.length;
   }
 
   /* 재료 한 줄 담기 — 같은 재료가 이미 있으면 두 번 담지 않는다 */
@@ -6618,6 +6715,14 @@ table.tbl.test-mat-tbl{min-width:0}
         if (bi) bi.value = rb;
         paintTestBatchBtns();
       }
+      /* 개당 중량(g) — 불러온 제품에 분할중량이 있으면 그 값을 그대로 채운다(직접 고칠 수 있다 · v58).
+         모나카·저가형 모나카 16.8 · 초코모나카 18.0 · 전병 11.0 처럼 품목마다 다르다. */
+      const sp = num((cur.prod || {}).splitWeight, NaN);
+      if (App.report && isFinite(sp) && sp > 0) {
+        App.report.splitWeight = String(sp);
+        const si = $('#inTestSplit');
+        if (si) si.value = String(sp);
+      }
       closeModal();
       paintTestMatRows();
       refreshTestLive();
@@ -6633,6 +6738,8 @@ table.tbl.test-mat-tbl{min-width:0}
     /* 배합량(배합수) 빠른 입력 — 자주 쓰는 값은 눌러서 바로 (2026-12-14) */
     const btVal = String(r.batches == null ? '' : r.batches).trim();
     const btBtns = TEST_BATCH_QUICK.map(v => `<button type="button" class="rp-qbtn${btVal !== '' && num(btVal, NaN) === v ? ' on' : ''}" style="min-height:36px;padding:0 10px;font-size:13px" data-test-batches="${v}" aria-pressed="${btVal !== '' && num(btVal, NaN) === v}">${v}</button>`).join('');
+    /* 개당 중량(g) — 생산일보 '분할중량'과 같은 칸. 빈칸이면 빈칸, 적었으면 그대로 (v58) */
+    const splitVal = String(r.splitWeight == null ? '' : r.splitWeight).trim();
     inputs.innerHTML = `
       <div class="inline wrap">
         <div class="field" style="flex:1 1 220px"><label>테스트 제품명</label>
@@ -6651,6 +6758,10 @@ table.tbl.test-mat-tbl{min-width:0}
           <div class="od-qbtns" style="margin-top:6px" role="group" aria-label="생산량 단위">${unitBtns}</div>
           <div class="hint">수불일지 차감은 이 칸이 아니라 아래 <b>사용 원부재료</b>에 적은 만큼만입니다(포장재 자동 계산·냉동실 연동 없음).</div>
         </div>
+        <div class="field"><label>개당 중량(g)</label>
+          <input type="number" id="inTestSplit" min="0" step="any" inputmode="decimal" value="${esc(splitVal)}" placeholder="예: 16.8">
+          <div class="hint"><b>생산량 × 이 중량</b> = 총사용량 · 손실량 · 손실율<br>배합표를 불러오면 이 제품 중량이 자동으로 채워집니다.</div>
+        </div>
         <div class="field"><label>생산 인원(명)</label>
           <input type="number" id="inTestPeople" min="0" step="1" value="${esc(r.people == null ? '' : r.people)}">
         </div>
@@ -6666,6 +6777,11 @@ table.tbl.test-mat-tbl{min-width:0}
             <button type="button" class="btn sm" id="btnTestRecipe">📋 기존 배합표 불러오기</button>
             <button type="button" class="btn sm primary" id="btnTestMatAdd">➕ 원재료/포장재 추가</button>
           </span>
+        </div>
+        <div class="tm-units" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 8px">
+          <span class="hint" style="margin:0">사용량 단위 일괄</span>
+          <button type="button" class="rp-qbtn" id="btnTestAllG" style="min-height:32px;padding:0 11px;font-size:12.5px" title="kg 재료를 모두 g 로 바꿔 적습니다 (저장·차감은 늘 kg)" aria-pressed="false">전체 g</button>
+          <button type="button" class="rp-qbtn" id="btnTestAllKg" style="min-height:32px;padding:0 11px;font-size:12.5px" title="g 로 바꿔 둔 kg 재료를 모두 kg 로 되돌립니다" aria-pressed="false">전체 kg</button>
         </div>
         <div id="testMatBox"></div>
       </div>
@@ -6708,6 +6824,8 @@ table.tbl.test-mat-tbl{min-width:0}
       return;
     }
     if (id === 'inTestProduced') { r.produced = el.value; refreshTestLive(); return; }
+    /* 개당 중량(g) — 적는 대로 총사용량·손실량·손실율이 바로 바뀐다 (v58) */
+    if (id === 'inTestSplit') { r.splitWeight = el.value; refreshTestLive(); return; }
     if (id === 'inTestPeople') { r.people = el.value; refreshTestLive(); return; }
     if (id === 'inTestStart') { r.start = el.value; refreshTestLive(); return; }
     if (id === 'inTestEnd') { r.end = el.value; refreshTestLive(); return; }
@@ -6747,6 +6865,17 @@ table.tbl.test-mat-tbl{min-width:0}
     }
     if (el.closest('#btnTestRecipe')) { openTestRecipePick(); return; }
     if (el.closest('#btnTestMatAdd')) { openTestMaterialPick(); return; }
+    /* [전체 g]·[전체 kg] — kg 재료를 한번에 바꿔 적는다 (v58) */
+    if (el.closest('#btnTestAllG')) {
+      const n = setTestAllUnit(true);
+      if (n) toast(n + '종 재료를 g 로 바꿔 적었습니다 — 저장·차감은 늘 kg 그대로입니다.');
+      return;
+    }
+    if (el.closest('#btnTestAllKg')) {
+      const n = setTestAllUnit(false);
+      if (n) toast(n + '종 재료를 kg 로 되돌렸습니다.');
+      return;
+    }
     const del = el.closest('[data-tm-del]');
     if (del) {
       const i = num(del.dataset.tmDel, -1);
@@ -7180,10 +7309,19 @@ table.tbl.test-mat-tbl{min-width:0}
         produced: round(num(f.produced), 4), unit: testUnitOf(f.unit),
         /* 배합량(배합수) — 빈칸이면 ''(0 으로 굳히지 않는다), 적었으면 숫자 */
         batches: String(f.batches == null ? '' : f.batches).trim() === '' ? '' : num(f.batches, 0),
+        /* 개당 중량(g) — 빈칸이면 '', 적었으면 숫자 (v58) */
+        splitWeight: String(f.splitWeight == null ? '' : f.splitWeight).trim() === '' ? '' : num(f.splitWeight, 0),
         start: f.start || '', end: f.end || '', people: num(f.people),
         testMaterials: mats,
         note: f.note || '', updatedAt: new Date().toISOString()
       };
+      /* 손실 계산값 — 화면·A4 와 같은 식(testLossCalc)으로 저장해 둔다.
+         생산량·개당 중량이 모자라 계산이 안 되면 0 이 아니라 빈칸으로 둔다 (v58) */
+      const TL = testLossCalc({ produced: f.produced, splitWeight: f.splitWeight, testMaterials: mats });
+      rep.doughG = round(TL.doughG, 2);
+      rep.usedG = isFinite(TL.usedG) ? round(TL.usedG, 2) : '';
+      rep.lossG = isFinite(TL.lossG) ? round(TL.lossG, 2) : '';
+      rep.lossPct = isFinite(TL.lossPct) ? round(TL.lossPct, 2) : '';
       return { rep: rep };
     }
     if (prod.kind === 'icecream') {
