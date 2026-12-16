@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v61">
+<meta name="app-version" content="v62">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -1749,6 +1749,60 @@ table.tbl.test-mat-tbl{min-width:0}
 .lock-foot{flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center}
 body.tgt-open{overflow:hidden}
 @media print{.tgt-foot,.tgt-ov{display:none !important}}
+
+/* ══════════ ⏰ 시각 입력 — 숫자 키패드 칸 + 키패드 창 (v62 · 2026-12-16) ══════════
+   생산일보·제품테스트의 시간 칸을 누르면 휴대폰 기본 시계 대신 이 숫자 키패드 창이 열린다.
+   칸 자체는 읽기 전용 글자칸(type=text readonly inputmode=none) — 누르면 창이 열린다. */
+input.timekey{font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.03em;cursor:pointer;
+  color:var(--navy);background-color:#f8fafc;padding-right:38px;caret-color:transparent;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23162238' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center;background-size:18px 18px;
+  -webkit-tap-highlight-color:transparent}
+input.timekey::placeholder{color:#94a3b8;font-weight:600;letter-spacing:.06em}
+input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shadow:0 0 0 3px rgba(46,99,230,.14)}
+
+.modal.tkey{max-width:430px;border-radius:20px;overflow:hidden}
+.modal.tkey .modal-h{background:linear-gradient(180deg,#1b2942 0%,#162238 100%);color:#fff;padding:15px 18px;border-bottom:0}
+.modal.tkey .modal-h h3{font-size:17px;font-weight:800;letter-spacing:-.01em;color:#fff}
+.modal.tkey .modal-h .x{color:#cbd5e1;font-size:24px;padding:2px 8px;border-radius:8px}
+.modal.tkey .modal-h .x:hover{background:rgba(255,255,255,.14);color:#fff}
+.modal.tkey .tk-b{padding:14px 16px 14px;overscroll-behavior:contain}
+.tk-disp{border:2px solid #162238;border-radius:14px;background:#f3f6fb;padding:9px 12px 11px;text-align:center}
+.tk-cap{font-size:12px;font-weight:700;color:#64748b;letter-spacing:-.01em}
+.tk-digits{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:2px;font-variant-numeric:tabular-nums;
+  font-size:clamp(42px,13vw,58px);font-weight:800;line-height:1.12;letter-spacing:.04em;color:#162238}
+.tk-d{display:inline-block;min-width:.64em}
+.tk-d.blank{color:#b6c2d4}
+.tk-d.cur{box-shadow:inset 0 -3px 0 #3b7bf5}
+.tk-col{color:#162238;margin:0 2px}
+.tk-msg{min-height:18px;margin:6px 2px 0;font-size:12px;font-weight:700;color:#64748b;text-align:center;line-height:1.4;word-break:keep-all}
+.tk-msg.err{color:#dc2626}
+.tk-lab{margin:8px 2px 6px;font-size:12.5px;font-weight:800;color:#475569}
+.tk-lab .tk-eg{font-weight:600;color:#94a3b8}
+.tk-quick{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.tk-q{min-height:46px;padding:4px 2px;border:1.5px solid #cbd5e1;border-radius:11px;background:#fff;color:#162238;
+  font:inherit;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tk-q:hover{background:#eef3fb}
+.tk-q.on{background:#162238;border-color:#162238;color:#fff}
+.tk-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tk-key{min-height:58px;border:1.5px solid #cbd5e1;border-radius:12px;background:#fff;color:#162238;
+  font:inherit;font-size:24px;font-weight:800;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tk-key:active{background:#e8eef8}
+.tk-key.fn{background:#eef2f8;font-size:15px;color:#334155}
+.modal.tkey .tk-f{padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #e2e8f0;
+  background:#fff;gap:8px;flex-wrap:nowrap;justify-content:stretch}
+.modal.tkey .tk-f .btn{flex:1 1 0;min-width:0;min-height:46px;font-size:15px;font-weight:800;border-radius:12px;white-space:nowrap;padding:4px 6px}
+.modal.tkey .tk-wipe{margin-right:0;border-color:#fecaca;color:#dc2626;background:#fff}
+.modal.tkey .tk-wipe:hover{background:#fef2f2}
+.modal.tkey .tk-f .btn.primary{flex:1.35 1 0;background:#162238;border-color:#162238;color:#fff}
+.modal.tkey .tk-f .btn.primary:hover{background:#22304a}
+@media (max-width:420px){
+  .modal.tkey{margin:2vh auto;width:calc(100% - 14px)}
+  .modal.tkey .tk-b{padding:12px 12px 10px}
+  .tk-key{min-height:54px}
+  .tk-q{min-height:44px;font-size:14px}
+}
+@media (max-width:360px){ .tk-key{min-height:48px;font-size:21px} }
 </style>
 </head>
 <body>
@@ -5561,15 +5615,15 @@ body.tgt-open{overflow:hidden}
 
     inputs.innerHTML = mainInputs + `
       <div class="inline">
-        <div class="field"><label>생산 시작</label><input type="time" id="inStart" value="${esc(r.start || '')}"></div>
-        <div class="field"><label>생산 종료</label><input type="time" id="inEnd" value="${esc(r.end || '')}"></div>
+        <div class="field"><label>생산 시작</label><input type="text" class="timekey" id="inStart" value="${esc(r.start || '')}" readonly inputmode="none" placeholder="--:--" autocomplete="off" aria-label="생산 시작 — 눌러서 시각 입력"></div>
+        <div class="field"><label>생산 종료</label><input type="text" class="timekey" id="inEnd" value="${esc(r.end || '')}" readonly inputmode="none" placeholder="--:--" autocomplete="off" aria-label="생산 종료 — 눌러서 시각 입력"></div>
       </div>
       ${isJeonProduct(prod) ? `<div class="inline">
-        <div class="field"><label>포장 시작</label><input type="time" id="inPackStart" value="${esc(r.packStart || '')}"></div>
-        <div class="field"><label>포장 종료</label><input type="time" id="inPackEnd" value="${esc(r.packEnd || '')}"></div>
+        <div class="field"><label>포장 시작</label><input type="text" class="timekey" id="inPackStart" value="${esc(r.packStart || '')}" readonly inputmode="none" placeholder="--:--" autocomplete="off" aria-label="포장 시작 — 눌러서 시각 입력"></div>
+        <div class="field"><label>포장 종료</label><input type="text" class="timekey" id="inPackEnd" value="${esc(r.packEnd || '')}" readonly inputmode="none" placeholder="--:--" autocomplete="off" aria-label="포장 종료 — 눌러서 시각 입력"></div>
       </div>` : ''}
       ${prod.kind === 'icecream' ? `<div class="inline">
-        <div class="field"><label>포장 종료</label><input type="time" id="inPackEnd" value="${esc(r.packEnd || '')}"><div class="hint">생산이 끝나고 포장까지 마치는 시각</div></div>
+        <div class="field"><label>포장 종료</label><input type="text" class="timekey" id="inPackEnd" value="${esc(r.packEnd || '')}" readonly inputmode="none" placeholder="--:--" autocomplete="off" aria-label="포장 종료 — 눌러서 시각 입력"><div class="hint">생산이 끝나고 포장까지 마치는 시각</div></div>
       </div>` : ''}
       <div class="inline">
         <div class="field"><label>생산 인원(명)</label><input type="number" id="inPeople" min="0" step="1" value="${esc(r.people)}"></div>
@@ -6957,8 +7011,8 @@ body.tgt-open{overflow:hidden}
         </div>
       </div>
       <div class="inline">
-        <div class="field"><label>작업 시작</label><input type="time" id="inTestStart" value="${esc(r.start || '')}"></div>
-        <div class="field"><label>작업 종료</label><input type="time" id="inTestEnd" value="${esc(r.end || '')}"></div>
+        <div class="field"><label>작업 시작</label><input type="text" class="timekey" id="inTestStart" value="${esc(r.start || '')}" readonly inputmode="none" placeholder="--:--" autocomplete="off" aria-label="작업 시작 — 눌러서 시각 입력"></div>
+        <div class="field"><label>작업 종료</label><input type="text" class="timekey" id="inTestEnd" value="${esc(r.end || '')}" readonly inputmode="none" placeholder="--:--" autocomplete="off" aria-label="작업 종료 — 눌러서 시각 입력"></div>
       </div>
       <div class="test-mats">
         <div class="tm-head">
@@ -13845,6 +13899,153 @@ body.tgt-open{overflow:hidden}
     }
   }
 
+  /* ───────── ⏰ 시각 입력 — 숫자 키패드 창 (v62 · 2026-12-16) ─────────
+     생산일보·제품테스트의 7개 시간 칸(inStart·inEnd·inPackStart·inPackEnd·inTestStart·inTestEnd)을
+     누르면 휴대폰 기본 시계 대신 이 숫자 키패드 창이 열린다.
+     · 숫자 4자리를 누르면 0→8→3→2 = 08:32 로 채워지고, [적용]을 누르면 그 칸의 value(HH:MM)를
+       바꾼 뒤 input·change 이벤트를 보내 기존 가동시간·생산성 계산과 저장 로직이 그대로 돈다.
+     · 기존 값이 있을 때 열면 그 값을 보여 주고, 첫 숫자를 누르는 순간 새로 1자리부터 덮어쓴다.
+     · 자주 쓰는 시각(08:00·08:30·12:00·17:30)은 누르면 즉시 그 시각으로 세팅하고 닫는다.
+     · 시 00~23 · 분 00~59 를 벗어나면(25:00 · 08:65) 안내를 띄우고 [적용]을 막는다.
+     · [비우기] 는 빈칸("")으로 지우고 닫는다 · [취소]·×·바깥·Esc 는 바꾸지 않고 닫는다. */
+  const TIMEKEY_LABELS = {
+    inStart: '생산 시작', inEnd: '생산 종료',
+    inPackStart: '포장 시작', inPackEnd: '포장 종료',
+    inTestStart: '작업 시작', inTestEnd: '작업 종료'
+  };
+  const TIMEKEY_QUICK = ['08:00', '08:30', '12:00', '17:30'];
+  let tkState = null;   /* 열린 키패드 창의 상태 — 창이 닫히면 null */
+
+  function timeKeyModalHtml(label) {
+    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+    return `<div class="modal-h"><h3>${esc(label)} 선택</h3><button type="button" class="x" data-close aria-label="닫기">×</button></div>
+      <div class="modal-b tk-b">
+        <div class="tk-disp">
+          <div class="tk-cap">숫자 4자리 누르면 자동 입력 (1분 단위)</div>
+          <div class="tk-digits" id="tkDigits" aria-live="polite"></div>
+        </div>
+        <div class="tk-msg" id="tkMsg"></div>
+        <div class="tk-lab">자주 쓰는 시각</div>
+        <div class="tk-quick">${TIMEKEY_QUICK.map(q => `<button type="button" class="tk-q" data-tk-quick="${q}">${q}</button>`).join('')}</div>
+        <div class="tk-lab">키패드로 바로 입력 <span class="tk-eg">(예: 0 → 8 → 3 → 2)</span></div>
+        <div class="tk-pad">
+          ${keys.map(d => `<button type="button" class="tk-key" data-tk-key="${d}">${d}</button>`).join('')}
+          <button type="button" class="tk-key fn" data-tk-key="clr">초기화</button>
+          <button type="button" class="tk-key" data-tk-key="0">0</button>
+          <button type="button" class="tk-key fn" data-tk-key="del">← 지움</button>
+        </div>
+      </div>
+      <div class="modal-f tk-f">
+        <button type="button" class="btn tk-wipe" id="tkWipe">비우기</button>
+        <button type="button" class="btn" data-close>취소</button>
+        <button type="button" class="btn primary" id="tkApply">적용</button>
+      </div>`;
+  }
+
+  function openTimeKeyModal(inputId) {
+    const el = $('#' + inputId);
+    const label = TIMEKEY_LABELS[inputId];
+    if (!el || !label) return;
+    const m = /^(\d{1,2}):(\d{2})$/.exec(String(el.value || '').trim());
+    let existing = m ? (String(m[1]).padStart(2, '0') + ':' + m[2]) : '';
+    if (existing) {
+      const c0 = timeKeyCheck(existing.replace(':', ''));
+      if (!c0 || !c0.ok) existing = '';
+    }
+    tkState = { id: inputId, existing: existing, fresh: !!existing, digits: '' };
+    modal(timeKeyModalHtml(label));
+    $('#modalBox').classList.add('tkey');
+    const box = $('#modalBox');
+    $$('[data-tk-key]', box).forEach(b => b.addEventListener('click', () => timeKeyPress(b.dataset.tkKey)));
+    $$('[data-tk-quick]', box).forEach(b => b.addEventListener('click', () => timeKeyCommit(b.dataset.tkQuick)));
+    const ap = $('#tkApply'); if (ap) ap.addEventListener('click', timeKeyApply);
+    const wp = $('#tkWipe'); if (wp) wp.addEventListener('click', () => timeKeyCommit(''));
+    timeKeyPaint();
+  }
+
+  /* 4자리 숫자 → 유효성 결과. 아직 4자리가 아니면 null · 시 00~23 · 분 00~59 */
+  function timeKeyCheck(d) {
+    if (String(d).length !== 4) return null;
+    const hh = num(d.slice(0, 2), NaN), mm = num(d.slice(2, 4), NaN);
+    if (!(hh >= 0 && hh <= 23)) return { ok: false, msg: '시는 00~23 사이여야 합니다 — 예: 23:59' };
+    if (!(mm >= 0 && mm <= 59)) return { ok: false, msg: '분은 00~59 사이여야 합니다 — 예: 08:32' };
+    return { ok: true, val: String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0') };
+  }
+
+  /* 표시창 · 안내 · [적용] 가능 상태를 한 번에 다시 그린다 */
+  function timeKeyPaint() {
+    const st = tkState;
+    if (!st) return;
+    const box = $('#modalBox');
+    const digEl = $('#tkDigits'), msgEl = $('#tkMsg'), ap = $('#tkApply');
+    if (!box || !digEl) return;
+    const raw = st.fresh ? st.existing.replace(':', '') : st.digits;
+    const cells = [0, 1, 2, 3].map(i => {
+      const ch = raw[i];
+      const isBlank = !ch;
+      const isCur = !st.fresh && i === st.digits.length && st.digits.length < 4;
+      return `<span class="tk-d${isBlank ? ' blank' : ''}${isCur ? ' cur' : ''}">${isBlank ? '_' : esc(ch)}</span>`;
+    });
+    digEl.innerHTML = cells[0] + cells[1] + '<span class="tk-col">:</span>' + cells[2] + cells[3];
+
+    let msg = '', err = false, val = '', canApply = false;
+    if (st.fresh) {
+      val = st.existing; canApply = true;
+      msg = '지금 ' + st.existing + ' — 숫자를 누르면 새로 입력됩니다.';
+    } else if (st.digits.length === 0) {
+      msg = '';
+    } else if (st.digits.length >= 2 && num(st.digits.slice(0, 2), 0) > 23) {
+      err = true; msg = '시는 00~23 사이여야 합니다 — 예: 23:59';
+    } else if (st.digits.length === 4) {
+      const c = timeKeyCheck(st.digits);
+      if (c && c.ok) { val = c.val; canApply = true; msg = ''; }
+      else { err = true; msg = (c && c.msg) || '올바른 시각이 아닙니다'; }
+    } else if (st.digits.length === 3 && st.digits[2] > '5') {
+      err = true; msg = '분은 00~59 사이여야 합니다 — 예: 08:32';
+    }
+    if (msgEl) { msgEl.textContent = msg; msgEl.className = 'tk-msg' + (err ? ' err' : ''); }
+    if (ap) ap.disabled = !canApply;
+    $$('[data-tk-quick]', box).forEach(qb => qb.classList.toggle('on', !!val && qb.dataset.tkQuick === val));
+  }
+
+  function timeKeyPress(k) {
+    const st = tkState;
+    if (!st) return;
+    if (k === 'clr') { st.fresh = false; st.digits = ''; timeKeyPaint(); return; }
+    if (k === 'del') {
+      if (st.fresh) { st.fresh = false; st.digits = ''; }
+      else st.digits = st.digits.slice(0, -1);
+      timeKeyPaint(); return;
+    }
+    if (!/^\d$/.test(String(k))) return;
+    if (st.fresh) { st.fresh = false; st.digits = String(k); }
+    else if (st.digits.length < 4) st.digits += String(k);
+    timeKeyPaint();
+  }
+
+  function timeKeyApply() {
+    const st = tkState;
+    if (!st) return;
+    if (st.fresh) { timeKeyCommit(st.existing); return; }
+    const c = timeKeyCheck(st.digits);
+    if (!c || !c.ok) { timeKeyPaint(); return; }
+    timeKeyCommit(c.val);
+  }
+
+  /* 값 확정 — 그 칸의 value 를 바꾸고 input·change 이벤트를 보낸 뒤 창을 닫는다 */
+  function timeKeyCommit(val) {
+    const st = tkState;
+    if (!st) return;
+    const el = document.getElementById(st.id);
+    closeModal();   /* tkState = null */
+    if (!el) return;
+    el.value = val;
+    try {
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    } catch (e) { /* 아주 옛 브라우저 */ }
+  }
+
   /* ───────── 모달 ───────── */
   function modal(html) {
     $('#modalBox').innerHTML = html;
@@ -13852,7 +14053,7 @@ body.tgt-open{overflow:hidden}
     $('#modalRoot').classList.add('open');
     $$('[data-close]', $('#modalBox')).forEach(b => b.addEventListener('click', closeModal));
   }
-  function closeModal() { $('#modalRoot').classList.remove('open'); $('#modalBox').innerHTML = ''; $('#modalBox').className = 'modal'; }
+  function closeModal() { $('#modalRoot').classList.remove('open'); $('#modalBox').innerHTML = ''; $('#modalBox').className = 'modal'; tkState = null; }
 
   /* ───────── 홈 화면에 앱처럼 추가(PWA) ─────────
      https 주소(정적 호스팅)로 열었을 때만 실제 설치가 된다.
@@ -14381,6 +14582,20 @@ body.tgt-open{overflow:hidden}
       await loadAndRender();
     });
     $('#modalRoot').addEventListener('click', e => { if (e.target.classList.contains('modal-bg')) closeModal(); });
+    /* ⏰ 시각 칸(숫자 키패드 창, v62) — 칸을 누르면 자체 키패드가 열리고, PC 키보드 0~9·Backspace·Enter 도 듣는다 */
+    const repInputs = $('#reportInputs');
+    if (repInputs) repInputs.addEventListener('click', e => {
+      const tk = (e.target && e.target.closest) ? e.target.closest('input.timekey') : null;
+      if (tk) openTimeKeyModal(tk.id);
+    });
+    document.addEventListener('keydown', e => {
+      if (!tkState || e.ctrlKey || e.metaKey || e.altKey) return;
+      const k = e.key;
+      if (/^\d$/.test(k)) { e.preventDefault(); timeKeyPress(k); }
+      else if (k === 'Backspace') { e.preventDefault(); timeKeyPress('del'); }
+      else if (k === 'Enter') { e.preventDefault(); timeKeyApply(); }
+      /* Escape 는 아래 전역 닫기(closeModal)가 맡는다 */
+    });
     /* 창을 다시 활성화하면(폰에서 다른 앱 갔다 오기·PC 탭 전환) 구글 시트 최신 자료를 조용히 다시 받고,
        창을 닫거나 화면이 꺼지면 자동 동기화 타이머를 멈춘다. (v54 — 폴링 다이어트)
        · 숨김이면 요청 0건 · 돌아오면 즉시 1회(autoPull(true)) · 유휴에는 30초마다
@@ -14969,6 +15184,11 @@ body.tgt-open{overflow:hidden}
     calc: calcIce, coef: iceCapCoef, glutDefaults: () => GLUT_REPORT_DEFAULTS,
     /* 진짜 .xlsx — 테스트에서 바이트를 직접 받아 검사한다 (2026-12-09) */
     xlsx: buildReportXlsx
+  };
+  /* ⏰ 시각 입력 숫자 키패드 창 (v62) — 테스트·검수 핸들(자료는 담지 않음) */
+  window.__SP_APP__.timekey = {
+    open: openTimeKeyModal, press: timeKeyPress, apply: timeKeyApply, commit: timeKeyCommit,
+    state: () => tkState ? { id: tkState.id, fresh: tkState.fresh, digits: tkState.digits, existing: tkState.existing } : null
   };
   /* 🧊 냉동실 앱 불러오기 — 테스트·검수 핸들(응답은 window.__SP_MOCK__.freezer 로 준다) */
   window.__SP_APP__.freezer = {
