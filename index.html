@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v58">
+<meta name="app-version" content="v59">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -130,6 +130,13 @@ button{cursor:pointer}
   -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .avatar{width:24px;height:24px;border-radius:50%;background:rgba(34,211,238,.18);color:#7FE7F6;
   display:grid;place-items:center;font-size:11px;font-weight:800;box-shadow:inset 0 0 0 1px rgba(34,211,238,.26)}
+/* v59 — 🧪 제품테스트 일보에 `목표수량`·`달성율(%)` (2026-12-16)
+   · 사용자 "일보 테스트 달성률이 빠져있는데" — 일반 `모나카 과자` 일보와 같은 식·같은 배치
+   · 목표수량 = 반죽량 ÷ 개당 중량(`#,##0`) · 달성율 = 생산량 ÷ 목표수량 × 100 (`0.0`)
+   · A4 `■ 세 부 내용` 6줄은 그대로 — 2줄 `목표수량`·`달성율(%)`, 3줄 달성율 값, 5줄 `원재료 / 포장재`
+   · KPI 에 `목표수량`·`달성율` 박스 · 저장본에 target·achievePct
+   · (v58 의 이용약관 푸터·팝업은 그대로 둔다) */
+
 /* v58 — 🧪 제품테스트: 손실율(%) 계산 + 사용 원부재료 [전체 g]·[전체 kg] (2026-12-15)
    · 입력칸 `개당 중량(g)`(#inTestSplit) — 기존 배합표를 불러오면 그 제품 splitWeight 로 자동 채움
    · A4 `■ 세 부 내용` 6줄을 일반 생산일보(`모나카 과자`)와 같은 배치로:
@@ -6363,9 +6370,11 @@ body.tgt-open{overflow:hidden}
      내용만 제품테스트에 맞춘다: 테스트 제품명·생산량 / 사용 원부재료 / 세부 내용(인원·시간·생산성) / 특이사항. */
   const TEST_MAT_SLOTS = 13;                 /* 전병 생산일보의 원료 표와 같은 줄 수 */
 
-  /* ───────── 🧪 제품테스트 손실 계산 (v58 · 2026-12-15) ─────────
-     일반 생산일보 `모나카 과자`의 `■ 세 부 내용` 손실율 영역과 **같은 식**으로 낸다.
+  /* ───────── 🧪 제품테스트 손실·달성 계산 (v59 · 2026-12-16) ─────────
+     일반 생산일보 `모나카 과자`의 `■ 세 부 내용` 손실율·달성율 영역과 **같은 식**으로 낸다.
        doughG  = 사용 원부재료(포장재 제외) 중 단위 kg·g 인 것의 총 중량(g)  (kg → ×1000)
+       target  = doughG > 0 && 개당 중량 > 0 ? doughG / 개당 중량 : NaN   (목표수량)
+       achievePct = 생산량 / target × 100                              (달성율 %)
        usedG   = 생산량 × 개당 중량(g)        lossG = doughG − usedG
        lossPct = doughG > 0 ? lossG / doughG × 100 : NaN
      생산량·개당 중량이 비었거나 0 이면 계산하지 않는다(빈칸 유지 — 0 을 얹지 않는다).
@@ -6390,7 +6399,12 @@ body.tgt-open{overflow:hidden}
     const usedG = able ? produced * split : NaN;
     const lossG = able ? doughG - usedG : NaN;
     const lossPct = (doughG > 0 && isFinite(lossG)) ? (lossG / doughG * 100) : NaN;
-    return { doughG: doughG, produced: produced, split: split, usedG: usedG, lossG: lossG, lossPct: lossPct, able: able };
+    /* 목표수량 = 반죽량 ÷ 개당 중량 · 달성율 = 생산량 ÷ 목표수량 × 100 (일반 모나카 일보와 같은 식 · v59)
+       개당 중량이 비었거나 0 이면 목표수량을 내지 않고(빈칸), 생산량이 모자라면 달성율도 빈칸이다. */
+    const target = (doughG > 0 && isFinite(split) && split > 0) ? doughG / split : NaN;
+    const achievePct = (able && isFinite(target) && target > 0) ? (produced / target * 100) : NaN;
+    return { doughG: doughG, produced: produced, split: split, target: target, achievePct: achievePct,
+      usedG: usedG, lossG: lossG, lossPct: lossPct, able: able };
   }
 
   function buildTestReportSheet(prod, input) {
@@ -6494,13 +6508,14 @@ body.tgt-open{overflow:hidden}
     }
     R.push(gap(4.9));
 
-    /* ⑤ ■ 세 부 내 용 — 일반 생산일보(`모나카 과자`)의 손실율 영역과 **똑같은 배치·라벨·소수점** (v58)
-         1줄  반죽량 (kg) | (가운데 회색칸) 생산성 | 생산 시작시간 | 시작
-         2줄  생산량(단위)     | (빈칸)               | 생산 종료시간 | 종료
-         3줄  총사용량(kg)     | 손실율(%) 라벨       | 생산 인원(명) | 인원
-         4줄  손실량(kg)       | 손실율 값            | 작업시간      | 작업시간
-         5줄  사용 원재료(종) | (빈칸)               | 사용 포장재(종) | 종수
-         6줄  생산성(시간당)   | (빈칸)               | 개당 중량(g) | 중량
+    /* ⑤ ■ 세 부 내 용 — 일반 생산일보(`모나카 과자`)의 손실·달성 영역과 **똑같은 배치·라벨·소수점** (v59)
+         1줄  반죽량 (kg) | 반죽량 | (가운데 회색칸) 생산성 | 생산 시작시간 | 시작
+         2줄  목표수량     | 목표수량 | 달성율(%) 라벨        | 생산 종료시간 | 종료
+         3줄  생산량(단위) | 생산량 | 달성율 값            | 생산 인원(명) | 인원
+         4줄  총사용량(kg) | 총사용량 | 손실율(%) 라벨      | 작업시간      | 작업시간
+         5줄  손실량(kg)   | 손실량 | 손실율 값            | 원재료 / 포장재 | 종수
+         6줄  생산성(시간당) | 생산성 | (빈칸)             | 개당 중량(g) | 중량
+       목표수량·달성율은 v59 에 넣었다(사용자 "일보 테스트 달성률이 빠져있는데").
        줄 수·줄 높이(25.15pt)는 그대로 둔다 — A4 한 장 높이가 밀리지 않게. */
     R.push(row(17.45, cell(23, '■ 세 부 내용', 'nb rp-sec')));
     const L = testLossCalc(r);
@@ -6517,12 +6532,15 @@ body.tgt-open{overflow:hidden}
     const lossTxt = isFinite(L.lossG) ? fx(L.lossG / 1000, 2, true) : '';
     const lossPctTxt = isFinite(L.lossPct) ? fx(L.lossPct, 1, false) : '';
     const splitTxt = (isFinite(L.split) && L.split > 0) ? fx(L.split, 1, false) : '';
+    /* 목표수량 — 반죽량 ÷ 개당 중량(`#,##0` 정수·콤마) · 달성율 — 생산량 ÷ 목표수량 × 100 (`0.0`) (v59) */
+    const targetTxt = (isFinite(L.target) && L.target > 0) ? fx(L.target, 0, true) : '';
+    const achieveTxt = isFinite(L.achievePct) ? fx(L.achievePct, 1, false) : '';
     const det = [
       { l: '반죽량 (kg)', v: doughTxt, m: '생산성', mc: 'g ta', r: '생산 시작시간', rv: st },
-      { l: '생산량(' + unit + ')', v: nq(qNum), m: '', mc: 'ta', r: '생산 종료시간', rv: en },
-      { l: '총사용량(kg)', v: usedTxt, m: '손실율(%)', mc: 'ta la', r: '생산 인원(명)', rv: pplRaw === '' ? '' : nq(pplNum) },
-      { l: '손실량(kg)', v: lossTxt, m: lossPctTxt, mc: 'ta ra', r: '작업시간', rv: durTxt },
-      { l: '사용 원재료(종)', v: mats.length ? String(nMat) : '', m: '', mc: 'ta', r: '사용 포장재(종)', rv: mats.length ? String(nPack) : '' },
+      { l: '목표수량', v: targetTxt, m: '달성율(%)', mc: 'ta la', r: '생산 종료시간', rv: en },
+      { l: '생산량(' + unit + ')', v: nq(qNum), m: achieveTxt, mc: 'ta ra', r: '생산 인원(명)', rv: pplRaw === '' ? '' : nq(pplNum) },
+      { l: '총사용량(kg)', v: usedTxt, m: '손실율(%)', mc: 'ta la', r: '작업시간', rv: durTxt },
+      { l: '손실량(kg)', v: lossTxt, m: lossPctTxt, mc: 'ta ra', r: '원재료 / 포장재', rv: mats.length ? (nMat + '종 / ' + nPack + '종') : '' },
       { l: '생산성(시간당)', v: perfTxt, m: '', mc: 'ta', r: '개당 중량(g)', rv: splitTxt }
     ];
     det.forEach(d => R.push(row(25.15,
@@ -6555,7 +6573,8 @@ body.tgt-open{overflow:hidden}
       + `<tbody>${R.join('')}</tbody></table></div>`;
   }
 
-  /* 제품테스트 KPI — 배합량(배합수) · 생산량 · 사용 원재료 · 사용 포장재 · 생산 인원 · 손실율 */
+  /* 제품테스트 KPI — 배합량(배합수) · 생산량 · 목표수량 · 달성율 · 사용 원재료 · 사용 포장재 · 생산 인원 · 손실율
+     목표수량 · 달성율은 v59 에 추가(사용자 "일보 테스트 달성률이 빠져있는데"). 일반 모나카 일보와 같은 식이다. */
   function testKpiHtml(prod, r) {
     const x = r || {};
     const mats = (Array.isArray(x.testMaterials) ? x.testMaterials : []).filter(m => m && String(m.name || '').trim());
@@ -6571,9 +6590,15 @@ body.tgt-open{overflow:hidden}
     /* 손실율 — 생산량·개당 중량이 모자라면 `—` (일반 일보와 같은 식 · v58) */
     const L = testLossCalc(x);
     const lossTxt = isFinite(L.lossPct) ? round(L.lossPct, 1).toFixed(1) : '—';
+    /* 목표수량 · 달성율 (v59) — 계산되지 않으면 `—` */
+    const unitTxt = esc(testUnitOf(x.unit));
+    const targetTxt = (isFinite(L.target) && L.target > 0) ? fmt(L.target, 0) : '—';
+    const achTxt = isFinite(L.achievePct) ? round(L.achievePct, 1).toFixed(1) : '—';
     return `
       <div class="box"><div class="k">배합량(배합수)</div><div class="v">${btTxt}<small>회</small></div></div>
-      <div class="box"><div class="k">생산량</div><div class="v">${qTxt}<small>${esc(testUnitOf(x.unit))}</small></div></div>
+      <div class="box"><div class="k">생산량</div><div class="v">${qTxt}<small>${unitTxt}</small></div></div>
+      <div class="box"><div class="k">목표수량</div><div class="v">${targetTxt}${targetTxt === '—' ? '' : `<small>${unitTxt}</small>`}</div></div>
+      <div class="box"><div class="k">달성율</div><div class="v">${achTxt}${achTxt === '—' ? '' : '<small>%</small>'}</div></div>
       <div class="box"><div class="k">사용 원재료</div><div class="v">${nm || '—'}<small>종</small></div></div>
       <div class="box"><div class="k">사용 포장재</div><div class="v">${np || '—'}<small>종</small></div></div>
       <div class="box"><div class="k">생산 인원</div><div class="v">${ppl === '' ? '—' : fmt(num(ppl), 0)}<small>명</small></div></div>
@@ -7441,6 +7466,9 @@ body.tgt-open{overflow:hidden}
          생산량·개당 중량이 모자라 계산이 안 되면 0 이 아니라 빈칸으로 둔다 (v58) */
       const TL = testLossCalc({ produced: f.produced, splitWeight: f.splitWeight, testMaterials: mats });
       rep.doughG = round(TL.doughG, 2);
+      /* 목표수량·달성율도 함께 남긴다 (v59) — 계산이 안 되면 0 이 아니라 빈칸 */
+      rep.target = isFinite(TL.target) ? round(TL.target, 2) : '';
+      rep.achievePct = isFinite(TL.achievePct) ? round(TL.achievePct, 2) : '';
       rep.usedG = isFinite(TL.usedG) ? round(TL.usedG, 2) : '';
       rep.lossG = isFinite(TL.lossG) ? round(TL.lossG, 2) : '';
       rep.lossPct = isFinite(TL.lossPct) ? round(TL.lossPct, 2) : '';
