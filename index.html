@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v59">
+<meta name="app-version" content="v60">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -130,6 +130,14 @@ button{cursor:pointer}
   -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .avatar{width:24px;height:24px;border-radius:50%;background:rgba(34,211,238,.18);color:#7FE7F6;
   display:grid;place-items:center;font-size:11px;font-weight:800;box-shadow:inset 0 0 0 1px rgba(34,211,238,.26)}
+/* v60 — 🏭 모나카 과자 생산일보 `■ 세 부 내용` 의 `기계가동시간` = 체크된 호기(no1~no3) 가동시간 합계 (2026-12-16)
+   · 사용자 "생산이보 모나카 과자 일보 기계가동시간 3대 합친시간으로 나와야해"
+     "밑에 가동시간 7.5 +7.5+7.5  위쪽 기계가동시간은 이거 3개 합친시간으로 해줘"
+   · 위 `기계가동시간(h)` 입력칸(#inMachine)은 예전처럼 '체크된 호기의 기본 가동시간' 역할 그대로
+     — A4·엑셀 `■ 세 부 내용` `기계가동시간` 만 합계(3대×7.5 → 22.5 / 7.5+7.5+4.0 → 19.0 / 2대 7.5 → 15.0)
+   · 체크된 호기가 없거나 그 호기 가동시간이 모두 비면 빈칸 · 전병·아이스크림·제품테스트는 건드리지 않는다
+   · 요약 줄(#machHint)에 `합계 22.5h` 를 함께 보여 작업자가 헷갈리지 않게 */
+
 /* v59 — 🧪 제품테스트 일보에 `목표수량`·`달성율(%)` (2026-12-16)
    · 사용자 "일보 테스트 달성률이 빠져있는데" — 일반 `모나카 과자` 일보와 같은 식·같은 배치
    · 목표수량 = 반죽량 ÷ 개당 중량(`#,##0`) · 달성율 = 생산량 ÷ 목표수량 × 100 (`0.0`)
@@ -4159,6 +4167,22 @@ body.tgt-open{overflow:hidden}
       sum: sum, byHours: byHours, trimmed: active.filter(r => r.trimmed).length };
   }
 
+  /* v60 — 체크된 호기(no1~no3)들의 가동시간 합계 — A4·엑셀 `■ 세 부 내용` 의 `기계가동시간`
+     · 한 대도 체크되지 않았거나, 체크된 호기의 가동시간이 모두 비어 있으면 '' (빈칸)
+     · 7.5 + 7.5 + 7.5 → 22.5 · 7.5 + 7.5 + 4.0 → 19 · 7.5 + 7.5 → 15 */
+  function machHoursSum(f) {
+    let any = false, sum = 0;
+    MACH_DEFS.forEach(m => {
+      if (!machOn(f, m)) return;
+      const raw = f ? f[m.h] : '';
+      if (raw === '' || raw === undefined || raw === null) return;
+      const v = num(raw, NaN);
+      if (!isFinite(v)) return;
+      any = true; sum += v;
+    });
+    return any ? round(sum, 1) : '';
+  }
+
   /* 위 [기계가동시간(h)] → 아직 따로 고치지 않은 체크 호기의 기본 가동시간 */
   function applyMachBaseHours() {
     const base = String(App.report.machineHours == null ? '' : App.report.machineHours).trim();
@@ -4282,13 +4306,16 @@ body.tgt-open{overflow:hidden}
     if (hint && res) hint.innerHTML = machHintHtml(res);
   }
 
-  /* 요약 한 줄 — `3대 가동 · 7,590ea 자동 배분 ✓` */
+  /* 요약 한 줄 — `3대 가동 · 합계 22.5h · 7,590ea 자동 배분 ✓` */
   function machHintHtml(res) {
     if (!res.onCount) return '가동한 호기를 체크하세요';
-    if (!res.total) return '<b>' + res.onCount + '대</b> 가동 · 총생산량(생산량 ea)을 입력하면 ' +
+    /* v60 — 체크된 호기 가동시간의 합계(= A4·엑셀 `기계가동시간` 에 찍히는 값)를 함께 보여 준다 */
+    const hSum = machHoursSum(App.report);
+    const hTxt = (hSum === '') ? '' : ' · 합계 <b>' + fmt(hSum, 1) + 'h</b>';
+    if (!res.total) return '<b>' + res.onCount + '대</b> 가동' + hTxt + ' · 총생산량(생산량 ea)을 입력하면 ' +
       (res.byHours ? '가동시간 비율로' : '균등하게') + ' 나뉩니다';
     const how = res.autoCount ? (res.byHours ? '자동 배분' : '균등 배분') : '직접 입력';
-    let s = '<b>' + res.onCount + '대 가동</b> · <b>' + fmt(res.sum) + '</b>ea ' + how +
+    let s = '<b>' + res.onCount + '대 가동</b>' + hTxt + ' · <b>' + fmt(res.sum) + '</b>ea ' + how +
       (res.sum === res.total ? ' <span class="ok">' + ic('check', 12) + '</span>' : ' <span class="warn">' + ic('alert', 12) + '</span>');
     const warn = [];
     if (res.sum !== res.total) warn.push('합계가 총생산량 ' + fmt(res.total) + 'ea와 다릅니다.');
@@ -5530,7 +5557,7 @@ body.tgt-open{overflow:hidden}
       </div>` : ''}
       <div class="inline">
         <div class="field"><label>생산 인원(명)</label><input type="number" id="inPeople" min="0" step="1" value="${esc(r.people)}"></div>
-        <div class="field"><label>기계가동시간(h)</label><input type="number" id="inMachine" min="0" step="0.1" value="${esc(r.machineHours)}">${isPboxProduct(prod) ? '<div class="hint">체크된 호기의 기본 가동시간 — 고장이 난 날만 [고장·시간 조정]에서 호기별로 고칩니다</div>' : ''}</div>
+        <div class="field"><label>기계가동시간(h)</label><input type="number" id="inMachine" min="0" step="0.1" value="${esc(r.machineHours)}">${isPboxProduct(prod) ? '<div class="hint">체크된 호기의 기본 가동시간 — A4·엑셀엔 체크된 호기 가동시간의 합계가 찍힙니다. 고장이 난 날만 [고장·시간 조정]에서 호기별로 고칩니다</div>' : ''}</div>
         ${prod.kind === 'icecream' ? `<div class="field"><label>급속냉동(분)</label><input type="number" id="inFreeze" min="0" step="1" value="${esc(r.freezeHours)}"></div>` : ''}
       </div>
       ${optBlock}
@@ -7136,6 +7163,11 @@ body.tgt-open{overflow:hidden}
       return s.indexOf('.') >= 0 ? s.replace(/0+$/, '').replace(/\.$/, '') : s;
     };
     const mh = input.machineHours;
+    /* v60 — 모나카 과자(`kind === 'monaka'` · P박스 품목)의 `■ 세 부 내용` `기계가동시간` 은
+       위 `기계가동시간(h)` 한 값이 아니라 **체크된 호기(no1~no3) 가동시간의 합계**로 찍는다.
+       (3대 각 7.5 → 22.5 · 7.5+7.5+4.0 → 19.0 · 2대 7.5 → 15.0 · 한 대도 없거나 다 비면 빈칸)
+       전병·아이스크림·제품테스트는 예전처럼 `input.machineHours` 그대로다. */
+    const mhOut = (kind === 'monaka' && isPboxProduct(prod)) ? machHoursSum(input) : mh;
     const perfQ = (q, h) => (num(h) ? (isFinite(num(q) / num(h)) ? round(num(q) / num(h), 0).toFixed(0) : '') : '');
     const ppl = peopleParts(input);
     const tot = ppl.total, cur = ppl.current, ex = ppl.excluded;
@@ -7267,7 +7299,7 @@ body.tgt-open{overflow:hidden}
         + cell(1, target ? fx(produced / target * 100, 1, false) : '', 'ta ra') + cell(3, '생산 인원(명)', 'h ta')
         + cell(10, esc(input.people === undefined ? '' : input.people), 'ta')));
       R.push(row(24.95, cell(8, '총사용량(kg)', 'h ta') + cell(1, fx(usedG / 1000, 0, true), 'ta ra')
-        + cell(1, '손실율(%)', 'ta la') + cell(3, '기계가동시간', 'h ta') + cell(10, fx(mh, 1, false), 'y ta')));
+        + cell(1, '손실율(%)', 'ta la') + cell(3, '기계가동시간', 'h ta') + cell(10, fx(mhOut, 1, false), 'y ta')));
       R.push(row(24.95, cell(8, '손실량(KG)', 'h ta') + cell(1, fx(lossG / 1000, 0, true), 'ta ra')
         + cell(1, doughG ? fx(lossG / doughG * 100, 1, false) : '', 'ta ra') + cell(13, '', 'ta')));
     } else if (kind === 'jeon') {
