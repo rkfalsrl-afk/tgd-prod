@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v60">
+<meta name="app-version" content="v61">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -571,6 +571,22 @@ table.tbl td.act{text-align:right}
 .xls.screen .spec-pen:focus-visible{opacity:1;outline:2px solid #2563eb;outline-offset:1px}
 @media (hover:none){.xls.screen .spec-pen{opacity:.5}}
 @media (prefers-reduced-motion:reduce){.xls.screen .spec-pen{transition:none}}
+/* 수불일지 — 비고 칸(부자재는 이름 밑 반품·폐기 표시)을 누르면 그 품목의 입고·반품·폐기·메모를 고치거나 지운다 (v61)
+   · 비고 칸은 늘 눌린다(점선 밑줄) — 기록이 있으면 내용이, 없으면 빈칸이 눌린다.
+   · 부자재는 자기 비고 칸이 없어 이름 밑 「반품 · 폐기」 글자가 그 자리다. */
+.xls.screen td.note-cell{cursor:pointer}
+.xls.screen td.note-cell:hover{background:#f1f6ff;box-shadow:inset 0 -2px 0 #93b4f5}
+.xls.screen td.note-cell:active{background:#e4edff}
+.xls.screen td.note-cell:focus{outline:2px solid #2563eb;outline-offset:-2px}
+.xls.screen td.note-cell:empty{background-image:linear-gradient(90deg,rgba(37,99,235,.18) 0 8px,transparent 8px);
+  background-repeat:no-repeat;background-position:6px 60%;background-size:8px 1px}
+.xls.screen .subw.btnw{padding:0;border:0;background:none;font-family:inherit;text-align:left;cursor:pointer}
+.xls.screen .subw.btnw:hover{text-decoration:underline}
+.xls.screen .subw.btnw:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
+/* 비고 창 — 처리 칸 두 줄 배치 (좁은 화면은 한 줄씩) */
+.note-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.note-grid{grid-template-columns:1fr}}
+.note-grid .wide{grid-column:1/-1}
 
 /* 배합표 양식 */
 .xls-form{background:#fff;border:1px solid var(--line);border-radius:10px;padding:3mm;overflow-x:auto}
@@ -7706,12 +7722,16 @@ body.tgt-open{overflow:hidden}
     if (!tags.length) return esc(r.note || '');
     return tags.join(' · ') + (r.note ? ' · ' + esc(r.note) : '');
   }
-  /* 포장재 이름 아래 — 반품·폐기 수량 */
+  /* 포장재 이름 아래 — 반품·폐기 수량
+     v61 — 이 글자를 누르면 그 품목의 입고·반품·폐기·메모를 고치거나 지우는 창이 열린다
+     (부자재는 원자재처럼 따로 된 비고 칸이 없어 이 자리가 비고 칸이다). */
   function packMoveHtml(p) {
     const parts = [];
     if (p.returns) parts.push('반품 ' + fmt(p.returns));
     if (p.waste) parts.push('폐기 ' + fmt(p.waste));
-    return parts.length ? `<span class="subw" title="${esc(p.note || '')}">${esc(parts.join(' · '))}</span>` : '';
+    if (!parts.length) return '';
+    const tip = `${p.name} 입고·반품·폐기·메모 고치기 / 지우기` + (p.note ? ` — 메모 ${p.note}` : '');
+    return `<button type="button" class="subw btnw" data-note="pack|${esc(p.name)}" title="${esc(tip)}" aria-label="${esc(tip)}">${esc(parts.join(' · '))}</button>`;
   }
   /* 포장재 재고량 앞의 신호등 — 누르면 그 품목 기준을 고치는 창이 열린다 (v38) */
   function packSigHtml(p) {
@@ -7993,6 +8013,7 @@ body.tgt-open{overflow:hidden}
       `${esc(dateLabel(App.date))} (${weekday(App.date)}) · 전일재고 기준 ${prevDate ? esc(dateLabel(prevDate)) : '—'} · ` +
       (isClosed ? '<b>마감된 날짜</b> — 기록된 사용량·재고를 그대로 보여 줍니다 (사용량 칸을 누르면 직접 고칠 수 있습니다).'
         : '<b>진행 중</b> — 생산일보 저장 시 사용량과 재고량이 자동으로 다시 계산됩니다 · 전일재고·사용량 칸을 누르면 직접 수정할 수 있습니다.') +
+      ' · <b>비고</b> 칸(부자재는 이름 밑 「반품·폐기」)을 누르면 입고·반품·폐기·메모를 고치거나 지울 수 있습니다.' +
       (ledgerTabIsExtra(App.date)
         ? ` · <span class="dt-note">아직 저장한 기록이 없습니다 — <button type="button" class="dt-rm" data-dt-remove="${App.date}">탭에서 빼기</button></span>`
         : '');
@@ -8016,7 +8037,7 @@ body.tgt-open{overflow:hidden}
         <td class="n in-cell" data-inbound="material|${esc(r.name)}" tabindex="0" role="button" title="눌러서 ${esc(r.name)} 입고 수량 넣기">${r.inbound ? fmt(r.inbound, 2) : ''}</td>
         <td class="n in-cell open-cell" data-usage="material|${esc(r.name)}" tabindex="0" role="button" title="눌러서 ${esc(r.name)} 사용량 직접 수정 — 지금 ${r.manualRaw ? '기록된(직접 수정) 값' : '생산일보 자동값'} ${fmt(r.usage, 3)}kg">${r.usage ? fmt(r.usage, 3) : ''}${r.manualRaw ? '<span class="man" title="직접 수정한 사용량">✎</span>' : ''}</td>
         <td class="n ${r.stock < 0 ? 'neg' : ''}">${fmt(r.stock, 2)}</td>
-        <td>${ledgerNoteHtml(r)}</td>
+        <td class="note-cell" data-note="material|${esc(r.name)}" tabindex="0" role="button" title="눌러서 ${esc(r.name)} 입고·반품·폐기·메모 고치기 / 지우기 — 지금 입고 ${r.inbound ? fmt(r.inbound, 2) + 'kg' : '없음'} · 반품 ${r.returns ? fmt(r.returns, 2) + 'kg' : '없음'} · 폐기 ${r.waste ? fmt(r.waste, 2) + 'kg' : '없음'}">${ledgerNoteHtml(r)}</td>
       </tr>`;
     }).join('');
 
@@ -8235,6 +8256,224 @@ body.tgt-open{overflow:hidden}
         + (r.merged ? ' (다른 기기가 먼저 넣은 값도 함께 남겼습니다)' : ''));
       renderLedger(); renderOrder(); renderTabCounts();
     } catch (e) { toast(e.message, true); }
+  }
+
+  /* ───────── 비고 칸 — 입고·반품·폐기·메모 고치기 / 지우기 (v61 · 2026-12-16) ─────────
+     민기님: "수불일지 입고·반품·폐기 잘못 넣었는데 지울수가없네" — 입고량·반품·폐기·비고는
+     한 번 넣으면 고치거나 지우는 곳이 없었다. 이제 비고 칸(부자재는 이름 밑 「반품·폐기」)을
+     누르면 그 날짜 그 품목의 기록이 한 창에 모여 나오고, 숫자를 고치거나 0·빈칸·[지우기]로 지운다.
+     · 지운 값은 그 키(inbound·returns·waste·memo·packInbound·packReturns·packWaste)에서 품목을
+       빼고, 빈 객체가 되면 키 자체도 지운다 — 날짜 탭·월간 엑셀의 '기록 있는 날'도 함께 정리된다.
+     · 실사(고정) 재고(fixed·packFixed)가 걸린 날은 그 값도 창에 보여 주고, 고치거나(0도 됨)
+       비우면 고정을 풀어 계산값으로 돌린다. 입고·반품·폐기만 고치면 그 차이만큼 고정 재고도
+       함께 움직인다 — 일괄 입력(applyBatch)과 같은 규칙이라 고친 숫자가 재고에 그대로 보인다.
+     · 저장은 pushLedger 로 서버 최신 기록에 이 품목 칸만 얹는다(다른 기기 값 보존).
+     — window.prompt/confirm 금지(Android WebView), 자체 모달을 쓴다. */
+  function noteKeysOf(isPack) {
+    return isPack
+      ? { inbound: 'packInbound', returns: 'packReturns', waste: 'packWaste', fixed: 'packFixed' }
+      : { inbound: 'inbound', returns: 'returns', waste: 'waste', fixed: 'fixed' };
+  }
+  /* 그 날짜 그 품목의 지금 기록 — null 은 '기록 없음' */
+  function noteRecOf(isPack, name, date) {
+    const rec = (S().ledger || {})[(date || App.date)] || {};
+    const k = noteKeysOf(isPack);
+    const has = (key) => !!(rec[key] && Object.prototype.hasOwnProperty.call(rec[key], name));
+    return {
+      rec: rec, keys: k,
+      inbound: has(k.inbound) ? num(rec[k.inbound][name]) : null,
+      returns: has(k.returns) ? num(rec[k.returns][name]) : null,
+      waste: has(k.waste) ? num(rec[k.waste][name]) : null,
+      fixed: has(k.fixed) ? num(rec[k.fixed][name]) : null,
+      memo: String((rec.memo || {})[name] || '')
+    };
+  }
+  /* 비고 창 — spec 은 "material|이름" · "pack|이름", date 는 그 기록이 있는 날(기본 지금 작업일) */
+  function openLedgerNoteModal(spec, date) {
+    const p = String(spec || '').split('|');
+    const isPack = p[0] === 'pack';
+    const name = p.slice(1).join('|');
+    if (!name) return;
+    const d = normalizeISODate(date) || App.date;
+    const row = (isPack ? packRows(d) : ledgerRows(d).rows).find(r => r.name === name);
+    if (!row) { toast('품목을 찾을 수 없습니다.', true); return; }
+    const cur = noteRecOf(isPack, name, d);
+    const unitOf = isPack ? '개' : 'kg';
+    const txt = (v) => v == null ? '없음' : (isPack ? fmtPack(v) + '개' : fmt(v, 3) + 'kg');
+    const chip = (k, v) => `<span class="chip">${k} <b>${esc(v)}</b></span>`;
+    const movesHtml = [['inbound', '입고량'], ['returns', '반품'], ['waste', '폐기']].map(([key, label]) => {
+      const v = cur[key];
+      return `<div class="field" style="margin:0">
+          <label for="nt_${key}">${label} (<span>${unitOf}</span>)${v == null ? ' — 기록 없음' : ' — <b>' + esc(txt(v)) + '</b> 기록됨'}</label>
+          <div style="display:flex;gap:6px">
+            <input type="number" id="nt_${key}" data-note-in="${key}" inputmode="decimal" min="0" step="any" value="${v == null ? '' : esc(String(round(v, 4)))}" placeholder="비우면 지움" style="flex:1 1 auto;min-width:0">
+            <button type="button" class="btn" data-note-clear="${key}"${v == null ? ' disabled' : ''} title="${label} 기록을 지운다" style="flex:0 0 auto;white-space:nowrap">지우기</button>
+          </div>
+        </div>`;
+    }).join('');
+    const fixedBlock = cur.fixed == null ? '' : `<div class="field wide" style="margin:0;border:1px solid #f0c98a;background:#fffaf0;border-radius:10px;padding:10px">
+          <label for="nt_fixed">실사(고정) 재고 (<span>${unitOf}</span>)</label>
+          <div style="display:flex;gap:6px">
+            <input type="number" id="nt_fixed" data-note-fixed inputmode="decimal" min="0" step="any" value="${esc(String(round(cur.fixed, 4)))}" style="flex:1 1 auto;min-width:0">
+            <button type="button" class="btn" id="ntFixedClear" title="실사(고정) 재고를 풀고 계산값으로 돌린다" style="flex:0 0 auto;white-space:nowrap">고정 풀기</button>
+          </div>
+          <div class="hint">이 날짜는 실사(고정) 재고 <b>${esc(txt(cur.fixed))}</b>가 걸려 있어 재고량이 이 값으로 남습니다.
+            숫자를 고치면(0도 됩니다) 그 값이 재고가 되고, 비우거나 [고정 풀기]를 누르면 전일재고+입고−사용−반품−폐기 계산값으로 돌아갑니다.<br>
+            입고·반품·폐기만 고치면 그 차이만큼 이 고정 재고도 함께 움직입니다.</div>
+        </div>`;
+    const memoBlock = `<div class="field wide" style="margin:0">
+          <label for="nt_memo">메모(비고)</label>
+          <div style="display:flex;gap:6px">
+            <input type="text" id="nt_memo" data-note-memo value="${esc(cur.memo)}" placeholder="예: 거래명세서 1234 · 파손 폐기" style="flex:1 1 auto;min-width:0">
+            <button type="button" class="btn" id="ntMemoClear"${cur.memo ? '' : ' disabled'} title="메모를 지운다" style="flex:0 0 auto;white-space:nowrap">지우기</button>
+          </div>
+        </div>`;
+    modal(`<div class="modal-h"><h3>${ic('pencil', 16)}입고·반품·폐기 · 메모 고치기 / 지우기</h3><button class="x" data-close>×</button></div>
+      <div class="modal-b">
+        <p style="margin:0 0 10px"><b>${esc(name)}</b> · ${esc(dateLabel(d))} (${esc(weekday(d))}) · ${isPack ? '부자재' : '원자재'}</p>
+        <div class="chips" style="margin-bottom:12px">
+          ${chip('전일재고', isPack ? fmtPack(row.prev) + '개' : fmt(row.prev, 2) + 'kg')}
+          ${chip('입고', txt(cur.inbound))}
+          ${chip('사용', isPack ? fmtPack(row.usage) + '개' : fmt(row.usage, 2) + 'kg')}
+          ${chip('반품', txt(cur.returns))}
+          ${chip('폐기', txt(cur.waste))}
+          ${chip('재고', isPack ? fmtPack(row.stock) + '개' : fmt(row.stock, 2) + 'kg')}
+        </div>
+        <div class="note-grid">${movesHtml}${fixedBlock}${memoBlock}</div>
+        <p class="hint" style="margin-top:10px">숫자를 고쳐 [저장]하면 그날 재고와 <b>다음 날 전일재고</b>까지 다시 계산됩니다.<br>
+          값을 <b>0</b>이나 <b>빈칸</b>으로 두거나 [지우기]를 누르면 그 기록은 지워집니다 — 입고·반품·폐기의 0은 기록에서 빠집니다.</p>
+      </div>
+      <div class="modal-f">
+        <button class="btn danger" id="noteWipe" style="margin-right:auto">이 품목 기록 모두 지우기</button>
+        <button class="btn" data-close>취소</button>
+        <button class="btn primary" id="noteSave">저장</button>
+      </div>`);
+    const sub = (vals, opts) => saveLedgerNote(isPack, name, vals, d, opts);
+    const valueOf = () => {
+      const v = {};
+      ['inbound', 'returns', 'waste'].forEach(m => { const el = $('#nt_' + m); if (el) v[m] = el.value; });
+      const fx = $('#nt_fixed'); if (fx) v.fixed = fx.value;
+      const mm = $('#nt_memo'); if (mm) v.memo = mm.value;
+      return v;
+    };
+    const saveBtn = $('#noteSave');
+    if (saveBtn) saveBtn.addEventListener('click', () => sub(valueOf(), {}));
+    ['#nt_inbound', '#nt_returns', '#nt_waste', '#nt_fixed'].forEach(sel => {
+      const el = $(sel);
+      if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sub(valueOf(), {}); } });
+    });
+    const mmEl = $('#nt_memo');
+    if (mmEl) mmEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sub(valueOf(), {}); } });
+    /* 한 칸만 바로 지우기 — 창은 새 값으로 다시 그린다(다른 칸도 이어서 지울 수 있게) */
+    $$('[data-note-clear]', $('#modalBox')).forEach(b => b.addEventListener('click', () => {
+      if (b.disabled) return;
+      sub({ [b.dataset.noteClear]: null }, { keep: true });
+    }));
+    const fcEl = $('#ntFixedClear');
+    if (fcEl) fcEl.addEventListener('click', () => sub({ fixed: null }, { keep: true }));
+    const mcEl = $('#ntMemoClear');
+    if (mcEl) mcEl.addEventListener('click', () => { if (!mcEl.disabled) sub({ memo: null }, { keep: true }); });
+    /* 모두 지우기 — 잘못 넣은 날 한 번에. 앱 자체 확인(두 번 누르기)으로 실수를 막는다 */
+    let wipeArmed = false;
+    const wb = $('#noteWipe');
+    if (wb) wb.addEventListener('click', () => {
+      if (!wipeArmed) {
+        wipeArmed = true;
+        wb.textContent = '한 번 더 누르면 모두 지웁니다';
+        wb.classList.add('primary');
+        return;
+      }
+      sub({ inbound: null, returns: null, waste: null, memo: null }, {});
+    });
+  }
+  /* 비고 창의 저장 — vals 에 담긴 칸만 바꾼다.
+     · 입고·반품·폐기: 값이 없거나 0 이면 그 키에서 품목을 지운다(빈 객체는 키째 지운다).
+     · fixed: 숫자(0 포함)는 그 값으로, 빈칸은 고정 해제.
+     · opts.keep 이면 창을 새 값으로 다시 그린다(한 칸만 지우고 다른 칸도 지울 때). */
+  async function saveLedgerNote(isPack, name, vals, date, opts) {
+    const d = normalizeISODate(date) || App.date;
+    const k = noteKeysOf(isPack);
+    const moves = ['inbound', 'returns', 'waste'];
+    const labels = { inbound: '입고', returns: '반품', waste: '폐기' };
+    const txt = (v) => isPack ? fmtPack(v) + '개' : fmt(v, 3) + 'kg';
+    const summary = [];
+    let shifted = null, unpinned = false;
+    try {
+      const r = await pushLedger(d, (rec) => {
+        [k.inbound, k.returns, k.waste, k.fixed].forEach(key => { rec[key] = Object.assign({}, rec[key] || {}); });
+        rec.memo = Object.assign({}, rec.memo || {});
+        const had = {}, next = {};
+        moves.forEach(m => {
+          had[m] = Object.prototype.hasOwnProperty.call(rec[k[m]], name) ? num(rec[k[m]][name]) : null;
+          next[m] = had[m];
+        });
+        moves.forEach(m => {
+          if (!(m in vals)) return;
+          const raw = vals[m];
+          const v = (raw == null || String(raw).trim() === '') ? null : num(raw, NaN);
+          const nv = (v == null || !isFinite(v) || !(v > 0)) ? null : round(v, 4);
+          if (nv == null) { delete rec[k[m]][name]; summary.push(labels[m] + ' 지움'); }
+          else { rec[k[m]][name] = nv; summary.push(labels[m] + ' ' + txt(nv)); }
+          next[m] = nv;
+        });
+        const fxHad = Object.prototype.hasOwnProperty.call(rec[k.fixed], name) ? num(rec[k.fixed][name]) : null;
+        /* 실사(고정) 재고 — 입고·반품·폐기를 고치면서 이 칸을 그대로 두었으면
+           그 차이만큼 고정 재고도 함께 움직인다(일괄 입력 applyBatch 와 같은 규칙).
+           칸에 다른 숫자를 적었으면 그 숫자가 재고가 되고, 비우거나 [고정 풀기]면 고정이 풀린다. */
+        const delta = (num(next.inbound) - num(had.inbound))
+          - (num(next.returns) - num(had.returns)) - (num(next.waste) - num(had.waste));
+        if ('fixed' in vals) {
+          const raw = vals.fixed;
+          const v = (raw == null || String(raw).trim() === '') ? null : num(raw, NaN);
+          if (v == null) {
+            if (fxHad != null) {
+              /* 비우거나 [고정 풀기] — 고정을 지우면 재고는 전일재고+입고−사용−반품−폐기 계산값을 따른다 */
+              delete rec[k.fixed][name];
+              unpinned = true;
+              summary.push('실사 고정 풀기');
+            }
+          } else if (isFinite(v) && v >= 0) {
+            if (fxHad == null || Math.abs(fxHad - v) > 1e-9) {
+              rec[k.fixed][name] = round(v, 4);
+              summary.push('실사 재고 ' + txt(v));
+            } else if (Math.abs(delta) > 1e-9) {
+              rec[k.fixed][name] = round(fxHad + delta, 4);
+              shifted = rec[k.fixed][name];
+              summary.push('실사 재고 ' + txt(fxHad) + ' → ' + txt(shifted));
+            }
+          }
+        } else if (fxHad != null && Math.abs(delta) > 1e-9) {
+          rec[k.fixed][name] = round(fxHad + delta, 4);
+          shifted = rec[k.fixed][name];
+          summary.push('실사 재고 ' + txt(fxHad) + ' → ' + txt(shifted));
+        }
+        if ('memo' in vals) {
+          const mv = String(vals.memo == null ? '' : vals.memo).trim();
+          const before = String(rec.memo[name] || '');
+          if (mv) { rec.memo[name] = mv; if (before !== mv) summary.push('메모 저장'); }
+          else if (before) { delete rec.memo[name]; summary.push('메모 지움'); }
+        }
+        [k.inbound, k.returns, k.waste, k.fixed].forEach(key => { if (!Object.keys(rec[key]).length) delete rec[key]; });
+        if (!Object.keys(rec.memo).length) delete rec.memo;
+        return rec;
+      });
+      App._stockCache = {}; clearAutoPackCache();
+      if (d !== App.date) {
+        App.date = d;
+        try { localStorage.setItem(LS.date, d); } catch (e) { /* 무시 */ }
+      }
+      renderLedger(); renderOrder(); renderTabCounts();
+      const what = summary.length ? `${name} — ${summary.join(' · ')}` : `${name} — 바뀐 값이 없습니다.`;
+      if (opts && opts.keep) {
+        openLedgerNoteModal(`${isPack ? 'pack' : 'material'}|${name}`, d);
+        toast(what);
+      } else {
+        closeModal();
+        toast(what + (shifted != null || unpinned ? ' (그날 재고·다음 날 전일재고도 다시 계산했습니다)' : '')
+          + (r.merged ? ' (다른 기기가 먼저 넣은 값도 함께 남겼습니다)' : ''), false, 5200);
+      }
+      return r;
+    } catch (e) { toast((e && e.message) || '저장하지 못했습니다.', true); }
   }
 
   /* ───────── 품목 기본 스펙 직접 수정 (2026-12-07) ─────────
@@ -9142,7 +9381,7 @@ body.tgt-open{overflow:hidden}
     const kindHint = b.kind === 'return' ? '반품 수량은 재고에서 빠지고 비고에 「반품」으로 남습니다.'
       : b.kind === 'usage' ? '사용 수량은 재고에서 빠지고 사용량 칸에 적힙니다(포장재 생산 투입).'
         : b.kind === 'waste' ? '폐기 수량은 재고에서 빠지고 비고에 「폐기」로 남습니다.'
-          : b.kind === 'adjust' ? '입력한 수량이 그 날짜의 재고량이 됩니다 — 월말 실사·직접 수정에 씁니다.'
+          : b.kind === 'adjust' ? '입력한 수량이 그 날짜의 재고량이 됩니다 — 월말 실사·직접 수정에 씁니다(0도 됩니다 — 재고 0으로 맞춤).'
             : '입고 수량은 재고에 더해집니다.';
     $('#batchBody').innerHTML = `
       <div class="field">
@@ -9206,9 +9445,28 @@ body.tgt-open{overflow:hidden}
     const unit = picked ? picked.unit : (b.cat === 'pack' ? '개' : 'kg');
     if ($('#batchUnit')) $('#batchUnit').textContent = unit;
     if ($('#batchSel')) {
-      $('#batchSel').innerHTML = picked
+      /* v61 — 고른 품목에 그 날짜 기록(입고·반품·폐기·재고 수정·메모)이 있으면 바로 보여 주고
+         [고치기 · 지우기]로 비고 창에 넘긴다 — 잘못 넣은 수량을 찾아 허물지 않게. */
+      let badge = '';
+      if (picked) {
+        const cur = noteRecOf(!!picked.isPack, picked.name, date);
+        const t = (v) => picked.isPack ? fmtPack(v) + '개' : fmt(v, 3) + 'kg';
+        const bits = [];
+        if (cur.inbound != null) bits.push('입고 ' + t(cur.inbound));
+        if (cur.returns != null) bits.push('반품 ' + t(cur.returns));
+        if (cur.waste != null) bits.push('폐기 ' + t(cur.waste));
+        if (cur.fixed != null) bits.push('재고 수정 ' + t(cur.fixed));
+        if (cur.memo) bits.push('메모 ' + cur.memo);
+        if (bits.length) {
+          badge = `<div class="chips" style="margin-top:6px">
+            <span class="chip red">${esc(dateLabel(date))}에 이미 기록됨 · ${esc(bits.join(' · '))}</span>
+            <button type="button" class="btn sm" data-batchnote="${picked.isPack ? 'pack' : 'material'}|${esc(picked.name)}">${ic('pencil', 13)}고치기 · 지우기</button>
+          </div>`;
+        }
+      }
+      $('#batchSel').innerHTML = (picked
         ? `<span class="chip teal">고른 품목 · ${esc(picked.name)} · 지금 ${fmt(num(stock[picked.name]), picked.isPack ? 0 : 2)}${esc(unit)}</span>`
-        : '';
+        : '') + badge;
     }
   }
 
@@ -9237,8 +9495,15 @@ body.tgt-open{overflow:hidden}
 
   function onBatchClick(e) {
     const b = App.batch;
-    const el = e.target.closest('[data-bk],[data-bc],[data-bl],[data-pickitem],[data-cart-del],#batchAdd');
+    const el = e.target.closest('[data-bk],[data-bc],[data-bl],[data-pickitem],[data-cart-del],#batchAdd,[data-batchnote]');
     if (!el) return;
+    /* 고른 품목에 이미 기록이 있다 — 비고 창으로 넘겨 고치거나 지운다 (v61) */
+    if (el.dataset.batchnote) {
+      const spec = el.dataset.batchnote, d = b.date || App.date;
+      closeModal();
+      openLedgerNoteModal(spec, d);
+      return;
+    }
     if (el.id === 'batchAdd') { addBatchLine(); return; }
     if (el.dataset.bk) { b.kind = el.dataset.bk; renderBatch(); return; }
     if (el.dataset.bc) {
@@ -9271,7 +9536,12 @@ body.tgt-open{overflow:hidden}
     const picked = batchItems().filter(i => i.name === b.pick)[0];
     if (!picked) { toast('품목을 먼저 고르세요.', true); return; }
     const qty = num(b.qty, NaN);
-    if (!isFinite(qty) || qty <= 0) { toast('수량을 0보다 크게 입력하세요.', true); return; }
+    /* 재고 수정(adjust)은 0도 된다 — 잘못 넣은 재고를 0으로 맞추는 날이 있다 (v61) */
+    const isAdjust = b.kind === 'adjust';
+    if (!isFinite(qty) || (isAdjust ? qty < 0 : qty <= 0)) {
+      toast(isAdjust ? '0 이상의 수량을 넣으세요 — 0을 넣으면 그 날짜 재고 0으로 맞춥니다.' : '수량을 0보다 크게 입력하세요.', true);
+      return;
+    }
     b.cart.push({ kind: b.kind, name: picked.name, qty: round(qty, 4), unit: picked.unit,
       memo: String(b.memo || '').trim(), isPack: !!picked.isPack });
     b.qty = ''; b.memo = ''; b.q = ''; b.pick = '';
@@ -9293,7 +9563,8 @@ body.tgt-open{overflow:hidden}
           .forEach(k => { rec[k] = Object.assign({}, rec[k] || {}); });
         b.cart.forEach(line => {
           const name = line.name, qty = num(line.qty);
-          if (!(qty > 0)) return;
+          /* 재고 수정(adjust)은 0도 그대로 반영한다 — 재고를 0으로 맞추는 경우 (v61) */
+          if (!(line.kind === 'adjust' ? qty >= 0 : qty > 0)) return;
           if (line.kind === 'adjust') {
             if (line.isPack) rec.packFixed[name] = qty; else rec.fixed[name] = qty;
           } else {
@@ -13929,6 +14200,9 @@ body.tgt-open{overflow:hidden}
       /* 사용량 칸을 누르면 그 품목의 사용량을 직접 수정하는 창이 열린다 */
       const use = e.target.closest('[data-usage]');
       if (use) openUsageEditModal(use.dataset.usage);
+      /* 비고 칸(부자재는 이름 밑 「반품·폐기」)을 누르면 그 품목의 입고·반품·폐기·메모를 고치거나 지운다 (v61) */
+      const nt = e.target.closest('[data-note]');
+      if (nt) { e.preventDefault(); openLedgerNoteModal(nt.dataset.note); return; }
       /* 이름 밑 기본 스펙을 누르면 스펙 수정 창이 열린다 */
       const sp = e.target.closest('[data-spec-edit]');
       if (sp) { e.preventDefault(); openSpecEdit(sp.dataset.specEdit); }
@@ -13939,6 +14213,8 @@ body.tgt-open{overflow:hidden}
       if (open) { e.preventDefault(); openOpeningStock(open.dataset.open); return; }
       const use = e.target.closest('[data-usage]');
       if (use) { e.preventDefault(); openUsageEditModal(use.dataset.usage); return; }
+      const nt = e.target.closest('[data-note]');
+      if (nt) { e.preventDefault(); openLedgerNoteModal(nt.dataset.note); return; }
       const cell = e.target.closest('[data-inbound]');
       if (!cell) return;
       e.preventDefault();
@@ -14732,6 +15008,8 @@ body.tgt-open{overflow:hidden}
     opening: openOpeningStock, saveOpening: saveOpeningStock,
     /* 사용량 직접 수정 — 그 날짜만 생산일보 자동값 대신 실제 사용량으로 박는다 */
     usageOpen: openUsageEditModal, saveUsage: saveUsageQty,
+    /* v61 — 비고 칸: 그 품목의 입고·반품·폐기·메모를 고치거나 지운다 (테스트 핸들) */
+    noteOpen: openLedgerNoteModal, saveNote: saveLedgerNote, noteOf: noteRecOf,
     /* 이름 밑 기본 스펙 직접 수정 (2026-12-07) — 테스트 핸들 */
     specOpen: openSpecEdit, saveSpec: saveItemSpec, specDefault: packSpecText, specOf: specTarget,
     specPending: readSpecStore, specSync: syncPendingItemSpecs,
