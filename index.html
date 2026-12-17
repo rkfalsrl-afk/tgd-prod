@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v62">
+<meta name="app-version" content="v63">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -915,6 +915,19 @@ table.xls.rc .rc-del{position:absolute;right:1px;top:50%;transform:translateY(-5
 /* 수량 환산(포장 단위 · kg · g) — kg 을 고치면 바로 따라 바뀐다 */
 .rcv-row .eq{flex:1 1 100%;font-size:11px;font-weight:700;color:var(--muted);
   font-variant-numeric:tabular-nums;padding-left:27px;margin-top:-2px}
+/* v63 — 포장 단위 개수(포·통·박스·봉·개)로 바로 입력·수정 — [−] 개수 [+] 단위 */
+.rcv-row .q.pkq{gap:4px;min-width:148px}
+.rcv-row .q.pkq input{width:58px;text-align:center}
+.rcv-row .q .stp{width:30px;min-height:30px;padding:0;border:1px solid var(--line);border-radius:8px;background:#fff;
+  color:var(--brand2);font-size:16px;font-weight:800;line-height:1;display:grid;place-items:center;cursor:pointer}
+.rcv-row .q .stp:active{background:#e8f0fe}
+.rcv-row .q .pu{font-size:12px;font-weight:800;color:var(--brand2);min-width:16px}
+.rcv-row .rcv-sub{flex:1 1 100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-left:27px;margin-top:-2px}
+.rcv-row .rcv-sub .eq{flex:0 1 auto;padding-left:0;margin-top:0}
+.rcv-row .kgmini{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;color:var(--muted)}
+.rcv-row .kgmini input{width:72px;min-height:26px;padding:1px 5px;font-size:11.5px;font-weight:700;text-align:right;
+  font-variant-numeric:tabular-nums}
+.rcv-row .kgmini .lbl{color:var(--muted);font-size:10.5px}
 .rcv-row .d{font-size:11.5px;font-weight:700;color:var(--ink2);min-width:112px;font-variant-numeric:tabular-nums}
 .rcv-row input[type=date]{min-height:30px;padding:2px 6px;font-size:12px;max-width:150px}
 .rcv-row .chk{width:19px;height:19px;flex:0 0 auto;border:1.6px solid #cbd5e1;border-radius:5px;background:#fff;
@@ -11628,8 +11641,9 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
   }
 
   /* ── [📦 입고 확인] — 발주한 원료를 수불일지 입고량에 자동으로 넣는다 ──
-     품목별 기본 입고일은 발주요청서 작성일 기준
-     냉장 = +2일(수) · 나머지 = +3일(목). 창에서 [날짜 수정]·[묶음 날짜]로 바꿀 수 있다. */
+     품목별 기본 입고일은 입고 확인을 누른 날(오늘, todayISO())이다 — 냉장·일반 모두 오늘.
+     창에서 [날짜 수정]·[묶음 날짜]로 바꿀 수 있다. (v63 · 2026-12-17 사용자 확정:
+     "발주서 입고확인 입고날짜를 내가 입고확인누른날 날짜로변경하자") */
   /* ── [📦 입고 확인] — 발주서(발주 계산 탭)·발주요청서 어느 쪽에서 열어도
      '발주요청서에 적은 주문 수량'만 넣는다. 계산 발주량(소수 kg)은 쓰지 않는다.
      (2026-12-08 사용자 확정: "발주서에 입고요청에는 우리가 시킨 수량만 들어가야 해 — 계산값으로 들어가면 안 돼") */
@@ -11648,12 +11662,15 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
 
   /* ── [📦 입고 확인] (발주요청서) — 요청서에 적은 주문수량으로 입고 반영 창을 연다 ──
      · 수량이 적힌 줄만, 수불일지에서 추적하는 품목만 세운다.
-     · 품목별 기본 입고일은 작성일 기준 — 냉장(전란액 등)은 작성일+2일, 나머지는 작성일+3일.
-       (2026-12-08 요청. 창에서 [날짜 수정]·[묶음 날짜]로 바꿀 수 있다) */
+     · 품목별 기본 입고일은 작성일이 아니라 '입고 확인을 누른 날'(오늘, todayISO())이다 — 냉장·일반 모두 오늘.
+       (v63 · 2026-12-17 사용자 확정: "발주서 입고확인 입고날짜를 내가 입고확인누른날 날짜로변경하자" —
+        창에서 [날짜 수정]·[묶음 날짜]로 바꿀 수 있고, [입고 반영]을 눌러야 수불일지에 들어간다) */
   function openReqReceive() {
     const head = reqHeadValues();
     const write = head.write || todayISO();
-    const dates = inboundDates(write);
+    /* v63 — 기본 입고일은 입고 확인을 누른 날(오늘). 발주 계산표·인쇄의 inboundDates(+2/+3)는 그대로 둔다 */
+    const receiveDay = todayISO();
+    const dates = { wed: receiveDay, thu: receiveDay };
     const items = [];
     let skipped = 0, empty = 0;
     reqRows().rows.forEach(r => {
@@ -11695,7 +11712,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     if (!st) return;
     const dates = st.dates;
     const done = receivedStore()[st.base];
-    /* 발주요청서에서 열면 기본 입고일이 작성일 기준(냉장 +2일 · 나머지 +3일)이라 '수요일/목요일' 이름 대신 날짜만 보여 준다 */
+    /* 발주요청서에서 열면 기본 입고일이 오늘(입고 확인을 누른 날)이라 '수요일/목요일' 이름 대신 날짜만 보여 준다 */
     const bulk = st.bulkDates || {};
     const groups = [
       ['chilled', ic('snowflake', 13) + ' 냉장' + (st.fromReq ? '' : ' · 수요일 입고'), bulk.chilled || dates.wed, st.items.filter(i => i.chilled)],
@@ -11703,15 +11720,33 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     ];
     const rowHtml = (it) => {
       const i = st.items.indexOf(it);
+      /* v63 — 포장 단위(포·통·박스·봉·개)로 바로 고치게 개수 입력 + [−]/[+] 가 주 입력.
+         소수 kg 잔량은 옆의 작은 kg 칸으로 고치고, 둘은 서로 따라 움직인다. */
+      const pack = rcvIsPack(it);
+      const pu = pack ? packShort(it.unit) : '';
+      const kgVal = num(it.kg) > 0 ? String(round(it.kg, 3)) : '';
+      const qHtml = pack
+        ? `<span class="q pkq">
+          <button type="button" class="stp" data-rcv-step="-1" data-rcv-pk="${i}" aria-label="${esc(it.name)} 1${esc(pu)} 빼기">−</button>
+          <input type="number" step="0.5" min="0" inputmode="decimal" data-rcv-packs="${i}"
+            value="${rcvPacksText(it)}" placeholder="0" aria-label="${esc(it.name)} 입고 개수(${esc(pu)})">
+          <button type="button" class="stp" data-rcv-step="1" data-rcv-pk="${i}" aria-label="${esc(it.name)} 1${esc(pu)} 더하기">+</button>
+          <span class="pu">${esc(pu)}</span></span>`
+        : `<span class="q"><input type="number" step="0.001" min="0" inputmode="decimal" data-rcv-kg="${i}"
+          value="${kgVal}" placeholder="0" aria-label="${esc(it.name)} 입고 수량(kg)">kg</span>`;
+      const eqHtml = pack
+        ? `<span class="rcv-sub"><span class="eq" data-rcv-eq="${i}">${rcvEqText(it)}</span>
+            <label class="kgmini"><span class="lbl">kg 직접</span> <input type="number" step="0.001" min="0" inputmode="decimal" data-rcv-kg="${i}"
+              value="${kgVal}" placeholder="0" aria-label="${esc(it.name)} 입고 수량(kg)">kg</label></span>`
+        : `<span class="eq" data-rcv-eq="${i}">${rcvEqText(it)}</span>`;
       return `<div class="rcv-row${it.on ? ' on' : ''}" data-rcv-row="${i}">
         <button type="button" class="chk" data-rcv-on="${i}" aria-pressed="${it.on}" aria-label="${esc(it.name)} 입고 반영">${it.on ? '✔' : ''}</button>
         <span class="nm">${esc(it.name)}</span>
-        <span class="q"><input type="number" step="0.001" min="0" inputmode="decimal" data-rcv-kg="${i}"
-          value="${num(it.kg) > 0 ? String(round(it.kg, 3)) : ''}" placeholder="0" aria-label="${esc(it.name)} 입고 수량(kg)">kg</span>
-        <span class="eq" data-rcv-eq="${i}">${rcvEqText(it)}</span>
+        ${qHtml}
         <span class="d" data-rcv-show="${i}">${dateLabel(it.date)} (${weekday(it.date)})</span>
         <button type="button" class="btn sm" data-rcv-edit="${i}">날짜 수정</button>
         <input type="date" data-rcv-date="${i}" value="${esc(it.date)}"${it.edit ? '' : ' hidden'} aria-label="${esc(it.name)} 입고일">
+        ${eqHtml}
       </div>`;
     };
     const body = groups.filter(g => g[3].length).map(([key, label, defDate, items]) => {
@@ -11732,7 +11767,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     modal(`<div class="modal-h"><h3>${ic('package', 16)}입고 확인</h3><button class="x" data-close>×</button></div>
       <div class="modal-b" id="rcvBody">
         <p class="hint" style="margin-top:0">${st.fromReq
-          ? `발주요청서에 적은 <b>주문 수량만</b> kg으로 환산해 넣었습니다 — 계산 발주량(소수)은 쓰지 않습니다. 기본 입고일은 작성일(${esc(dateLabel(st.write || dates.wed))}) 기준 — 냉장은 <b>작성일+2일</b>(${esc(dateLabel(dates.wed))} ${esc(weekday(dates.wed))}), 나머지는 <b>작성일+3일</b>(${esc(dateLabel(dates.thu))} ${esc(weekday(dates.thu))})입니다. 실제와 다르면 <b>수량(kg)·날짜</b>를 고친 뒤 [입고 반영]을 누르세요.`
+          ? `발주요청서에 적은 <b>주문 수량만</b> kg으로 환산해 넣었습니다 — 계산 발주량(소수)은 쓰지 않습니다. 기본 입고일은 입고 확인을 누른 <b>오늘(${esc(dateLabel(dates.wed))} ${esc(weekday(dates.wed))})</b>입니다. 실제와 다르면 <b>수량(kg)·날짜</b>를 고친 뒤 [입고 반영]을 누르세요.`
           : '발주한 원재료를 수불일지 <b>입고량</b>에 넣습니다. 냉장(전란액 등)은 <b>수요일</b>, 나머지는 <b>목요일</b>이 기본입니다. 실제와 다르면 <b>수량(kg)·날짜</b>를 고친 뒤 [입고 반영]을 누르세요.'}</p>
         ${st.empty ? `<p class="hint" style="margin-top:0">계산값은 있지만 <b>주문 수량이 비어 있는 ${st.empty}종</b>은 입고 확인에서 뺐습니다 — 발주요청서에 수량을 적으면 같이 들어갑니다.</p>` : ''}
         ${done && !done.undone ? `<p class="hint" style="color:#b45309;margin-top:0">이 주문은 ${esc(String(done.at || '').slice(0, 16).replace('T', ' '))}에 입고 반영했습니다 — 다시 누르면 같은 수량이 한 번 더 더해집니다. <button type="button" class="btn sm" data-rcv-undo="1" style="margin-left:6px;vertical-align:middle">↩️ 입고 되돌리기</button></p>` : ''}
@@ -11753,23 +11788,43 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     updateReceiveFoot();
   }
 
-  /* 수량 환산 한 줄 — "15포 · 300 kg (300,000 g)" (포장 단위를 모르면 "300 kg (300,000 g)") */
+  /* v63 — 포장 단위 개수(포·통·박스·봉·개)로 바로 고치는 칸. unit 이 kg 이거나 1개당 중량을 모르면 kg 칸만 쓴다 */
+  function rcvIsPack(it) {
+    if (!it) return false;
+    const u = String(it.unit || '').trim();
+    return num(it.perKg) > 0 && !!u && u.toLowerCase() !== 'kg';
+  }
+  function rcvPacks(it) {
+    const per = num(it && it.perKg);
+    return per > 0 ? round(num(it.kg) / per, 3) : 0;
+  }
+  function rcvPacksText(it) {
+    const p = rcvPacks(it);
+    return p > 0 ? String(p) : '';
+  }
+  /* 수량 환산 한 줄 — "= 3포 · 30 kg (30,000 g)" (포장 단위를 모르면 "= 30 kg (30,000 g)") */
   function rcvEqText(it) {
     const kg = Math.max(0, num(it.kg));
     const g = Math.round(kg * 1000);
-    const unit = String(it.unit || '').trim();
-    const per = num(it.perKg);
     const parts = [];
-    if (per > 0 && unit && unit !== 'kg') parts.push(`${fmt(kg / per, 2)}${unit}`);
+    if (rcvIsPack(it)) parts.push(`${fmt(kg / num(it.perKg), 2)}${packShort(it.unit)}`);
     parts.push(`${fmt(kg, 3)} kg`);
-    return `${parts.join(' · ')} (${fmt(g)} g)`;
+    return `= ${parts.join(' · ')} (${fmt(g)} g)`;
   }
-  function rcvPaintEq(i) {
+  /* 한 줄의 수량 표시(환산 줄·개수 칸·kg 칸)를 자료값에 맞춰 다시 칠한다.
+     opts.keepPacks / opts.keepKg — 지금 치고 있는 칸은 건드리지 않는다(커서·입력이 튀지 않게) */
+  function rcvPaintQty(i, opts) {
     const st = App.orderReceive;
     if (!st || !st.items[i]) return;
+    const it = st.items[i];
     const eq = $(`[data-rcv-eq="${i}"]`);
-    if (eq) eq.textContent = rcvEqText(st.items[i]);
+    if (eq) eq.textContent = rcvEqText(it);
+    const pk = $(`[data-rcv-packs="${i}"]`);
+    if (pk && !(opts && opts.keepPacks)) pk.value = rcvPacksText(it);
+    const kg = $(`[data-rcv-kg="${i}"]`);
+    if (kg && !(opts && opts.keepKg)) kg.value = num(it.kg) > 0 ? String(round(it.kg, 3)) : '';
   }
+  function rcvPaintEq(i) { rcvPaintQty(i); }
   /* 묶음 날짜 — 그 그룹(냉장/일반) 줄의 날짜를 한 번에 바꾸고, 고른 값을 st.bulkDates 에 남긴다.
      (다시 그려도 입력칸이 처음 날짜로 되돌아가지 않게 — 2026-12-08 사용자 지적) */
   function applyBulkDate(key, value) {
@@ -11805,6 +11860,21 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     const st = App.orderReceive;
     if (!st) return;
     if (e.target.closest('[data-rcv-undo]')) { undoOrderReceive(); return; }
+    /* v63 — [−]/[+] — 포장 단위 개수를 1개(포·통·박스·봉·개)씩 늘리고 줄인다 */
+    const stp = e.target.closest('[data-rcv-step]');
+    if (stp) {
+      const i = Number(stp.dataset.rcvPk);
+      const it = st.items[i];
+      if (!it || !rcvIsPack(it)) return;
+      const per = num(it.perKg);
+      const cur = round(num(it.kg) / per, 3);
+      const delta = Number(stp.dataset.rcvStep) || 0;
+      const next = Math.max(0, round(cur + delta, 3));
+      it.kg = round(next * per, 3);
+      rcvPaintQty(i);
+      updateReceiveFoot();
+      return;
+    }
     /* [모두 선택]·[모두 해제] — 그 그룹(일반 = 전란 제외) 줄만 한 번에 켜고 끈다 */
     const all = e.target.closest('[data-rcv-all]');
     if (all) {
@@ -11830,16 +11900,29 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     }
   }
 
-  /* 수량(kg)을 치는 동안 바로 반영 — 창을 다시 그리지 않아 커서가 튀지 않는다 */
+  /* 수량을 치는 동안 바로 반영 — 창을 다시 그리지 않아 커서가 튀지 않는다.
+     v63 — 포장 단위 개수(data-rcv-packs) → kg = 개수 × 1개당 중량(perKg) 로 바로 계산 */
   function onReceiveInput(e) {
     const st = App.orderReceive;
     if (!st) return;
+    const pk = e.target.closest('[data-rcv-packs]');
+    if (pk) {
+      const i = Number(pk.dataset.rcvPacks);
+      const it = st.items[i];
+      if (!it || !rcvIsPack(it)) return;
+      const per = num(it.perKg);
+      const v = pk.value === '' ? 0 : Math.max(0, round(num(pk.value, 0), 3));
+      it.kg = round(v * per, 3);
+      rcvPaintQty(i, { keepPacks: true });   /* 치고 있는 개수 칸은 그대로 두고 kg·환산 줄만 바뀐다 */
+      updateReceiveFoot();
+      return;
+    }
     const kg = e.target.closest('[data-rcv-kg]');
     if (kg) {
       const i = Number(kg.dataset.rcvKg);
       const v = kg.value === '' ? 0 : Math.max(0, round(num(kg.value, 0), 3));
       st.items[i].kg = v;
-      rcvPaintEq(i);          /* g 환산·포장 단위 환산도 바로 따라 바뀐다 */
+      rcvPaintQty(i, { keepKg: true });  /* g 환산·포장 단위 개수 칸이 바로 따라 바뀐다 */
       updateReceiveFoot();
       return;
     }
@@ -11851,13 +11934,25 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     const st = App.orderReceive;
     if (!st) return;
     /* 다 치고 나면 표시를 3자리로 다듬는다 */
+    const pkq = e.target.closest('[data-rcv-packs]');
+    if (pkq) {
+      const i = Number(pkq.dataset.rcvPacks);
+      const it = st.items[i];
+      if (!it || !rcvIsPack(it)) return;
+      const per = num(it.perKg);
+      const v = pkq.value === '' ? 0 : Math.max(0, round(num(pkq.value, 0), 3));
+      it.kg = round(v * per, 3);
+      rcvPaintQty(i);
+      updateReceiveFoot();
+      return;
+    }
     const kq = e.target.closest('[data-rcv-kg]');
     if (kq) {
       const i = Number(kq.dataset.rcvKg);
       const v = kq.value === '' ? 0 : Math.max(0, round(num(kq.value, 0), 3));
       st.items[i].kg = v;
       kq.value = v > 0 ? String(v) : '';
-      rcvPaintEq(i);
+      rcvPaintQty(i, { keepKg: true });
       updateReceiveFoot();
       return;
     }
