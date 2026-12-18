@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v65">
+<meta name="app-version" content="v66">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -602,6 +602,7 @@ table.xls.rc{table-layout:fixed;border-collapse:collapse;border:2px solid #000}
 table.xls.rc th,table.xls.rc td{border:1px solid #000;text-align:center;vertical-align:middle;background:#fff;
   font-size:14pt;font-weight:700;padding:0 1mm;line-height:1.12;white-space:nowrap;overflow:hidden}
 table.xls.rc thead th{background:#d9d9d9;font-weight:800}
+table.xls.rc thead th.bh{background:#fff}
 table.xls.rc td.no{font-size:11pt}
 table.xls.rc td.ts{background:#fff}
 table.xls.rc td.ts.on{background:#ffff00}
@@ -1465,6 +1466,9 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
     page:rcPage;overflow:visible;break-inside:avoid}
   /* v65 — 인쇄에서는 표 최소 너비(640px)를 풀어 칸 너비(mm) 그대로 찍는다 */
   #printArea table.xls.rc{min-width:0}
+  /* v66 — 인쇄할 때 배합표의 종이 여백은 페이지 여백(12mm)이 맡고, 시트 안 위·아래 여백(8mm·6mm)은 빼서
+     표가 A4 가로 한 장에 꽉 차게 찍힌다(좌우 4mm 는 그대로 두어 표가 종이 끝에 붙지 않게). */
+  #printArea .sheet.doc.rcp .rc-sheet{padding-top:0;padding-bottom:0}
   #printArea .sheet.doc.rcp .rc-title{margin:0 0 0 2mm}
   #printArea .sheet.req{width:auto;min-height:0;padding:0;margin:0;box-shadow:none;zoom:1;border:0;
     page:reqPage;break-inside:avoid;page-break-inside:avoid}
@@ -9755,24 +9759,28 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
      k: no(줄번호) name(원료) ts(T's) order(배합순서) note(비고) mul(×배수) div(÷배수)
         adj(조정 칸) blank(빈 칸) */
   const RC_LAYOUTS = {
-    /* 모나카 — 원본 모나카 시트: No · 원료 · T's(g) · 배합순서 · 비고
-       (v65 — 반배합 ½(div) · 빈칸(blank) · ×1.01859 계산 칸(mul) 3개를 사용자 요청으로 뺐다.
-        비고 칸에는 T's(g) 기준 백분율(%)이 나온다) */
+    /* 모나카 — 원본 모나카 시트: No · 원료 · T's(g) · 배합순서 · 비고 + 오른쪽 빈칸 3열
+       (v65 — 반배합 ½(div) · ×1.01859 계산 칸(mul)을 사용자 요청으로 뺐다. 비고 칸에는 T's(g) 기준 백분율(%)이 나온다)
+       (v66 — 사용자 요청 "모나카가 빈칸을좀넣어서 인쇄됬을때 딴거랑 비슷하게나오게" · "전병도 인쇄시 좀더 꽉차게".
+        비고 뒤에 손으로 적는 빈칸(blank) 3열을 붙여 8칸 · 너비 합 255.4mm 로 만들고, 인쇄 배율을 94% 로 올려
+        A4 가로(273×186mm) 안에 표 폭 240mm 로 꽉 차게 한 장에 찍는다. 95% 는 세로가 186mm 를 넘어 2쪽이 되므로 94% 가 한 장 한계) */
     monaka: {
       cols: [{ k: 'no', w: 9 }, { k: 'name', w: 55.6, h: '원료' }, { k: 'ts', w: 31.8, h: "T's(g)" },
-             { k: 'order', w: 31.8, h: '배합순서' }, { k: 'note', w: 31.8, h: '비고' }],
-      slots: 13, title: 9.3, gap: 6, head: 12, row: 12, total: 12, pz: 69, tsy: true
+             { k: 'order', w: 31.8, h: '배합순서' }, { k: 'note', w: 31.8, h: '비고' },
+             { k: 'blank', w: 31.8 }, { k: 'blank', w: 31.8 }, { k: 'blank', w: 31.8 }],
+      slots: 13, title: 9.3, gap: 6, head: 12, row: 12, total: 12, pz: 94, tsy: true
     },
     /* 전병 — 신규 전병 배합표의 칸 구성(T's 옆 1배합~3배합 + v65 비고).
        사용중 레시피는 저장값이 곧 1배합(생산일보 1회)이라 1·1.5·2·2.5·3배로 계산한다.
        배합표 원본에서 온 레시피는 그 시트의 수식(1배합 = T's×2)을 그대로 쓴다(recipes[].sheet).
-       v65 — 비고 칸(w 28mm)을 끝에 더했다. 9칸 너비 합 283.1mm × pz 77% = 218mm 로 A4 가로(273mm) 안에 들어간다. */
+       v65 — 비고 칸(w 28mm)을 끝에 더했다. 9칸 너비 합 283.1mm.
+       v66 — 인쇄 배율을 77% → 92% 로 올려 폭 260mm 로 A4 가로(273×186mm)에 꽉 차게 한 장에 찍는다(사용자 "전병도 인쇄시 좀더 꽉차게"). */
     jeon: {
       cols: [{ k: 'no', w: 9 }, { k: 'name', w: 55.3, h: '원료' }, { k: 'ts', w: 31.8, h: "T's(g)" },
              { k: 'mul', w: 31.8, v: 1, h: '1배합' }, { k: 'mul', w: 31.8, v: 1.5, h: '1.5배합' },
              { k: 'mul', w: 31.8, v: 2, h: '2배합' }, { k: 'mul', w: 31.8, v: 2.5, h: '2.5배합' },
              { k: 'mul', w: 31.8, v: 3, h: '3배합' }, { k: 'note', w: 28, h: '비고' }],
-      slots: 13, title: 9.7, gap: 6, head: 12.1, row: 12.1, total: 12.1, pz: 77, tsy: false
+      slots: 13, title: 9.7, gap: 6, head: 12.1, row: 12.1, total: 12.1, pz: 92, tsy: false
     }, 
     /* 배합표 시트가 없는 레시피(완제품 g/ea) — 작은 표 */
     simple: {
@@ -9785,11 +9793,21 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
   /* 구분 → 기본 양식 (원본 시트를 잰 레시피는 그 시트 양식을 그대로 쓴다) */
   const RC_GROUP_LAYOUT = { monaka: 'monaka', jeonbyeong: 'jeon', icecream: 'simple', archive: 'monaka' };
   const RC_JEON_NOTE_COL = { k: 'note', w: 28, h: '비고' };
+  /* v66 — 모나카(보관 포함) 배합표 비고 뒤에 붙는 빈칸 열. 원본 칸 폭(31.8mm) 그대로 쓴다 */
+  const RC_MONAKA_BLANK = { k: 'blank', w: 31.8 };
+  const RC_MONAKA_BLANKS = 3;
+  function rcMonaBlanks() {
+    const out = [];
+    for (let i = 0; i < RC_MONAKA_BLANKS; i++) out.push(Object.assign({}, RC_MONAKA_BLANK));
+    return out;
+  }
   /* v65 — 칸 구성(L)은 늘 이 함수로 얻는다.
      · DB에 저장된 옛 모나카 양식(sheet.cols)에 남아 있는 반배합(div) · 빈칸(blank) · 헤더 없는 계산 칸(mul 1.01859 등)은
        모나카·보관(archive) 양식이면서 배합(…배합·…배) 헤더가 없을 때만 걸러 낸다.
+     · v66 — 그렸을 때 비고 뒤에 빈칸 3열을 붙이고, 인쇄 배율(pz)도 기본 모나카 양식(94%)으로 맞춰
+       저장된 옛 시트 레시피와 기본 양식 레시피가 똑같이 8칸·표 폭 240mm 로 찍힌다.
      · 전병 양식(구분 jeonbyeong 또는 1배합·1.5배합… / 2.5배·3배 같은 배합 헤더가 있는 시트)은 배수 칸을 절대 건드리지 않고,
-       비고 칸이 없으면 끝에 비고 칸(w 28mm)을 덧붙인다.
+       비고 칸이 없으면 끝에 비고 칸(w 28mm)을 덧붙인다. v66 — 인쇄 배율도 전병 기본(92%)으로 맞춘다.
      · 원본 sheet 객체는 바꾸지 않고, 걸러 낸 결과가 다를 때만 새 객체를 돌려준다. */
   function rcLayoutOf(d) {
     const g = (d && d.group) || 'monaka';
@@ -9797,14 +9815,26 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     if (s && Array.isArray(s.cols) && s.cols.length) {
       const src = s.cols;
       const hasBatch = src.some(c => /(배합|배)$/.test(String((c && c.h) || '').trim()));
+      const monaPlain = (g === 'monaka' || g === 'archive') && !hasBatch;
       let cols = src;
-      if ((g === 'monaka' || g === 'archive') && !hasBatch) {
-        cols = cols.filter(c => !(c.k === 'div' || c.k === 'blank' || (c.k === 'mul' && !String(c.h || '').trim())));
+      if (monaPlain) {
+        cols = cols.filter(c => !(c.k === 'div' || c.k === 'blank' || (c.k === 'mul' && !String(c.h || '').trim())))
+          .concat(rcMonaBlanks());
       }
       if ((g === 'jeonbyeong' || hasBatch) && !cols.some(c => c.k === 'note')) {
         cols = cols.concat([Object.assign({}, RC_JEON_NOTE_COL)]);
       }
-      if (cols !== src) return Object.assign({}, s, { cols: cols });
+      if (cols !== src) {
+        const out = Object.assign({}, s, { cols: cols });
+        if (monaPlain) out.pz = RC_LAYOUTS.monaka.pz;
+        else if (g === 'jeonbyeong' || hasBatch) out.pz = RC_LAYOUTS.jeon.pz;
+        return out;
+      }
+      /* 칸은 그대로여도 인쇄 배율만 기본값으로 맞춘다 — 저장된 옛 전병 시트의 77%·79% 도 92% 로 */
+      if (monaPlain && num(s.pz, 0) !== RC_LAYOUTS.monaka.pz) return Object.assign({}, s, { pz: RC_LAYOUTS.monaka.pz });
+      if ((g === 'jeonbyeong' || hasBatch) && num(s.pz, 0) !== RC_LAYOUTS.jeon.pz) {
+        return Object.assign({}, s, { pz: RC_LAYOUTS.jeon.pz });
+      }
       return s;
     }
     return RC_LAYOUTS[RC_GROUP_LAYOUT[g]] || RC_LAYOUTS.monaka;
@@ -9898,7 +9928,8 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     const slots = Math.max(num(L.slots, 13), items.length);
     const W = rcWidthMm(L);
     const colg = L.cols.map(c => `<col style="width:${num(c.w)}mm">`).join('');
-    const heads = L.cols.map(c => `<th>${esc(c.h || '')}</th>`).join('');
+    /* v66 — 머리글이 없는 빈칸 열은 머리글 칸을 흰 바탕으로 둔다(손으로 적는 자리) */
+    const heads = L.cols.map(c => `<th${c.h ? '' : ' class="bh"'}>${esc(c.h || '')}</th>`).join('');
     const hasNote = L.cols.some(c => c.k === 'note');
     const pctOn = rcPctOn(d, L);
     const tot = rcBaseTotal(items);
@@ -10176,11 +10207,26 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
   }
 
   /* 배합표 한 장(인쇄·엑셀) — 원본 배합표 시트를 잰 그대로의 칸 · 줄 · 배수 칸.
-     원본 시트에 적힌 인쇄 배율(pz)을 그대로 줘서, 엑셀에서 인쇄했을 때와 같은 칸 크기로 A4 가로 한 장에 나간다. */
+     v66 — 인쇄 배율은 양식 기본값(모나카 94% · 전병 92%)으로 A4 가로를 꽉 채우되,
+     원료 줄이 13줄을 넘거나 칸이 많은 옛 시트는 한 장을 넘지 않게 rcPrintPz 가 줄인다. */
   function buildRecipeSheet(d) {
     const idx = (S().recipes || []).findIndex(x => x.id === (d || {}).id);
-    const pz = num(rcLayoutOf(d).pz, 100) / 100;
+    const pz = rcPrintPz(rcLayoutOf(d)) / 100;
     return `<div class="sheet doc rcp" style="zoom:${pz}">${rcSheetHTML(d, idx, 'print')}</div>`;
+  }
+  /* v66 — 인쇄 배율 한계: A4 가로 인쇄 영역 273×186mm 안에 한 장으로 들어가야 한다.
+     표가 넘지 않아야 하는 쪽 폭 268mm(좌우 4mm 여백 포함), 시트(제목+표) 높이 184mm.
+     기본 배율보다 작은 값이 나올 때만 쓴다 — 모나카 8칸·전병 9칸은 기본 그대로다. */
+  const RC_PRINT_W = 268;
+  const RC_PRINT_H = 184;
+  function rcPrintPz(L) {
+    const base = num(L && L.pz, 100);
+    const h = num(L && L.title, 9.3) + num(L && L.gap, 6) + num(L && L.head, 12)
+      + Math.max(num(L && L.slots, 13), 1) * num(L && L.row, 12) + num(L && L.total, 12);
+    const w = rcWidthMm(L || { cols: [] });
+    const byH = h > 0 ? RC_PRINT_H / h * 100 : base;
+    const byW = w > 0 ? RC_PRINT_W / w * 100 : base;
+    return Math.max(20, Math.min(base, Math.floor(Math.min(byH, byW))));
   }
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -14224,6 +14270,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     + 'td,th{border:1px solid #000;padding:0.8mm 1.2mm;font-size:8.7pt;font-weight:700;text-align:center;'
     + 'vertical-align:middle;mso-number-format:"\\@";word-break:keep-all}'
     + 'th,.h{background:#d9d9d9;font-weight:800}.g{background:#d7e4bd}.y{background:#ffff00}.b{background:#dce6f1}'
+    + 'th.bh{background:#fff}'
     + '.n{text-align:right}.l{text-align:left}.t{background:#fff}'
     + '.note{text-align:left;vertical-align:top;white-space:pre-wrap}.fw4{font-weight:400}'
     + 'h2{font-size:15pt;text-align:center;letter-spacing:6pt;width:137mm;margin:0 0 3mm}'
@@ -15638,7 +15685,9 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     dirty: isRecipeDirty, onServer: recipeOnServer, changed: recipeDraftChanged,
     ids: () => (App._recipeServerIds || null), draftId: () => (App.recipeDraft || {}).id || null,
     pick: openRecipePicker, load: applyRecipeLoad, list: () => recipePickerList().length,
-    calc: refreshRecipeCalc, commit: commitRecipeDraft
+    calc: refreshRecipeCalc, commit: commitRecipeDraft,
+    /* v66 — 칸 구성·인쇄 배율(pz)을 시험에서 직접 재는 손잡이(함수만 내주고 자료는 담지 않는다) */
+    layout: rcLayoutOf
   };
   /* 수불일지 일괄 입력 창 — 테스트에서 직접 다루는 핸들(데이터는 담지 않음) */
   window.__SP_APP__.ledger = {
