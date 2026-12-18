@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v64">
+<meta name="app-version" content="v65">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -613,6 +613,13 @@ table.xls.rc td.nt{position:relative}
 table.xls.rc td.nm{position:relative}
 table.xls.rc td.nm input{padding-right:14px}
 table.xls.rc td.nt input{padding-right:14px}
+/* v65 — 비고 칸: T's 기준 백분율(%)을 위에, 메모 입력칸을 아래에 */
+table.xls.rc td.nt .nt-in{display:flex;flex-direction:column;align-items:stretch;justify-content:center;line-height:1.02}
+table.xls.rc td.nt .nt-in input{flex:1 1 auto;min-width:0;box-sizing:border-box}
+table.xls.rc td.nt .rc-pct{font-size:10pt;font-weight:800;color:#1d4ed8;line-height:1.05;flex:0 0 auto}
+table.xls.rc td.nt .rc-pct:empty{display:none}
+/* 인쇄·엑셀 — 비고에 백분율이 붙은 칸은 글자를 조금 줄여 백분율·메모가 칸 밖으로 안 잘리게 */
+table.xls.rc td.nt.pct{font-size:11pt}
 table.xls.rc .rc-del{position:absolute;right:1px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:400;padding:0 2px}
 .rc-head{display:flex;align-items:flex-end;gap:10px;margin:0 0 2mm;flex-wrap:wrap}
 .rc-head .ttl{font-size:13.5pt;font-weight:800;letter-spacing:-.2px;border-bottom:1px dashed #000;padding-bottom:1mm}
@@ -1456,6 +1463,8 @@ table.doc-meta th{background:#f2f2f2;width:16%;text-align:center;font-weight:700
   /* 배합표 — 원본 배합표 시트 그대로 A4 가로 한 장(시트에 적힌 배율로 줄여 찍는다) */
   #printArea .sheet.doc.rcp{width:max-content;height:auto;min-height:0;padding:0;margin:0;display:block;
     page:rcPage;overflow:visible;break-inside:avoid}
+  /* v65 — 인쇄에서는 표 최소 너비(640px)를 풀어 칸 너비(mm) 그대로 찍는다 */
+  #printArea table.xls.rc{min-width:0}
   #printArea .sheet.doc.rcp .rc-title{margin:0 0 0 2mm}
   #printArea .sheet.req{width:auto;min-height:0;padding:0;margin:0;box-shadow:none;zoom:1;border:0;
     page:reqPage;break-inside:avoid;page-break-inside:avoid}
@@ -9746,23 +9755,25 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
      k: no(줄번호) name(원료) ts(T's) order(배합순서) note(비고) mul(×배수) div(÷배수)
         adj(조정 칸) blank(빈 칸) */
   const RC_LAYOUTS = {
-    /* 모나카 — 원본 모나카 시트: No · 원료 · T's(g) · 배합순서 · (½) · (빈칸) · (×1.01859) · 비고 */
+    /* 모나카 — 원본 모나카 시트: No · 원료 · T's(g) · 배합순서 · 비고
+       (v65 — 반배합 ½(div) · 빈칸(blank) · ×1.01859 계산 칸(mul) 3개를 사용자 요청으로 뺐다.
+        비고 칸에는 T's(g) 기준 백분율(%)이 나온다) */
     monaka: {
       cols: [{ k: 'no', w: 9 }, { k: 'name', w: 55.6, h: '원료' }, { k: 'ts', w: 31.8, h: "T's(g)" },
-             { k: 'order', w: 31.8, h: '배합순서' }, { k: 'div', w: 31.8, v: 2 }, { k: 'blank', w: 31.8 },
-             { k: 'mul', w: 31.8, v: 1.01859 }, { k: 'note', w: 31.8, h: '비고' }],
+             { k: 'order', w: 31.8, h: '배합순서' }, { k: 'note', w: 31.8, h: '비고' }],
       slots: 13, title: 9.3, gap: 6, head: 12, row: 12, total: 12, pz: 69, tsy: true
     },
-    /* 전병 — 신규 전병 배합표의 칸 구성(T's 옆 1배합~3배합).
+    /* 전병 — 신규 전병 배합표의 칸 구성(T's 옆 1배합~3배합 + v65 비고).
        사용중 레시피는 저장값이 곧 1배합(생산일보 1회)이라 1·1.5·2·2.5·3배로 계산한다.
-       배합표 원본에서 온 레시피는 그 시트의 수식(1배합 = T's×2)을 그대로 쓴다(recipes[].sheet). */
+       배합표 원본에서 온 레시피는 그 시트의 수식(1배합 = T's×2)을 그대로 쓴다(recipes[].sheet).
+       v65 — 비고 칸(w 28mm)을 끝에 더했다. 9칸 너비 합 283.1mm × pz 77% = 218mm 로 A4 가로(273mm) 안에 들어간다. */
     jeon: {
       cols: [{ k: 'no', w: 9 }, { k: 'name', w: 55.3, h: '원료' }, { k: 'ts', w: 31.8, h: "T's(g)" },
              { k: 'mul', w: 31.8, v: 1, h: '1배합' }, { k: 'mul', w: 31.8, v: 1.5, h: '1.5배합' },
              { k: 'mul', w: 31.8, v: 2, h: '2배합' }, { k: 'mul', w: 31.8, v: 2.5, h: '2.5배합' },
-             { k: 'mul', w: 31.8, v: 3, h: '3배합' }],
+             { k: 'mul', w: 31.8, v: 3, h: '3배합' }, { k: 'note', w: 28, h: '비고' }],
       slots: 13, title: 9.7, gap: 6, head: 12.1, row: 12.1, total: 12.1, pz: 77, tsy: false
-    },
+    }, 
     /* 배합표 시트가 없는 레시피(완제품 g/ea) — 작은 표 */
     simple: {
       cols: [{ k: 'no', w: 9 }, { k: 'name', w: 55, h: '원료' }, { k: 'ts', w: 31, h: 'g/ea' },
@@ -9773,12 +9784,43 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
 
   /* 구분 → 기본 양식 (원본 시트를 잰 레시피는 그 시트 양식을 그대로 쓴다) */
   const RC_GROUP_LAYOUT = { monaka: 'monaka', jeonbyeong: 'jeon', icecream: 'simple', archive: 'monaka' };
+  const RC_JEON_NOTE_COL = { k: 'note', w: 28, h: '비고' };
+  /* v65 — 칸 구성(L)은 늘 이 함수로 얻는다.
+     · DB에 저장된 옛 모나카 양식(sheet.cols)에 남아 있는 반배합(div) · 빈칸(blank) · 헤더 없는 계산 칸(mul 1.01859 등)은
+       모나카·보관(archive) 양식이면서 배합(…배합·…배) 헤더가 없을 때만 걸러 낸다.
+     · 전병 양식(구분 jeonbyeong 또는 1배합·1.5배합… / 2.5배·3배 같은 배합 헤더가 있는 시트)은 배수 칸을 절대 건드리지 않고,
+       비고 칸이 없으면 끝에 비고 칸(w 28mm)을 덧붙인다.
+     · 원본 sheet 객체는 바꾸지 않고, 걸러 낸 결과가 다를 때만 새 객체를 돌려준다. */
   function rcLayoutOf(d) {
+    const g = (d && d.group) || 'monaka';
     const s = d && d.sheet;
-    if (s && Array.isArray(s.cols) && s.cols.length) return s;
-    return RC_LAYOUTS[RC_GROUP_LAYOUT[(d && d.group) || 'monaka']] || RC_LAYOUTS.monaka;
+    if (s && Array.isArray(s.cols) && s.cols.length) {
+      const src = s.cols;
+      const hasBatch = src.some(c => /(배합|배)$/.test(String((c && c.h) || '').trim()));
+      let cols = src;
+      if ((g === 'monaka' || g === 'archive') && !hasBatch) {
+        cols = cols.filter(c => !(c.k === 'div' || c.k === 'blank' || (c.k === 'mul' && !String(c.h || '').trim())));
+      }
+      if ((g === 'jeonbyeong' || hasBatch) && !cols.some(c => c.k === 'note')) {
+        cols = cols.concat([Object.assign({}, RC_JEON_NOTE_COL)]);
+      }
+      if (cols !== src) return Object.assign({}, s, { cols: cols });
+      return s;
+    }
+    return RC_LAYOUTS[RC_GROUP_LAYOUT[g]] || RC_LAYOUTS.monaka;
   }
   function rcWidthMm(L) { return round(L.cols.reduce((s, c) => s + num(c.w), 0), 1); }
+  /* v65 — 비고 칸 백분율(%) — 그 원료의 T's(g)가 전체 T's 합계에서 차지하는 비율(소수 첫째 자리). 합계가 0이면 빈칸 */
+  function rcBaseTotal(items) { return (items || []).reduce((s, it) => s + num(it && it.base), 0); }
+  function rcPctOf(it, tot) {
+    if (!it || !(tot > 0)) return '';
+    return round(num(it.base) / tot * 100, 1).toFixed(1) + '%';
+  }
+  /* 백분율은 모나카·전병(보관 포함) 배합표처럼 비고 칸이 있는 표에만 — 아이스크림 완제품(g/ea) 표는 예전 그대로 */
+  function rcPctOn(d, L) {
+    if (!d || d.group === 'icecream') return false;
+    return !!(L && Array.isArray(L.cols) && L.cols.some(c => c.k === 'note'));
+  }
   function rcOrderOf(it) {
     return (it.order === undefined || it.order === null || it.order === '' ? '' : String(it.order));
   }
@@ -9794,7 +9836,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       default: return '';
     }
   }
-  function rcFootValue(col, items) {
+  function rcFootValue(col, items, pctOn) {
     if (!items.length) return '';
     const sum = (f) => items.reduce((s, it) => s + f(it), 0);
     switch (col.k) {
@@ -9803,10 +9845,11 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       case 'mul': return fmt(sum(it => num(it.base) * num(col.v, 1)), 2);
       case 'div': return fmt(sum(it => num(it.base) / num(col.v, 1)), 2);
       case 'order': { const t = sum(it => (rcOrderOf(it) === '' ? 0 : num(it.order))); return t ? fmt(t) : ''; }
+      case 'note': return (pctOn && rcBaseTotal(items) > 0) ? '100.0%' : '';
       default: return '';
     }
   }
-  function rcCellHTML(col, it, i, mode, L, showDel, ci) {
+  function rcCellHTML(col, it, i, mode, L, showDel, ci, pctOn, tot) {
     const k = col.k;
     if (k === 'no') return `<td class="no">${i + 1}</td>`;
     if (k === 'name') {
@@ -9837,8 +9880,12 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     }
     if (k === 'note') {
       if (!it) return '<td class="nt"></td>';
-      return mode === 'print' ? `<td class="nt">${esc(it.note || '')}</td>`
-        : `<td class="nt"><input type="text" data-ingnote="${i}" value="${esc(it.note || '')}"><button class="rc-del" data-remove="${i}" title="원료 삭제">×</button></td>`;
+      /* v65 — T's 기준 백분율(%)을 메모와 함께 보여 준다. 메모(it.note)는 그대로 따로 저장되고,
+         인쇄·엑셀에는 `35.2%` 또는 `35.2% · 메모` 로 한 줄에 나간다. */
+      const pct = pctOn ? rcPctOf(it, tot) : '';
+      const memo = String(it.note || '');
+      if (mode === 'print') return `<td class="nt${pct ? ' pct' : ''}">${esc(pct ? (memo ? pct + ' · ' + memo : pct) : memo)}</td>`;
+      return `<td class="nt"><div class="nt-in">${pctOn ? `<span class="rc-pct" data-pct="${i}">${esc(pct)}</span>` : ''}<input type="text" data-ingnote="${i}" value="${esc(memo)}"></div><button class="rc-del" data-remove="${i}" title="원료 삭제">×</button></td>`;
     }
     if (k === 'blank') return '<td></td>';
     /* v64 — 계산 칸은 나중에 표를 다시 그리지 않고 값만 바꿀 수 있게 칸·줄 번호를 달아 둔다 */
@@ -9853,13 +9900,15 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     const colg = L.cols.map(c => `<col style="width:${num(c.w)}mm">`).join('');
     const heads = L.cols.map(c => `<th>${esc(c.h || '')}</th>`).join('');
     const hasNote = L.cols.some(c => c.k === 'note');
+    const pctOn = rcPctOn(d, L);
+    const tot = rcBaseTotal(items);
     let body = '';
     for (let i = 0; i < slots; i++) {
-      body += `<tr style="height:${num(L.row, 12)}mm">` + L.cols.map((c, ci) => rcCellHTML(c, items[i], i, mode, L, !hasNote, ci)).join('') + '</tr>';
+      body += `<tr style="height:${num(L.row, 12)}mm">` + L.cols.map((c, ci) => rcCellHTML(c, items[i], i, mode, L, !hasNote, ci, pctOn, tot)).join('') + '</tr>';
     }
     const foot = L.cols.map((c, ci) => {
       if (c.k === 'name') return `<td class="h" data-fc="${ci}">총</td>`;
-      const v = rcFootValue(c, items);
+      const v = rcFootValue(c, items, pctOn);
       const cls = (c.k === 'ts' ? 'ts' + (L.tsy === false ? '' : ' on') + ' ' : '') + 'h';
       return `<td class="${cls}" data-fc="${ci}">${v}</td>`;
     }).join('');
@@ -9878,14 +9927,15 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
   function rcHint(d, L) {
     if ((d || {}).group === 'icecream') return '완제품 1개 기준(g/ea) 레시피입니다 — 원본 그대로 보여 줍니다';
     const heads = L.cols.map(c => c.h || '');
-    if (heads.some(h => h.endsWith('배합') || h.endsWith('배'))) {
-      const names = heads.filter(h => h.endsWith('배합') || h.endsWith('배')).join(' · ');
-      return `원본 배합표 그대로 — <b>T's(g)</b> 옆에 <b>${esc(names)}</b> 칸이 함께 계산됩니다 (T's 를 고치면 바로 따라옵니다)`;
+    const batchCols = heads.filter(h => h.endsWith('배합') || h.endsWith('배'));
+    if (batchCols.length) {
+      return `원본 배합표 그대로 — <b>T's(g)</b> 옆에 <b>${esc(batchCols.join(' · '))}</b> 칸이 함께 계산되고, <b>비고</b>에는 T's 기준 백분율(%)이 나옵니다 (T's 를 고치면 바로 따라옵니다)`;
     }
-    return '원본 배합표 그대로 — <b>1배합 = T\'s(g)</b>, 옆 칸은 원본 시트의 계산 칸(½ · 1.01859배) 입니다';
+    return "원본 배합표 그대로 — <b>1배합 = T's(g)</b> 기준이고, <b>비고</b>에는 T's 기준 백분율(%)이 나옵니다 (T's 를 고치면 바로 따라옵니다)";
   }
 
-  /* v64 — 표를 통째로 다시 그리지 않고 계산 칸(½ · ×1.01859 등)과 합계 줄만 제자리에서 갗신한다.
+  /* v64 — 표를 통째로 다시 그리지 않고 계산 칸(1배합~3배합 등)과 합계 줄만 제자리에서 갱신한다.
+     v65 — 비고 칸의 백분율(%)도 T's 가 바뀌면 함께 제자리에서 갱신한다.
      다시 그리면 포커스가 날아가고 엔터·다음 칸 이동이 끊기기 때문이다. */
   function refreshRecipeCalc() {
     const box = $('#recipeDetail');
@@ -9893,15 +9943,21 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     if (!box || !d) return;
     const L = rcLayoutOf(d);
     const items = d.items || [];
+    const pctOn = rcPctOn(d, L);
+    const tot = rcBaseTotal(items);
     $$('[data-ccal]', box).forEach(td => {
       const c = L.cols[num(td.dataset.ccal)];
       if (!c) return;
       td.textContent = rcCellValue(c, items[num(td.dataset.crow)]);
     });
+    $$('[data-pct]', box).forEach(sp => {
+      const v = pctOn ? rcPctOf(items[num(sp.dataset.pct)], tot) : '';
+      if (sp.textContent !== v) sp.textContent = v;
+    });
     $$('[data-fc]', box).forEach(td => {
       const c = L.cols[num(td.dataset.fc)];
       if (!c) return;
-      td.textContent = (c.k === 'name') ? '총' : rcFootValue(c, items);
+      td.textContent = (c.k === 'name') ? '총' : rcFootValue(c, items, pctOn);
     });
     /* 조정(adj) 칸도 T's 가 바뀌면 같이 보여 준다 — 지금 쓰고 있는 칸은 건드리지 않는다 */
     const adjCol = L.cols.find(x => x.k === 'adj');
@@ -10005,6 +10061,8 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
         if (tt) tt.textContent = t.value;
       }
       commitRecipeDraft();
+      /* v65 — T's(g) 를 치는 동안에도 비고의 백분율(%)·배합 칸·합계가 바로 따라오게 */
+      if (t.dataset.ing !== undefined) refreshRecipeCalc();
     });
     box.addEventListener('change', e => {
       const t = e.target;
