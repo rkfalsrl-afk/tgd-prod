@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v63">
+<meta name="app-version" content="v64">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -3265,6 +3265,8 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     const prevReports = (App.state && App.state.reports) || [];
     const res = await api('getAll');
     App.state = res.data;
+    /* v64 — 지금 구글 시트에 있는 레시피 id — 아직 저장 안 한 새 레시피를 알아보는 데 쓴다 */
+    App._recipeServerIds = (App.state.recipes || []).map(r => String(r.id));
     App._prevReports = prevReports;
     if (res.user) App.user = res.user;
     if (res.mock) { App.mock = true; }
@@ -3306,11 +3308,58 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     };
     _idlePollTimer = setTimeout(tick, IDLE_POLL_MS);
   }
+  /* ───── v64 — 저장 전 배합표 초안 보호 ─────
+     새 레시피는 [저장]을 누르기 전까지 서버 목록에 없다. 그 상태에서 자동 동기화(loadAll)가
+     App.state 를 통째로 갈아 끼우면 쓰던 새 레시피·고친 값이 사라진다. 그래서
+       ① 저장 안 된 초안이 있거나(새 레시피 · 원본과 다른 값)
+       ② 배합표 입력칸에 커서를 두고 입력 중이면
+     자동 동기화를 멈춘다. 저장이 끝나면 App.recipeDraft 가 비워져 다시 정상 동작한다. */
+  function recipeDraftOf() {
+    const d = App.recipeDraft;
+    return (d && d.id) ? d : null;
+  }
+  /* 서버 원본과 초안이 다른가 — 이름·구분·상태·원료값만 본다(저장 시각 같은 것은 무시) */
+  function recipeDraftChanged(d, orig) {
+    const pick = r => JSON.stringify({
+      n: String((r && r.name) || ''), g: String((r && r.group) || ''), st: String((r && r.status) || ''),
+      bu: String((r && r.baseUnit) || ''), ul: String((r && r.unitLabel) || ''),
+      it: ((r && r.items) || []).map(i => [String((i && i.name) || ''), num(i && i.base),
+        (i && i.adj == null ? '' : num(i.adj)), (i && i.order == null ? '' : String(i.order)),
+        String((i && i.note) || '')])
+    });
+    try { return pick(d) !== pick(orig); } catch (e) { return true; }
+  }
+  function isRecipeDirty() {
+    const d = recipeDraftOf();
+    if (!d) return false;
+    if (!recipeOnServer(d.id)) return true;                /* 아직 서버에 없는 새 레시피 */
+    const orig = recipeById(d.id);
+    if (!orig) return true;                               /* 서버 목록에서 사라진 초안 */
+    return recipeDraftChanged(d, orig);
+  }
+  /* 이 레시피 id 가 구글 시트(서버)에 있는가 — 지난번 getUser 응답에서 받은 목록으로 본다.
+     서버 목록을 아직 모를 때(로그인 전)는 r_new_ 로 시작하는지만 본다. */
+  function recipeOnServer(id) {
+    const ids = App._recipeServerIds;
+    if (Array.isArray(ids)) return ids.indexOf(String(id)) >= 0;
+    return !/^r_new_/.test(String(id));
+  }
+  /* 배합표 화면에서 지금 입력칸에 커서를 두고 있는가 */
+  function recipeEditingFocused() {
+    if (App.tab !== 'recipe') return false;
+    const box = $('#recipeDetail');
+    const ae = document.activeElement;
+    if (!box || !ae || ae === box) return false;
+    if (!box.contains(ae)) return false;
+    return /^(INPUT|TEXTAREA|SELECT)$/.test(String(ae.tagName || '').toUpperCase());
+  }
   function autoPullBlocked() {
     if (App.mock || !App.api || !App.token || !App.state) return true;
     if ((App._netBusy || 0) > 0) return true;                    /* 저장 요청 진행 중 */
     const mr = $('#modalRoot');
     if (mr && mr.classList.contains('open')) return true;         /* 입력 팝업·확인 창 열림 */
+    if (isRecipeDirty()) return true;                             /* 저장 전 배합표 초안 (v64) */
+    if (recipeEditingFocused()) return true;                      /* 배합표 입력 중 (v64) */
     return false;
   }
   /* 다시 그리기 전 — 커서가 있던 칸과 아직 저장 안 된 입력값을 기억한다 */
@@ -9667,6 +9716,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
   /* ───────── 3. 배합표·레시피 ───────── */
   let recipeFilter = '';
   function renderRecipeList() {
+    restoreRecipeDraft();
     const list = (S().recipes || []).filter(r => {
       if (!recipeFilter) return true;
       const hay = (r.name + ' ' + (r.items || []).map(i => i.name).join(' ')).toLowerCase();
@@ -9751,7 +9801,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       default: return '';
     }
   }
-  function rcCellHTML(col, it, i, mode, L, showDel) {
+  function rcCellHTML(col, it, i, mode, L, showDel, ci) {
     const k = col.k;
     if (k === 'no') return `<td class="no">${i + 1}</td>`;
     if (k === 'name') {
@@ -9786,7 +9836,8 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
         : `<td class="nt"><input type="text" data-ingnote="${i}" value="${esc(it.note || '')}"><button class="rc-del" data-remove="${i}" title="원료 삭제">×</button></td>`;
     }
     if (k === 'blank') return '<td></td>';
-    return `<td class="calc">${esc(rcCellValue(col, it))}</td>`;
+    /* v64 — 계산 칸은 나중에 표를 다시 그리지 않고 값만 바꿀 수 있게 칸·줄 번호를 달아 둔다 */
+    return `<td class="calc" data-ccal="${ci == null ? '' : ci}" data-crow="${i}">${esc(rcCellValue(col, it))}</td>`;
   }
   /* 배합표 한 장 — 화면(screen)과 인쇄·엑셀(print)이 같은 표를 쓴다 */
   function rcSheetHTML(d, idx, mode) {
@@ -9799,13 +9850,13 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     const hasNote = L.cols.some(c => c.k === 'note');
     let body = '';
     for (let i = 0; i < slots; i++) {
-      body += `<tr style="height:${num(L.row, 12)}mm">` + L.cols.map(c => rcCellHTML(c, items[i], i, mode, L, !hasNote)).join('') + '</tr>';
+      body += `<tr style="height:${num(L.row, 12)}mm">` + L.cols.map((c, ci) => rcCellHTML(c, items[i], i, mode, L, !hasNote, ci)).join('') + '</tr>';
     }
-    const foot = L.cols.map(c => {
-      if (c.k === 'name') return '<td class="h">총</td>';
+    const foot = L.cols.map((c, ci) => {
+      if (c.k === 'name') return `<td class="h" data-fc="${ci}">총</td>`;
       const v = rcFootValue(c, items);
-      const cls = (c.k === 'ts' ? ('ts' + (L.tsy === false ? '' : ' on') + ' ') : '') + 'h';
-      return `<td class="${cls}">${v}</td>`;
+      const cls = (c.k === 'ts' ? 'ts' + (L.tsy === false ? '' : ' on') + ' ' : '') + 'h';
+      return `<td class="${cls}" data-fc="${ci}">${v}</td>`;
     }).join('');
     return `<div class="rc-sheet">
         <div class="rc-title" style="height:${num(L.title, 9.3)}mm;line-height:${num(L.title, 9.3)}mm">${esc(recipeSheetTitle(d, idx))}</div>
@@ -9829,7 +9880,161 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     return '원본 배합표 그대로 — <b>1배합 = T\'s(g)</b>, 옆 칸은 원본 시트의 계산 칸(½ · 1.01859배) 입니다';
   }
 
+  /* v64 — 표를 통째로 다시 그리지 않고 계산 칸(½ · ×1.01859 등)과 합계 줄만 제자리에서 갗신한다.
+     다시 그리면 포커스가 날아가고 엔터·다음 칸 이동이 끊기기 때문이다. */
+  function refreshRecipeCalc() {
+    const box = $('#recipeDetail');
+    const d = App.recipeDraft;
+    if (!box || !d) return;
+    const L = rcLayoutOf(d);
+    const items = d.items || [];
+    $$('[data-ccal]', box).forEach(td => {
+      const c = L.cols[num(td.dataset.ccal)];
+      if (!c) return;
+      td.textContent = rcCellValue(c, items[num(td.dataset.crow)]);
+    });
+    $$('[data-fc]', box).forEach(td => {
+      const c = L.cols[num(td.dataset.fc)];
+      if (!c) return;
+      td.textContent = (c.k === 'name') ? '총' : rcFootValue(c, items);
+    });
+    /* 조정(adj) 칸도 T's 가 바뀌면 같이 보여 준다 — 지금 쓰고 있는 칸은 건드리지 않는다 */
+    const adjCol = L.cols.find(x => x.k === 'adj');
+    if (adjCol) $$('[data-adj]', box).forEach(inp => {
+      if (inp === document.activeElement) return;
+      const it = items[num(inp.dataset.adj)];
+      if (!it) return;
+      const v = rcCellValue(adjCol, it);
+      if (inp.value !== v) { inp.value = v; inp.dataset.rendered = v; }
+    });
+  }
+  /* v64 — 숫자 칸을 떠나면 보기 좋게 정리하고, 그 값을 '화면에 그린 값'으로 기억한다 */
+  function tidyNumCell(inp, d) {
+    if (!inp || !d || !inp.dataset) return;
+    const isTs = inp.dataset.ing !== undefined, isAdj = inp.dataset.adj !== undefined;
+    if (!isTs && !isAdj) return;
+    const it = (d.items || [])[num(isTs ? inp.dataset.ing : inp.dataset.adj)];
+    if (!it) return;
+    const v = isTs ? fmt(num(it.base), 2)
+      : fmt(it.adj === undefined || it.adj === null ? num(it.base) : num(it.adj), 2);
+    inp.value = v;
+    inp.dataset.rendered = v;
+  }
+  /* v64 — 엔터를 치면 이름칸 → 표 칸 순서로 다음 입력칸(글자·숫자 칸)으로 넘어간다.
+     구분(select) 같은 고르는 칸은 건너뛰고, 마지막 칸이면 포커스를 그대로 둔다. */
+  function focusNextRecipeField(from) {
+    const box = $('#recipeDetail');
+    if (!box || !from) return;
+    const fields = $$('input,textarea', box)
+      .filter(el => !el.disabled && el.readOnly !== true && String(el.type || '') !== 'hidden');
+    const i = fields.indexOf(from);
+    if (i < 0) return;
+    const next = fields[i + 1];
+    if (!next) return;
+    try { next.focus(); } catch (e) { return; }
+    try { const n = String(next.value == null ? '' : next.value).length; next.setSelectionRange(n, n); } catch (e) { /* select 칸 */ }
+  }
+  /* 저장 전 초안이 서버 응답에서 빠졌으면 목록에 도로살린다 — 쓰던 배합표가 사라지지 않게 (v64) */
+  function restoreRecipeDraft() {
+    const d = App.recipeDraft;
+    if (!d || !d.id || d.id !== App.recipeId) return;
+    if (recipeById(d.id)) return;
+    (S().recipes = S().recipes || []).push(clone(d));
+  }
+  /* v64 — 지금 화면(#recipeDetail)의 입력값을 지금 초안(App.recipeDraft)에 옮긴다.
+     화면을 여러 번 다시 그려도 늘 '지금 초안'만 보므로, 예전 화면의 값이 섮이지 않는다. */
+  function commitRecipeDraft() {
+    const el = $('#recipeDetail');
+    const draft = App.recipeDraft;
+    if (!el || !draft) return;
+    draft.items = draft.items || [];
+    const nm = $('#recName');
+    if (nm) draft.name = nm.value;
+    $$('[data-ing]', el).forEach(inp => {
+      const it = draft.items[num(inp.dataset.ing)];
+      if (!it) return;
+      const v = num(inp.value);
+      /* 화면에 그린 값 그대로면 손대지 않은 칸 — 반올림으로 데이터가 흘러가지 않게 건너뛴다 */
+      if (inp.dataset.rendered !== undefined && num(inp.dataset.rendered) === v) return;
+      it.base = v;
+    });
+    $$('[data-order]', el).forEach(inp => {
+      const it = draft.items[num(inp.dataset.order)];
+      if (!it) return;
+      const raw = String(inp.value == null ? '' : inp.value).trim();
+      if (raw === '') delete it.order;
+      else it.order = num(raw, 0);
+    });
+    $$('[data-adj]', el).forEach(inp => {
+      const it = draft.items[num(inp.dataset.adj)];
+      if (!it) return;
+      const v = num(inp.value);
+      if (inp.dataset.rendered !== undefined && num(inp.dataset.rendered) === v) return;
+      it.adj = v;
+    });
+    $$('[data-ingnote]', el).forEach(inp => {
+      const it = draft.items[num(inp.dataset.ingnote)];
+      if (!it) return;
+      const raw = String(inp.value == null ? '' : inp.value).trim();
+      if (raw === '') delete it.note;
+      else it.note = raw;
+    });
+    $$('[data-ingname]', el).forEach(inp => {
+      const it = draft.items[num(inp.dataset.ingname)];
+      if (it) it.name = inp.value;
+    });
+  }
+  /* v64 — 입력·엔터·칸 이동 처리는 화면을 다시 그려도 #recipeDetail 에 한 번만 건다.
+     (예전에는 칸마다 다시 걸어서, 화면을 다시 그린 뒤 예전 초안을 보는 곳이 생겼다) */
+  function bindRecipeDetailEvents() {
+    const box = $('#recipeDetail');
+    if (!box || box.__recipeBound) return;
+    box.__recipeBound = 1;
+    box.addEventListener('input', e => {
+      const t = e.target;
+      const draft = App.recipeDraft;
+      if (!t || !t.dataset || !draft) return;
+      if (t.id === 'recName') {
+        draft.name = t.value;
+        const tt = $('#recipeTitle');
+        if (tt) tt.textContent = t.value;
+      }
+      commitRecipeDraft();
+    });
+    box.addEventListener('change', e => {
+      const t = e.target;
+      const draft = App.recipeDraft;
+      if (!t || !t.dataset || !draft) return;
+      if (t.id === 'recName') {
+        draft.name = t.value;
+        const tt = $('#recipeTitle');
+        if (tt) tt.textContent = t.value;
+        refreshRecipeCalc();
+        return;
+      }
+      if (t.id === 'recGroup') { draft.group = t.value; return; }
+      if (t.dataset.ing === undefined && t.dataset.order === undefined && t.dataset.adj === undefined
+        && t.dataset.ingname === undefined && t.dataset.ingnote === undefined) return;
+      commitRecipeDraft();
+      tidyNumCell(t, draft);
+      refreshRecipeCalc();
+    });
+    /* v64 — 엔터: 값을 저장하고 다음 입력칸으로 넘어간다(마지막 칸이면 그대로 둔다) */
+    box.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.keyCode !== 13) return;
+      if (e.isComposing || e.keyCode === 229) return;        /* 한글 조합 중 엔터는 그대로 넘긴다 */
+      if (e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+      const t = e.target;
+      if (!t || !/^(INPUT|TEXTAREA)$/.test(String(t.tagName || '').toUpperCase())) return;
+      e.preventDefault();
+      commitRecipeDraft();
+      tidyNumCell(t, App.recipeDraft);
+      refreshRecipeCalc();
+      focusNextRecipeField(t);
+    });
+  }
   function renderRecipeDetail() {
+    restoreRecipeDraft();
     const r = recipeById(App.recipeId);
     if (!r) {
       $('#recipeTitle').textContent = '레시피를 선택하세요';
@@ -9867,6 +10072,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       </div>
       <div class="btn-row" style="margin-top:10px">
         <button class="btn sm" id="btnAddIng"><span data-ic="plus"></span>원료 추가</button>
+        <button class="btn sm" id="btnLoadRecipe"><span data-ic="down"></span>불러오기</button>
         <button class="btn sm" id="btnPrintRecipe"><span data-ic="printer"></span>인쇄</button>
         <button class="btn sm" id="btnXlsRecipe"><span data-ic="sheet"></span>엑셀</button>
         <span class="hint" style="align-self:center">${rcHint(draft, L)}</span>
@@ -9874,54 +10080,15 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       ${(draft.note && draft.note !== draft.sheetTitle) ? `<p class="hint" style="margin-top:6px">${esc(draft.note)}</p>` : ''}`;
     hydrateIcons($('#recipeDetail'));
 
-    const commit = () => {
-      const el = $('#recipeDetail');
-      const nm = $('#recName');
-      if (nm) draft.name = nm.value;
-      $$('[data-ing]', el).forEach(inp => {
-        const it = draft.items[num(inp.dataset.ing)];
-        if (!it) return;
-        const v = num(inp.value);
-        /* 화면에 그린 값 그대로면 손대지 않은 칸 — 반올림으로 데이터가 흘러가지 않게 건너뛴다 */
-        if (inp.dataset.rendered !== undefined && num(inp.dataset.rendered) === v) return;
-        it.base = v;
-      });
-      $$('[data-order]', el).forEach(inp => {
-        const it = draft.items[num(inp.dataset.order)];
-        if (!it) return;
-        const raw = String(inp.value == null ? '' : inp.value).trim();
-        if (raw === '') delete it.order;
-        else it.order = num(raw, 0);
-      });
-      $$('[data-adj]', el).forEach(inp => {
-        const it = draft.items[num(inp.dataset.adj)];
-        if (!it) return;
-        const v = num(inp.value);
-        if (inp.dataset.rendered !== undefined && num(inp.dataset.rendered) === v) return;
-        it.adj = v;
-      });
-      $$('[data-ingnote]', el).forEach(inp => {
-        const it = draft.items[num(inp.dataset.ingnote)];
-        if (!it) return;
-        const raw = String(inp.value == null ? '' : inp.value).trim();
-        if (raw === '') delete it.note;
-        else it.note = raw;
-      });
-      $$('[data-ingname]', el).forEach(inp => { draft.items[num(inp.dataset.ingname)].name = inp.value; });
-    };
-    /* 숫자 칸을 고치면 총·합계 줄이 바로 따라오게 다시 그린다(칸을 떠날 때) */
-    $$('[data-ing],[data-order],[data-adj],[data-ingname],[data-ingnote]', $('#recipeDetail')).forEach(inp => {
-      inp.addEventListener('input', commit);
-      inp.addEventListener('change', () => { commit(); renderRecipeDetail(); });
-    });
-    $$('[data-remove]', $('#recipeDetail')).forEach(btn => btn.addEventListener('click', () => {
+    const commit = commitRecipeDraft;        /* v64 — 이벤트는 화면을 다시 그려도 한 번만 건다 */
+    bindRecipeDetailEvents();
+    const box = $('#recipeDetail');
+    $$('[data-remove]', box).forEach(btn => btn.addEventListener('click', () => {
       commit();
       draft.items.splice(num(btn.dataset.remove), 1);
       renderRecipeDetail();
     }));
-    $('#recName').addEventListener('input', e => { draft.name = e.target.value; $('#recipeTitle').textContent = e.target.value; });
-    $('#recName').addEventListener('change', () => renderRecipeDetail());
-    $('#recGroup').addEventListener('change', e => { draft.group = e.target.value; });
+    $('#btnLoadRecipe').addEventListener('click', openRecipePicker);
     $('#btnAddIng').addEventListener('click', () => {
       commit();
       draft.items.push({ name: '', base: 0 });
@@ -9979,6 +10146,9 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       for (const ing of newOnes) { try { await api('saveIngredient', { ingredient: ing }); } catch (e) { /* 목록 등록은 다음 동기화 때 재시도 */ } }
       const i = (S().recipes || []).findIndex(r => r.id === clean.id);
       if (i >= 0) S().recipes[i] = clean; else (S().recipes = S().recipes || []).push(clean);
+      /* v64 — 저장했으니 이제 서버에 있는 레시피로 친다(자동 동기화 다시 정상) */
+      App._recipeServerIds = Array.isArray(App._recipeServerIds) ? App._recipeServerIds : [];
+      if (App._recipeServerIds.indexOf(String(clean.id)) < 0) App._recipeServerIds.push(String(clean.id));
       App.recipeDraft = null;
       toast('배합표를 저장했습니다.');
       renderRecipeList(); renderRecipeDetail();
@@ -10010,6 +10180,92 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     App.recipeId = r.id;
     App.recipeDraft = clone(r);
     renderRecipeList(); renderRecipeDetail();
+  }
+
+  /* ───── v64 — 기존 레시피 불러오기 ─────
+     다른 레시피의 원료 목록(name · base · adj · order · note)과 양식(group · baseUnit · unitLabel · sheet)만
+     깊은 복사해 지금 초안에 채운다. 원본의 id · sheetTitle 은 절대 가져오지 않는다.
+     그래서 불러온 뒤 고치고 [저장]해도 원본은 그대로이고 완전히 별개의 레시피가 된다. */
+  let rpQuery = '';
+  function recipePickerList() {
+    const cur = String(App.recipeId || '');
+    const q = String(rpQuery || '').trim().toLowerCase();
+    const all = (S().recipes || []).filter(r => r && r.id && r.id !== cur);
+    const hit = q ? all.filter(r => ((r.name || '') + ' ' + (r.items || []).map(i => i.name).join(' ')).toLowerCase().includes(q)) : all;
+    return hit.slice().sort((a, b) => (b.status === 'active' ? 1 : 0) - (a.status === 'active' ? 1 : 0));
+  }
+  function renderRecipePickerList() {
+    const box = $('#rpList');
+    if (!box) return;
+    const list = recipePickerList();
+    box.innerHTML = list.length ? list.map(r => `<button type="button" class="tm-pick-item" data-rp-load="${esc(r.id)}">
+        <span class="nm">${esc(r.name)}${r.status === 'active' ? ' <span class="badge ok">사용중</span>' : ''}</span>
+        <span class="u">${esc(groupLabel(r.group))} · 원료 ${(r.items || []).length}종${r.total ? ' · 1배합 ' + fmt(num(r.total), 1) + 'g' : ''}</span></button>`).join('')
+      : `<div class="empty">${rpQuery ? '찾는 레시피가 없습니다.' : '불러올 다른 레시피가 없습니다.'}</div>`;
+  }
+  function openRecipePicker() {
+    const d = App.recipeDraft;
+    if (!d) return;
+    const others = (S().recipes || []).filter(r => r && r.id && r.id !== String(App.recipeId || ''));
+    if (!others.length) { toast('불러올 다른 레시피가 없습니다.', true); return; }
+    rpQuery = '';
+    modal(`<div class="modal-h"><h3>📂 기존 레시피 불러오기</h3><button class="x" data-close>×</button></div>
+      <div class="modal-b">
+        <div class="field" style="margin:0 0 8px"><input type="search" id="rpSearch" placeholder="레시피명·원료명으로 찾기"></div>
+        <div class="tm-pick-list" id="rpList"></div>
+        <p class="hint" style="margin:8px 0 0">고른 레시피의 <b>원료 · 수량 · 표 양식</b>만 지금 배합표에 채웁니다.
+          지금 배합표의 이름 · 보관 상태는 그대로 두고, [저장]을 누르기 전에는 서버의 원래 레시피는 바뀌지 않습니다.</p>
+      </div>
+      <div class="modal-f"><button class="btn" data-close>취소</button></div>`);
+    renderRecipePickerList();
+    const sIn = $('#rpSearch');
+    if (sIn) sIn.addEventListener('input', () => { rpQuery = sIn.value; renderRecipePickerList(); });
+    const list = $('#rpList');
+    if (list) list.addEventListener('click', e => {
+      const b = e.target.closest('[data-rp-load]');
+      if (!b) return;
+      confirmLoadRecipe(b.dataset.rpLoad);
+    });
+  }
+  /* 고른 레시피를 채울지 한 번 묻고, [불러오기]를 누르면 초안에 채운다 */
+  function confirmLoadRecipe(id) {
+    const src = (S().recipes || []).find(r => r.id === id);
+    const d = App.recipeDraft;
+    if (!src || !d) return;
+    modal(`<div class="modal-h"><h3>📂 배합표 불러오기</h3><button class="x" data-close>×</button></div>
+      <div class="modal-b">
+        <p style="margin:0 0 8px"><b>${esc(src.name)}</b> 의 원료 ${(src.items || []).length}종을
+          지금 배합표(<b>${esc(d.name || '새 레시피')}</b>)에 채웁니다.</p>
+        <p class="hint" style="margin:0">지금 적고 있는 원료·수량은 이 레시피 내용으로 바뀝니다.
+          원래 레시피(<b>${esc(src.name)}</b>)는 그대로 남고, 저장([])을 누를 때까지 서버도 바뀌지 않습니다.</p>
+      </div>
+      <div class="modal-f">
+        <button class="btn" data-close>취소</button>
+        <button class="btn primary" id="rpDoLoad">불러오기</button>
+      </div>`);
+    $('#rpDoLoad').addEventListener('click', () => applyRecipeLoad(id));
+  }
+  function applyRecipeLoad(id) {
+    const src = (S().recipes || []).find(r => r.id === id);
+    const d = App.recipeDraft;
+    if (!src || !d) return;
+    /* 이름을 아직 안 바꿈 새 레시피일 때만 '원본이름 (복사)' 로 — 제가 지은 이름은 그대로 둔다 */
+    const plain = String(d.name || '').trim();
+    const nameWasDefault = !plain || plain === '새 레시피';
+    /* ① 원료 목록만 깊은 복사 — 원본 객체와 섞이지 않는다 */
+    d.items = clone(src.items || []);
+    /* ② 표 양식(칸 구성) — group · baseUnit · unitLabel · sheet 만 */
+    d.group = src.group || d.group;
+    if (src.baseUnit !== undefined) d.baseUnit = src.baseUnit;
+    if (src.unitLabel !== undefined) d.unitLabel = src.unitLabel;
+    if (src.sheet && Array.isArray(src.sheet.cols) && src.sheet.cols.length) d.sheet = clone(src.sheet);
+    else delete d.sheet;
+    /* ③ 원본 id · sheetTitle · status · note 는 가져오지 않는다 */
+    if (nameWasDefault) d.name = String(src.name || '').trim() + ' (복사)';
+    App.recipeDraft = d;
+    closeModal();
+    renderRecipeList(); renderRecipeDetail();
+    toast('「' + String(src.name || '') + '」 배합표를 불러왔습니다 — 고친 뒤 [저장]을 누르세요.');
   }
 
   /* ───────── 4. 발주 계산 — 주간 발주서 (금·월·화·수·목) ───────── */
@@ -15235,6 +15491,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       App.mockPin = mock.pin || '0000';
       App.mockToken = 'mock-token';
       App.state = mock.state;
+      App._recipeServerIds = (mock.state.recipes || []).map(r => String(r.id));
       App.user = mock.user || { name: '관리자', label: '관리자' };
       App.date = normalizeISODate(mock.date) || App.date;
       // 미리보기: 잠금 화면을 건너뛰지 않고 비밀번호를 거쳐 들어간다 (mockPin)
@@ -15312,6 +15569,13 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     add: addStaff, rename: renameStaff, remove: removeStaff, find: staffFind,
     draft: () => draftOf(App.report), pick: pickLeave, apply: applyLeaves,
     source: () => todayPeopleSource(App.report), pull: pullTodayPeople
+  };
+  /* 🔒 배합표 초안·[불러오기] (v64) — 테스트·검수 핸들(자료는 담지 않음) */
+  window.__SP_APP__.recipe = {
+    dirty: isRecipeDirty, onServer: recipeOnServer, changed: recipeDraftChanged,
+    ids: () => (App._recipeServerIds || null), draftId: () => (App.recipeDraft || {}).id || null,
+    pick: openRecipePicker, load: applyRecipeLoad, list: () => recipePickerList().length,
+    calc: refreshRecipeCalc, commit: commitRecipeDraft
   };
   /* 수불일지 일괄 입력 창 — 테스트에서 직접 다루는 핸들(데이터는 담지 않음) */
   window.__SP_APP__.ledger = {
