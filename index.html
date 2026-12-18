@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v66">
+<meta name="app-version" content="v67">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -620,7 +620,8 @@ table.xls.rc td.nt .nt-in input{flex:1 1 auto;min-width:0;box-sizing:border-box}
 table.xls.rc td.nt .rc-pct{font-size:10pt;font-weight:800;color:#1d4ed8;line-height:1.05;flex:0 0 auto}
 table.xls.rc td.nt .rc-pct:empty{display:none}
 /* 인쇄·엑셀 — 비고에 백분율이 붙은 칸은 글자를 조금 줄여 백분율·메모가 칸 밖으로 안 잘리게 */
-table.xls.rc td.nt.pct{font-size:11pt}
+/* v67 — 백분율이 둘째 자리(0.00%)로 한 글자 길어져 11pt → 10pt. 같은 메모라도 칸에 들어가는 폭은 v66(11pt·한 자리)과 같거나 넓다 */
+table.xls.rc td.nt.pct{font-size:10pt}
 table.xls.rc .rc-del{position:absolute;right:1px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:400;padding:0 2px}
 .rc-head{display:flex;align-items:flex-end;gap:10px;margin:0 0 2mm;flex-wrap:wrap}
 .rc-head .ttl{font-size:13.5pt;font-weight:800;letter-spacing:-.2px;border-bottom:1px dashed #000;padding-bottom:1mm}
@@ -9840,11 +9841,12 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     return RC_LAYOUTS[RC_GROUP_LAYOUT[g]] || RC_LAYOUTS.monaka;
   }
   function rcWidthMm(L) { return round(L.cols.reduce((s, c) => s + num(c.w), 0), 1); }
-  /* v65 — 비고 칸 백분율(%) — 그 원료의 T's(g)가 전체 T's 합계에서 차지하는 비율(소수 첫째 자리). 합계가 0이면 빈칸 */
+  /* v65 — 비고 칸 백분율(%) — 그 원료의 T's(g)가 전체 T's 합계에서 차지하는 비율.
+     v67 — 소수 첫째 자리(0.0%) → 둘째 자리(0.00%)(민기님 "여기 백분율 소스잠 2번빼자리까로변경해줘"). 합계가 0이면 빈칸 */
   function rcBaseTotal(items) { return (items || []).reduce((s, it) => s + num(it && it.base), 0); }
   function rcPctOf(it, tot) {
     if (!it || !(tot > 0)) return '';
-    return round(num(it.base) / tot * 100, 1).toFixed(1) + '%';
+    return round(num(it.base) / tot * 100, 2).toFixed(2) + '%';
   }
   /* 백분율은 모나카·전병(보관 포함) 배합표처럼 비고 칸이 있는 표에만 — 아이스크림 완제품(g/ea) 표는 예전 그대로 */
   function rcPctOn(d, L) {
@@ -9875,7 +9877,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       case 'mul': return fmt(sum(it => num(it.base) * num(col.v, 1)), 2);
       case 'div': return fmt(sum(it => num(it.base) / num(col.v, 1)), 2);
       case 'order': { const t = sum(it => (rcOrderOf(it) === '' ? 0 : num(it.order))); return t ? fmt(t) : ''; }
-      case 'note': return (pctOn && rcBaseTotal(items) > 0) ? '100.0%' : '';
+      case 'note': return (pctOn && rcBaseTotal(items) > 0) ? '100.00%' : '';
       default: return '';
     }
   }
@@ -9911,7 +9913,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     if (k === 'note') {
       if (!it) return '<td class="nt"></td>';
       /* v65 — T's 기준 백분율(%)을 메모와 함께 보여 준다. 메모(it.note)는 그대로 따로 저장되고,
-         인쇄·엑셀에는 `35.2%` 또는 `35.2% · 메모` 로 한 줄에 나간다. */
+         인쇄·엑셀에는 `35.20%` 또는 `35.20% · 메모` 로 한 줄에 나간다(v67 — 둘째 자리까지). */
       const pct = pctOn ? rcPctOf(it, tot) : '';
       const memo = String(it.note || '');
       if (mode === 'print') return `<td class="nt${pct ? ' pct' : ''}">${esc(pct ? (memo ? pct + ' · ' + memo : pct) : memo)}</td>`;
