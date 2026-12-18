@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v67">
+<meta name="app-version" content="v68">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -3372,6 +3372,36 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     if (!box.contains(ae)) return false;
     return /^(INPUT|TEXTAREA|SELECT)$/.test(String(ae.tagName || '').toUpperCase());
   }
+  /* ───── v68 — 모든 탭 입력 중 자동 동기화 차단 (2026-12-18) ─────
+     생산일보 `특이사항`(#inNote)·`비고`(#inRemark)·수량 칸 등에 적는 동안 30초 유휴 동기화(autoPull)가
+     끼어들면, 통신 시작 때 찍어 둔 옛 글자·옛 커서로 덮어써져(restoreTyping) 그동안 더 친 글자와
+     한글 조합 중인 글자가 지워지고 커서가 되돌아간다. 그래서
+       ① 어느 탭이든 편집 가능한 입력칸에 커서가 있으면(anyEditingFocused)
+       ② 한글/IME 조합 중이거나(_isComposing)
+       ③ 최근 입력(키·input·조합) 뒤 4초 안이면(typingRecent)
+     자동 동기화를 멈춘다. 입력칸에서 포커스를 빼고 4초가 지나면 다시 정상 동작한다. */
+  const TYPING_GRACE_MS = 4000;
+  let _isComposing = false;
+  let _lastTypingAt = 0;
+  /* 지금 편집할 수 있는 입력칸에 커서를 두고 있는가 — 시각칸처럼 readonly 인 칸과
+     체크·라디오·파일·버튼·슬라이더·색은 글자를 치는 칸이 아니므로 뺀다 (모든 탭) */
+  function anyEditingFocused() {
+    const ae = document.activeElement;
+    if (!ae) return false;
+    const tag = String(ae.tagName || '').toUpperCase();
+    if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') return false;
+    if (ae.disabled || ae.readOnly) return false;
+    if (tag === 'INPUT') {
+      const type = String(ae.type || 'text').toLowerCase();
+      if (['checkbox', 'radio', 'file', 'button', 'submit', 'reset', 'range', 'color', 'hidden', 'image'].indexOf(type) >= 0) return false;
+    }
+    return true;
+  }
+  /* 한글/IME 조합 중이거나 방금(4초 안) 입력·키·조합이 있었는가 */
+  function typingRecent() {
+    if (_isComposing) return true;
+    return _lastTypingAt > 0 && (Date.now() - _lastTypingAt) < TYPING_GRACE_MS;
+  }
   function autoPullBlocked() {
     if (App.mock || !App.api || !App.token || !App.state) return true;
     if ((App._netBusy || 0) > 0) return true;                    /* 저장 요청 진행 중 */
@@ -3379,6 +3409,8 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     if (mr && mr.classList.contains('open')) return true;         /* 입력 팝업·확인 창 열림 */
     if (isRecipeDirty()) return true;                             /* 저장 전 배합표 초안 (v64) */
     if (recipeEditingFocused()) return true;                      /* 배합표 입력 중 (v64) */
+    if (anyEditingFocused()) return true;                         /* 모든 탭 — 입력칸에 커서 (v68) */
+    if (typingRecent()) return true;                              /* 한글 IME 조합 중 · 입력 직후 4초 (v68) */
     return false;
   }
   /* 다시 그리기 전 — 커서가 있던 칸과 아직 저장 안 된 입력값을 기억한다 */
@@ -3423,6 +3455,9 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     } catch (e) {
       return false;                      /* 자동이라 조용히 넘긴다 */
     }
+    /* v68 — 통신하는 1~3초 사이에 입력이 시작됐으면(입력칸 포커스·IME 조합·입력 직후·입력 팝업·저장 시작)
+       다시 그리기(renderAll)·되돌리기(restoreTyping)로 쓰던 글자를 덮어쓰지 않고 조용히 중단한다 */
+    if (autoPullBlocked() || anyEditingFocused() || typingRecent()) return false;
     renderAll();
     /* 입력칸을 서버 값으로 새로 만들었으면 쓰던 글자를 되돌리지 않는다(화면이 새 값이어야 한다) (v46) */
     const refreshed = App._pullRefreshed || [];
@@ -15063,6 +15098,13 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
        창을 닫거나 화면이 꺼지면 자동 동기화 타이머를 멈춘다. (v54 — 폴링 다이어트)
        · 숨김이면 요청 0건 · 돌아오면 즉시 1회(autoPull(true)) · 유휴에는 30초마다
        입력 팝업이 열려 있거나 저장 중일 때는 autoPull 안에서 알아서 건너뛴다. */
+    /* v68 — 입력 중 자동 동기화 차단: 한글/IME 조합 상태와 최근 입력 시각을 document 에서 한 번만 듣는다
+       (입력칸은 화면을 다시 그릴 때마다 새로 만들어지므로 개별 칸이 아니라 document 에 건다) */
+    document.addEventListener('compositionstart', () => { _isComposing = true; _lastTypingAt = Date.now(); });
+    document.addEventListener('compositionupdate', () => { _isComposing = true; _lastTypingAt = Date.now(); });
+    document.addEventListener('compositionend', () => { _isComposing = false; _lastTypingAt = Date.now(); });
+    document.addEventListener('input', () => { _lastTypingAt = Date.now(); });
+    document.addEventListener('keydown', () => { _lastTypingAt = Date.now(); });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) stopIdlePoll();
       else { autoPull(true); startIdlePoll(); }
@@ -15663,6 +15705,9 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     pull: autoPull, blocked: autoPullBlocked,
     at: () => App._pullAt || 0, setAt: (v) => { App._pullAt = v || 0; },
     net: () => App._netBusy || 0, typing: snapshotTyping,
+    /* v68 — 입력 중 차단(모든 탭 입력칸 포커스·IME 조합·입력 직후 4초) 테스트 핸들 */
+    editing: anyEditingFocused, recent: typingRecent,
+    composing: () => _isComposing, lastTypingAt: () => _lastTypingAt, graceMs: TYPING_GRACE_MS,
     /* v54 — 유휴 폴링 타이머·저장 시각 배지 (테스트 핸들) */
     idleMs: IDLE_POLL_MS, pollStart: startIdlePoll, pollStop: stopIdlePoll,
     pollRunning: () => !!_idlePollTimer, badge: () => {
