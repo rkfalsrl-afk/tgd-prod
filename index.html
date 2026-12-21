@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v68">
+<meta name="app-version" content="v69">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -842,25 +842,25 @@ table.xls.rc .rc-del{position:absolute;right:1px;top:50%;transform:translateY(-5
 .req-tbl.dense th,.req-tbl.dense td{height:7.4mm;font-size:9.6pt}
 .req-tbl.dense thead th{height:7.6mm;font-size:10pt}
 .req-tbl.dense td.qty input{min-height:24px}
-@media(max-width:760px){
+@media screen and (max-width:760px){
   .req-wrap{padding:6px;background:#fff;border:0}
   .req-screen{max-width:none;padding:3mm 2mm 3mm 3mm;box-shadow:none;border:0;background:#fff}
-  .req-head{font-size:9.5pt}
-  .req-head input[type=date],.req-head input[type=text]{min-height:28px;font-size:9.5pt}
+  .req-screen .req-head{font-size:9.5pt}
+  .req-screen .req-head input[type=date],.req-screen .req-head input[type=text]{min-height:28px;font-size:9.5pt}
   /* 좁은 화면 — 계산값 열을 접고 품목명 밑에 작게 붙인다(4칸이 390px에 들어오게) */
-  .req-tbl{min-width:0}
-  .req-tbl col:nth-child(1){width:28% !important}
-  .req-tbl col:nth-child(2){width:25% !important}
-  .req-tbl col:nth-child(3){width:13% !important}
-  .req-tbl col:nth-child(4){width:0 !important}
-  .req-tbl col:nth-child(5){width:34% !important}
-  .req-tbl td.cl,.req-tbl th.cl{width:0;padding:0;border:0;font-size:0;line-height:0;color:transparent;overflow:hidden}
-  .req-tbl td.nm .ml{display:block}
-  .req-tbl th,.req-tbl td{font-size:8.6pt;height:8.4mm;padding:.5mm .9mm}
-  .req-tbl thead th{font-size:9pt}
-  .req-tbl td.spec input,.req-tbl td.exp input{font-size:6.9pt}
-  .req-tbl td.qty .qbtn{display:none}
-  .req-tbl td.qty input{max-width:none;min-height:26px}
+  .req-screen .req-tbl{min-width:0}
+  .req-screen .req-tbl col:nth-child(1){width:28% !important}
+  .req-screen .req-tbl col:nth-child(2){width:25% !important}
+  .req-screen .req-tbl col:nth-child(3){width:13% !important}
+  .req-screen .req-tbl col:nth-child(4){width:0 !important}
+  .req-screen .req-tbl col:nth-child(5){width:34% !important}
+  .req-screen .req-tbl td.cl,.req-screen .req-tbl th.cl{width:0;padding:0;border:0;font-size:0;line-height:0;color:transparent;overflow:hidden}
+  .req-screen .req-tbl td.nm .ml{display:block}
+  .req-screen .req-tbl th,.req-screen .req-tbl td{font-size:8.6pt;height:8.4mm;padding:.5mm .9mm}
+  .req-screen .req-tbl thead th{font-size:9pt}
+  .req-screen .req-tbl td.spec input,.req-screen .req-tbl td.exp input{font-size:6.9pt}
+  .req-screen .req-tbl td.qty .qbtn{display:none}
+  .req-screen .req-tbl td.qty input{max-width:none;min-height:26px}
 }
 
 /* ── 로그인 직후 상단 띠 — 자료를 기다리는 동안 화면은 이미 열려 있다 ── */
