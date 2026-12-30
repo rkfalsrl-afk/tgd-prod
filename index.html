@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v73">
+<meta name="app-version" content="v74">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -3333,7 +3333,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     const prevReports = (App.state && App.state.reports) || [];
     const res = await api('getAll');
     App.state = res.data;
-    normalizeProductNames1946(App.state);   /* v72 — 과자류 '저가형/라이트' 이름 → '모나카 1946과자' (화면 이름만) */
+    normalizeProductNames1946(App.state);   /* v72 이름 통일 · v74 — 과자 '모나카 1946과자' 의 배합표를 이름으로 찾은 1946 과자 레시피로 연결 */
     /* v71 — '지움 표시'된 레시피는 목록에서 뺀다 — deleteRecipe 가 없는 옛 Code.gs(v0.4 이하) 호환.
        새 Code.gs(v0.5)의 deleteRecipe 는 DB 줄 자체를 지우므로 보통은 이 표시가 남지 않는다. */
     if (Array.isArray(App.state.recipes)) App.state.recipes = App.state.recipes.filter(r => r && !r.deleted);
@@ -3538,11 +3538,13 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
   const packItems = () => (S().ingredients || []).filter(i => i.group === 'pack');
   const reportsOf = (date) => (S().reports || []).filter(r => r.date === date);
 
-  /* ───────── v72 (2026-12-30) — 모나카 1946과자 이름 통일 · 냉동실 연동 · v73 (2026-12-30) 1박스 기준 정정 ─────────
+  /* ───────── v72 (2026-12-30) — 모나카 1946과자 이름 통일 · 냉동실 연동 · v73 (2026-12-30) 1박스 기준 정정 · v74 (2026-12-30) 1946 과자 레시피 연결 ─────────
      냉동실 앱의 모나카과자(구 '모나카과자 저가형' · '라이트과자')와 아이스크림 '모나카 1946'(구 '모나카라이트')은
-     생산일보 과자류의 '저가형 모나카 과자' 와 짝이다 — 화면 이름을 '모나카 1946과자' 로 맞춘다.
-     · 품목 id · 배합표 id(recipeId) · 시트 이름(sheet) 은 그대로다 (저장·수불일지·시트 연결 불변).
-     · 화면에 보이는 이름(name)만 바꾼다 — 과자류 담기 목록 · 시트 탭 · A4 인쇄 · 파일명 약자 '모(1946)'.
+     생산일보 과자류의 '저가형 모나카 과자' 가 짝이다 — 화면 이름을 '모나카 1946과자' 로 맞춘다.
+     · 품목 id · 시트 이름(sheet) 은 그대로다 (저장·수불일지·시트 연결 불변).
+     · v74 — 과자 '모나카 1946과자' 품목의 배합표 연결(recipeId)도 이름으로 찾은 1946 과자 레시피로 옮긴다
+       (사용자: "모나카 1946과자만 1946 레시피에 연결" · "아이스크림은 레시피가없어" · "일단 과자만").
+     · 화면에 보이는 이름(name)은 과자류 담기 목록 · 시트 탭 · A4 인쇄 · 파일명 약자 '모(1946)'.
      · 이미 저장된 옛 일보·수불일지('저가형…'·'라이트…' productName)는 productId 로 이어지므로 그대로 열리고 합산된다.
      · '1946' · '저가' · '라이트' 중 어느 이름으로 저장돼 있어도 같은 1946 쪽 이름으로 본다. */
   const NAME_1946 = '모나카 1946과자';
@@ -3559,9 +3561,41 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     if (/1946/.test(t)) return true;
     return /모나카|과자/.test(t) && /저가|라이트/.test(t);
   };
-  /* 화면 품목 이름 정리 — 과자류(모나카 계열)는 '모나카 1946과자', 아이스크림의 옛 '모나카라이트'는 '모나카 1946' */
+  /* v74 (2026-12-30) — 과자 '모나카 1946과자' 의 배합표(recipeId)로 쓸 1946 과자 레시피 찾기.
+     · 앱 파일에는 레시피 id 를 적지 않는다 — 지금 받은 자료(state.recipes)에서 이름으로만 찾는다.
+     · 지우지 않았고(!deleted) 사용중(status==='active')인 과자 레시피만 — 보관(archived)·삭제 레시피는 뺀다.
+     · 구분이 아이스크림(icecream)인 레시피는 뺀다 ('아이스크림은 레시피가없어' — 사용자).
+     · 이름(공백 제거)에 '1946' 이 든 것 중 '모나카+1946+과자' → '1946+과자' → 그 밖의 '1946' 순으로 고른다. */
+  function findRecipe1946ForSnack(state) {
+    const list = (state && Array.isArray(state.recipes)) ? state.recipes : [];
+    const norm = (v) => String(v == null ? '' : v).replace(/\s+/g, '');
+    const cands = list.filter(r => {
+      if (!r || !r.id || r.deleted) return false;
+      if (r.status !== 'active') return false;
+      if (String(r.group || '') === 'icecream') return false;
+      const t = norm(r.name);
+      if (!t || /아이스크림/.test(t)) return false;
+      return /1946/.test(t);
+    });
+    const rank = (r) => {
+      const t = norm(r.name);
+      if (/모나카/.test(t) && /과자/.test(t)) return 0;
+      if (/과자/.test(t)) return 1;
+      return 2;
+    };
+    let best = null, bestRank = 9;
+    cands.forEach(r => { const k = rank(r); if (k < bestRank) { best = r; bestRank = k; } });
+    return best;
+  }
+  /* 화면 품목 이름 정리 — 과자류(모나카 계열)는 '모나카 1946과자', 아이스크림의 옛 '모나카라이트'는 '모나카 1946'
+     v74 — 과자 '모나카 1946과자' 의 recipeId 도 찾은 1946 과자 레시피로 옮긴다(찾았을 때만).
+     · 아이스크림 품목의 recipeId 는 절대 건드리지 않는다.
+     · 저장된 과거 생산일보(state.reports)는 그대로 둔다 — 일보는 저장 당시 원료량을 쓴다.
+     · 서버 시트의 품목 줄은 바꾸지 않는다(이 기기 화면 계산에 쓰는 메모리 값만). */
   function normalizeProductNames1946(state) {
     const list = (state && Array.isArray(state.products)) ? state.products : [];
+    const rec1946 = findRecipe1946ForSnack(state);
+    const relinked = {};
     list.forEach(p => {
       if (!p || !p.name) return;
       if (p.kind === 'icecream') {
@@ -3570,8 +3604,15 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
         if (/라이트/.test(t) && /모나카|과자/.test(t) && !/1946/.test(t)) p.name = NAME_1946_ICE;
         return;
       }
-      if (isPboxProduct(p) && isName1946(p.name)) p.name = NAME_1946;
+      if (isPboxProduct(p) && isName1946(p.name)) {
+        p.name = NAME_1946;
+        if (rec1946) {
+          if (String(p.recipeId || '') !== String(rec1946.id)) p.recipeId = rec1946.id;
+          relinked[p.id || p.name] = rec1946.id;
+        }
+      }
     });
+    if (typeof App !== 'undefined' && App) App._recipeRelink1946 = relinked;
     return state;
   }
   /* 그 품목의 1P박스 입수 — 품목.boxQty → 설정(settings.cookiePerPbox, 없으면 330).
@@ -16421,7 +16462,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       App.mockPin = mock.pin || '0000';
       App.mockToken = 'mock-token';
       App.state = mock.state;
-      normalizeProductNames1946(App.state);   /* v72 */
+      normalizeProductNames1946(App.state);   /* v72 이름 통일 · v74 1946 과자 레시피 연결 */
       App._recipeServerIds = (mock.state.recipes || []).map(r => String(r.id));
       App.user = mock.user || { name: '관리자', label: '관리자' };
       App.date = normalizeISODate(mock.date) || App.date;
