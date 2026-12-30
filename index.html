@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v72">
+<meta name="app-version" content="v73">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -3538,7 +3538,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
   const packItems = () => (S().ingredients || []).filter(i => i.group === 'pack');
   const reportsOf = (date) => (S().reports || []).filter(r => r.date === date);
 
-  /* ───────── v72 (2026-12-30) — 모나카 1946과자 이름 통일 · 냉동실 연동 ─────────
+  /* ───────── v72 (2026-12-30) — 모나카 1946과자 이름 통일 · 냉동실 연동 · v73 (2026-12-30) 1박스 기준 정정 ─────────
      냉동실 앱의 모나카과자(구 '모나카과자 저가형' · '라이트과자')와 아이스크림 '모나카 1946'(구 '모나카라이트')은
      생산일보 과자류의 '저가형 모나카 과자' 와 짝이다 — 화면 이름을 '모나카 1946과자' 로 맞춘다.
      · 품목 id · 배합표 id(recipeId) · 시트 이름(sheet) 은 그대로다 (저장·수불일지·시트 연결 불변).
@@ -3547,9 +3547,12 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
      · '1946' · '저가' · '라이트' 중 어느 이름으로 저장돼 있어도 같은 1946 쪽 이름으로 본다. */
   const NAME_1946 = '모나카 1946과자';
   const NAME_1946_ICE = '모나카 1946';   /* 아이스크림 쪽 표시명(냉동실 이름과 같게) */
-  /* 모나카 1946과자 1박스 = 24개입 (2026-12-30 사용자 확인 — 모나카·초코의 330 과 다르다).
+  /* v73 (2026-12-30 사용자 확정) — 1박스 기준
+     · 제과 '모나카 1946과자' 1P박스 = 330개 (일반 모나카·초코와 같다 · 찹쌀만 448 유지).
+       v72 에서 잘못 들어간 24개(P박스·과자 투입량)는 여기서 330 으로 되돌렸다.
+     · 아이스크림 완제품 '모나카 1946' 1박스 = 24개 (제과 과자와는 다른 값이다).
      파렛트당 박스 수는 아직 미정이라 어디에도 적지 않는다. 품목 자료에 boxQty 가 있으면 그것을 먼저 쓴다. */
-  const BOX_PER_1946 = 24;
+  const ICE_BOX_PER_1946 = 24;
   const isName1946 = (v) => {
     const t = String(v == null ? '' : v).replace(/\s+/g, '');
     if (!t) return false;
@@ -3571,11 +3574,11 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     });
     return state;
   }
-  /* 그 품목의 1박스 입수 — 품목.boxQty → 모나카 1946과자 24 → 설정(settings.cookiePerPbox, 없으면 330) */
+  /* 그 품목의 1P박스 입수 — 품목.boxQty → 설정(settings.cookiePerPbox, 없으면 330).
+     v73 — 모나카 1946과자도 일반 모나카·초코와 같은 330 (v72 의 24 는 잘못 들어간 값이라 되돌림) */
   function pboxPerEaOf(prod) {
     const b = num(prod && prod.boxQty, 0);
     if (b > 0) return b;
-    if (prod && isName1946(prod.name)) return BOX_PER_1946;
     return pboxPerEa();
   }
   /* 아이스크림이 쓰는 과자가 모나카 1946과자인가 — 아이스크림 품목 이름이나 레시피의 과자 이름(cookieName).
@@ -3584,15 +3587,14 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     if (isName1946(product && product.name)) return true;
     return isName1946((params || {}).cookieName);
   }
-  /* 아이스크림 한 품목의 '과자 1P박스 개수' — 찹쌀 448 · 모나카 1946과자 24 · 그 밖 330.
-     레시피에 330 이 아닌 값을 직접 적어 두었으면 그것을 우선한다. */
+  /* 아이스크림 한 품목의 '과자 1P박스 개수' — 찹쌀 448 · 그 밖(모나카 1946과자 포함) 레시피 값/330.
+     레시피에 330 이 아닌 값을 직접 적어 두었으면 그것을 우선한다. (v73 — 1946과자도 330 으로 원복) */
   function iceCookiePerPbox(product, params) {
     const p = params || {};
     const raw = num(p.cookiePerPbox, 0);
     if (/찹쌀/.test(String((product && product.name) || '') + String(p.cookieName || ''))) {
       return (!raw || raw === 330) ? 448 : raw;
     }
-    if (iceCookieIs1946(product, p)) return (!raw || raw === 330) ? BOX_PER_1946 : raw;
     return raw || 330;
   }
   /* 아이스크림 생산일보에 찍는 과자 이름 — 1946 쪽이면 '모나카 1946과자' 로 보여 준다 */
@@ -4051,7 +4053,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       : (rep.produced === 0 ? '0' : (rep.produced || ''));
     f.pboxes = rep.cookiePboxes === 0 ? '0' : (rep.cookiePboxes || '');
     /* 예전 저장본에는 P박스 수량이 없다 — 생산량이 1박스 입수로 딱 나누어지면 P박스로 되살린다
-       (v72 — 저장본에 적힌 1박스 입수(rep.cookiePerPbox) → 그 품목의 입수: 모나카 1946과자 24 · 그 밖 330) */
+       (v72 — 저장본에 적힌 1박스 입수(rep.cookiePerPbox) → 그 품목의 입수: 330 · 찹쌀 448) */
     if (!f.pboxes && rep.kind !== 'icecream' && isPboxProduct(productById(rep.productId))) {
       const per = num(rep.cookiePerPbox, 0) || pboxPerEaOf(productById(rep.productId));
       const q = num(rep.produced) / per;
@@ -4313,7 +4315,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
 
   /* 모나카·과자류 — P박스 수량 × 1박스 입수 = 생산량(ea).
      기본 1박스 입수는 설정(settings.cookiePerPbox, 없으면 330)이고, 품목별 입수는 pboxPerEaOf(prod) 가 정한다
-     (v72 — 모나카 1946과자 24 · 품목.boxQty 우선). */
+     (v73 — 모두 330 · 품목.boxQty 우선 · 찹쌀 448 은 iceCookiePerPbox). */
   function pboxPerEa() {
     const per = num((S().settings || {}).cookiePerPbox, 0);
     return per > 0 ? per : 330;
@@ -4327,7 +4329,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
   }
   /* P박스 수량 ↔ 생산량(ea) */
   function pboxCalc(prod, input) {
-    const per = pboxPerEaOf(prod);   /* v72 — 품목별 1박스 입수(모나카 1946과자 24 · 그 밖 330) */
+    const per = pboxPerEaOf(prod);   /* v73 — 품목별 1P박스 입수(모나카 1946과자 포함 330) */
     const p = num(input && input.pboxes, 0);
     const produced = num(input && input.produced, 0);
     const ea = round(p * per, 4);
@@ -4660,7 +4662,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     const rec = recipeById(product.recipeId);
     const params = (rec && rec.params) || {};
     const gramPerEa = num(params.mixGramPerEa, 0);
-    /* v72 — 과자 1P박스 개수: 찹쌀 448 · 모나카 1946과자 24 · 그 밖 레시피 값/330 */
+    /* v73 — 과자 1P박스 개수: 찹쌀 448 · 그 밖(1946과자 포함) 레시피 값/330 */
     const perPbox = iceCookiePerPbox(product, params);
     const qty = num(produced, 0);
     const p = num(pboxes, 0);
@@ -5333,6 +5335,15 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
          이커머스 = base 'ecom' 의 가장 큰 입수(80입 외박스) · 3P = base 'p3' 의 입수(100입 물류박스)
        자료에 연결이 없을 때만 80·100 을 기본값으로 쓴다(앱 파일에는 규칙만 둔다). */
   const ICE_BOX_FALLBACK = { ecom: 80, p3: 100 };
+  /* 아이스크림 완제품 1박스 입수 (v73 · 2026-12-30 사용자 확정) — 품목.boxQty(자료) → 아이스크림 '모나카 1946' 24개 → 없으면 0.
+     기존 태극당 모나카·초코·찹쌀의 3P 100 · 이커머스 80 은 그대로다(이 함수는 그 품목들에 0 을 돌려준다).
+     파렛트당 박스 수는 아직 미정이라 적지 않는다. */
+  function iceFinishBoxPer(prod) {
+    const b = num(prod && prod.boxQty, 0);
+    if (b > 1) return b;
+    if (prod && prod.kind === 'icecream' && isName1946(prod.name)) return ICE_BOX_PER_1946;
+    return 0;
+  }
   function iceBoxPer(prod) {
     const out = { ecom: ICE_BOX_FALLBACK.ecom, p3: ICE_BOX_FALLBACK.p3 };
     const links = packLinksOf(prod);
@@ -5341,6 +5352,11 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     if (ecomLink) out.ecom = Math.round(num(ecomLink.per, 0));
     const p3Link = links.find(l => l.base === 'p3' && num(l.per, 0) > 1);
     if (p3Link) out.p3 = Math.round(num(p3Link.per, 0));
+    /* v73 — 아이스크림 완제품 '모나카 1946' 은 1박스 24개 (이커머스·3P·목표수량 박스 환산 모두) */
+    if (prod && prod.kind === 'icecream' && isName1946(prod.name)) {
+      const fin = iceFinishBoxPer(prod) || ICE_BOX_PER_1946;
+      out.ecom = fin; out.p3 = fin;
+    }
     return out;
   }
   /* 낱개 → 박스·잔량 */
@@ -5885,7 +5901,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
         if (id === 'inProduced') App.report.produced = e.target.value;
         if (id === 'inPboxes') App.report.pboxes = e.target.value;
         if (id === 'inPboxQty') {
-          /* P박스 수량 → × 그 품목의 1박스 입수(모나카 1946과자 24 · 그 밖 330, v72) 해서 생산량(ea) 칸에 바로 넣는다. 비우면 생산량은 그대로 둔다. */
+          /* P박스 수량 → × 그 품목의 1P박스 입수(330, v73) 해서 생산량(ea) 칸에 바로 넣는다. 비우면 생산량은 그대로 둔다. */
           const raw = String(e.target.value == null ? '' : e.target.value).trim();
           App.report.pboxes = raw;
           if (raw !== '') {
@@ -6036,7 +6052,8 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
   function reportKpiHtml(prod) {
     if (prod.kind === 'icecream') {
       const c = calcIce(prod, App.report.produced, App.report.pboxes, iceOptsOf(App.report));
-      const boxPer = num(prod.boxQty, 0);
+      /* v73 — 아이스크림 '모나카 1946' 은 1박스 24개로 목표수량을 박스로도 보여 준다 */
+      const boxPer = iceFinishBoxPer(prod);
       const sub = (boxPer > 1) ? boxEaText(c.target, boxPer, '박스', { approx: true }) : '';
       /* 생산량이 0인 빈 시트 — 달성율·믹스 사용량·믹스 손실은 계산하지 않고 `—` (인쇄 빈칸과 같은 뜻) */
       const noProd = !(c.produced > 0);
@@ -11829,7 +11846,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       if (p.kind === 'icecream') {
         const rec = recipeById(p.recipeId) || {};
         const params = rec.params || {};
-        const perPb = iceCookiePerPbox(p, params);   /* v72 — 찹쌀 448 · 모나카 1946과자 24 · 그 밖 330 */
+        const perPb = iceCookiePerPbox(p, params);   /* v73 — 찹쌀 448 · 그 밖(1946과자 포함) 330 */
         const c = calcIce(p, q, q * num(params.cookiePerEa, 2) / perPb);
         if (p.mixIngredient) {
           const n = canonName(p.mixIngredient);
@@ -16250,7 +16267,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
           const pb = pboxOf(x);
           if (pb === null) { skipped.push(x.name); return; }
           /* 생산량(ea) — 냉동실 응답의 낱개 수(pieces·qty)가 있으면 그것,
-             없으면 P박스 × 그 품목의 1박스 입수(모나카 1946과자 24 · 그 밖 330 · v72) */
+             없으면 P박스 × 그 품목의 1P박스 입수(모나카 1946과자 포함 330 · v73) */
           const ea = firstNum(x, ['pieces', 'qty', 'ea', 'produced']);
           const produced = (ea !== null && ea > 0) ? round(ea, 4) : round(pb * pboxPerEaOf(p), 4);
           const h = hitFor(p);
@@ -16298,21 +16315,24 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       if (h.p3 !== null && h.p3 !== undefined) f.p3Qty = String(round(h.p3, 0));
       if (h.ecom !== null && h.ecom !== undefined) f.ecomQty = String(round(h.ecom, 0));
       /* 🍦 아이스크림 — 냉동실 앱에서 뺀 모나카과자를 P박스 칸에 그대로 넣는다.
-         P박스 = 뺀 개수 ÷ 1P박스 개수(찹쌀 448 · 모나카 1946과자 24 · 그 밖 레시피 cookiePerPbox/설정·330) */
+         P박스 = 뺀 개수 ÷ 1P박스 개수(찹쌀 448 · 모나카 1946과자 포함 그 밖 레시피 cookiePerPbox/설정·330 · v73) */
       if (h.wafer) {
         const rec = recipeById(h.p.recipeId) || {};
         const wfPer = num(h.wafer.eaPerBox, 0);
-        /* 냉동실이 보낸 1박스 입수가 330(일반 모나카 기본값)이거나 비면 규칙으로 다시 정한다 (v72) */
-        const per = (wfPer && wfPer !== 330) ? wfPer
-          : (isName1946(h.wafer.item) ? BOX_PER_1946 : iceCookiePerPbox(h.p, rec.params || {}))
+        /* v73 — '모나카 1946과자' P박스는 330개 (냉동실이 다른 입수(예: 24)를 보내도 330 으로 맞춘다).
+           그 밖은 냉동실이 보낸 입수(330 이 아닌 값) → 레시피(찹쌀 448) → 설정/330 */
+        const per = isName1946(h.wafer.item) ? 330
+          : ((wfPer && wfPer !== 330) ? wfPer : iceCookiePerPbox(h.p, rec.params || {}))
             || (num((S().settings || {}).cookiePerPbox, 0) || 330);
         let pb = h.wafer.pboxes;
         if (pb === null && h.wafer.pieces !== null && per > 0) pb = h.wafer.pieces / per;
         if (pb !== null) {
           f.pboxes = String(round(pb, 3));
-          f.cookieSrc = (h.wafer.item ? h.wafer.item + ' ' : '') + fmt(h.wafer.pieces, 0) + 'ea 차감'
+          /* 옛 과자 이름(라이트과자 · 저가형…)으로 와도 화면에는 통일 이름 '모나카 1946과자' 로 적는다 (v73) */
+          const wfName = isName1946(h.wafer.item) ? NAME_1946 : (h.wafer.item || '');
+          f.cookieSrc = (wfName ? wfName + ' ' : '') + fmt(h.wafer.pieces, 0) + 'ea 차감'
             + (h.wafer.pieces !== null && per > 0 ? ' (1P박스 ' + fmt(per, 0) + 'ea)' : '');
-          h.waferDone = { pieces: h.wafer.pieces, pboxes: pb, item: h.wafer.item || '', per };
+          h.waferDone = { pieces: h.wafer.pieces, pboxes: pb, item: wfName, per };
         }
       }
     });
@@ -16327,7 +16347,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
           : `${h.p.name} ${fmt(h.produced, frac2(h.produced))}${h.p.outputUnit === 'box' ? 'box' : 'ea'}`)));
     const waferTxt = hits.filter(h => h.waferDone).map(h => {
       const per = num(h.waferDone.per, 0)
-        || (isName1946(h.waferDone.item) ? BOX_PER_1946 : iceCookiePerPbox(h.p, (recipeById(h.p.recipeId) || {}).params || {}))
+        || (isName1946(h.waferDone.item) ? 330 : iceCookiePerPbox(h.p, (recipeById(h.p.recipeId) || {}).params || {}))
         || (num((S().settings || {}).cookiePerPbox, 0) || 330);
       return ` · ${h.waferDone.item || '모나카과자'} ${fmt(h.waferDone.pieces, 0)}ea → 과자 투입 ${fmt(h.waferDone.pboxes * per, 0)}ea`;
     }).join('');
