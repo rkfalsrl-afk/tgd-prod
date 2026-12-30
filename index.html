@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v74">
+<meta name="app-version" content="v75">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -1282,6 +1282,41 @@ details.more .field{margin-top:10px}
 .pwa-badge.on{background:#dcfce7;color:#166534}
 .pwa-note{font-size:11.5px;color:var(--muted);margin:8px 0 0;line-height:1.6}
 
+/* ── v75 (2026-12-30) — ⚙️ 설정 안 '품목 등록·관리' ── */
+.pm-box{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--surface2);margin-top:10px}
+.pm-box h4{margin:0 0 3px;font-size:12.5px;font-weight:800;color:var(--ink2)}
+.pm-box .hint{font-size:11.5px;color:var(--muted);line-height:1.55}
+.pm-box .pwa-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.modal.pmmodal{max-width:560px}
+.pm-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.pm-lead{margin:0 0 10px}
+.pm-list{display:flex;flex-direction:column;gap:10px}
+.pm-group{display:flex;flex-direction:column;gap:6px}
+.pm-group-h{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;color:var(--ink2);margin:0 0 0;padding:0 2px}
+.pm-group-h span{font-weight:800;color:var(--muted);font-size:11px}
+.pm-item{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:#fff;min-width:0}
+.pm-main{flex:1 1 auto;min-width:0}
+.pm-nm{font-size:13px;font-weight:800;color:var(--ink);line-height:1.35;overflow-wrap:anywhere}
+.pm-meta{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.45;overflow-wrap:anywhere}
+.pm-act{display:flex;gap:4px;flex:0 0 auto}
+.pm-act .btn.sm{min-height:36px;padding:5px 9px;white-space:nowrap}
+.badge.pm-kind.snk{background:#EEF4FF;color:#2554c9}
+.badge.pm-kind.jeon{background:#F1F5F9;color:#475569}
+.pm-warn{color:var(--red);font-weight:700}
+.pm-req{color:var(--red);font-weight:800}
+.pm-check{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:13px;font-weight:700;color:var(--ink2);cursor:pointer}
+.pm-check input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--brand);flex:0 0 auto}
+.pm-confirm{position:absolute;inset:0;z-index:6;background:rgba(15,23,42,.4);border-radius:16px;display:flex;align-items:center;justify-content:center;padding:14px}
+.pm-confirm-box{background:#fff;border-radius:14px;padding:16px;width:100%;max-width:400px;box-shadow:0 24px 60px -24px rgba(15,23,42,.5)}
+.pm-confirm-box h4{margin:0 0 8px;font-size:15px;font-weight:800}
+.pm-cf-name{margin:0 0 6px;font-size:14px;overflow-wrap:anywhere}
+.pm-cf-note{margin:10px 0 0;padding:9px 10px;border-radius:10px;background:var(--amber-soft);border:1px solid #F7E4C4;color:#7c4a10;font-size:12px;font-weight:700;line-height:1.55;word-break:keep-all}
+.pm-cf-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+@media(max-width:420px){
+  .pm-item{flex-direction:column;align-items:stretch}
+  .pm-act{justify-content:flex-end}
+}
+
 /* ── 수불일지 전체 인쇄 · 날짜 선택 창 (v47) ──
    날짜를 한 줄씩 눌러 켜고 끈다 — 체크박스 대신 줄 전체가 버튼이라 장갑 낀 손으로도 누르기 쉽다. */
 .modal.dtprint{max-width:480px}
@@ -2363,6 +2398,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     orderWeek: null,        // 이번에 보고 있는 주간 발주 계획 { base, days, ice }
     orderRecipeOverrides: {},   // v71 — 이번 발주에만 적용한 배합표 임시 수정 { recipeId: { items, recipeName, at } }
     orderRecipeModal: null,     // v71 — 발주서 [배합표 불러오기·수정] 창 상태
+    prodMgr: null,              // v75 — ⚙️ 설정 안 '품목 등록·관리' 창 상태 (null 이면 닫힘)
     reqDoc: null,           // 📂 불러와 고치는 중인 저장된 발주서(없으면 지금 계산값으로 새로 쓰는 중)
     orderReceive: null,     // [📦 입고 확인] 창의 체크·날짜 상태
     orderMemo: readMemoStore(),
@@ -3006,7 +3042,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
   /* 저장 시각 배지가 "저장" 으로 볼 요청 — 사용자가 [저장]을 눌러 시트 내용을 바꾸는 것만.
      login·tokenInfo·extendToken·fetchFreezerSummary(읽기) 와 saveAux(주간 발주 메모·담은 순서 같은
      배경 기억)는 저장으로 치지 않는다 — 배지가 '저장 hh:mm' 을 실제 일보 저장 시각으로 보여 주게. */
-  const WRITE_ACTIONS = ['saveReport', 'deleteReport', 'saveLedger', 'saveIngredient', 'saveRecipe', 'deleteRecipe'];  /* v71 — deleteRecipe 추가 */
+  const WRITE_ACTIONS = ['saveReport', 'deleteReport', 'saveLedger', 'saveIngredient', 'saveRecipe', 'deleteRecipe', 'saveProduct', 'deleteProduct'];  /* v71 — deleteRecipe 추가 · v75 — saveProduct·deleteProduct 추가 */
   async function apiCall(action, payload, opts) {
     const body = JSON.stringify(Object.assign({ action: action, token: App.token }, payload || {}));
     let res;
@@ -3081,6 +3117,21 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
         const did = String(payload.id || '');
         const had = (App.state.recipes || []).some(r => String(r.id) === did);
         App.state.recipes = (App.state.recipes || []).filter(r => String(r.id) !== did);
+        return resolve({ ok: true, mock: true, deleted: had });
+      }
+      /* v75 — 품목 등록·관리(미리보기 서버 · Code.gs v0.6 saveProduct / deleteProduct 와 같은 모양) */
+      if (action === 'saveProduct') {
+        const prod = Object.assign({}, payload.product || {});
+        const now = new Date().toISOString();
+        prod.updatedAt = now;
+        App.state.products = (App.state.products || []).filter(p => String(p.id) !== String(prod.id));
+        App.state.products.push(prod);
+        return resolve({ ok: true, mock: true, product: prod, updatedAt: now });
+      }
+      if (action === 'deleteProduct') {
+        const pid = String(payload.id || '');
+        const had = (App.state.products || []).some(p => String(p.id) === pid);
+        App.state.products = (App.state.products || []).filter(p => String(p.id) !== pid);
         return resolve({ ok: true, mock: true, deleted: had });
       }
       if (action === 'fetchFreezerSummary') {
@@ -15296,7 +15347,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     $('#modalRoot').classList.add('open');
     $$('[data-close]', $('#modalBox')).forEach(b => b.addEventListener('click', closeModal));
   }
-  function closeModal() { $('#modalRoot').classList.remove('open'); $('#modalBox').innerHTML = ''; $('#modalBox').className = 'modal'; tkState = null; App.orderRecipeModal = null; /* v71 — 배합표 수정 창 상태도 함께 비운다 */ }
+  function closeModal() { $('#modalRoot').classList.remove('open'); $('#modalBox').innerHTML = ''; $('#modalBox').className = 'modal'; tkState = null; App.orderRecipeModal = null; App.prodMgr = null; /* v71 — 배합표 수정 창 상태 · v75 — 품목 등록·관리 창 상태도 함께 비운다 */ }
 
   /* ───────── 홈 화면에 앱처럼 추가(PWA) ─────────
      https 주소(정적 호스팅)로 열었을 때만 실제 설치가 된다.
@@ -15396,6 +15447,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
 
   /* ───────── 연결 설정 ───────── */
   function openSettings() {
+    $('#modalBox').className = 'modal';
     modal(`<div class="modal-h"><h3>연결 설정</h3><button class="x" data-close>×</button></div>
       <div class="modal-b">
         <div class="field">
@@ -15405,9 +15457,12 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
         </div>
         <p class="hint">이 앱은 주소를 넣기 전까지 아무 자료도 표시하지 않습니다. 비밀번호는 서버(Code.gs)에서 확인합니다.</p>
         ${pwaSectionHTML()}
+        ${productMgrBoxHtml()}
       </div>
       <div class="modal-f"><button class="btn" data-close>닫기</button><button class="btn primary" id="apiSave">저장</button></div>`);
     bindPwaSection();
+    const pmBtn = $('#btnProdMgr');
+    if (pmBtn) pmBtn.addEventListener('click', openProdMgr);
     $('#apiSave').addEventListener('click', () => {
       const v = $('#apiUrl').value.trim();
       App.api = v;
@@ -15415,6 +15470,483 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       closeModal();
       toast('연결 주소를 저장했습니다.');
     });
+  }
+
+
+  /* ───────── ⚙️ 품목 등록·관리 (v75 · 2026-12-30) ─────────
+     ⚙️ 연결 설정 창 안의 [＋ 새 제품 등록·수정] → 품목 목록 · 입력 폼 · 삭제 확인.
+     · 서버: Code.gs v0.6 saveProduct / deleteProduct (DB 시트 kind='product' 줄).
+     · 실수치는 하나도 적지 않는다 — 품목·배합표 값은 S().products · S().recipes 에서만 읽는다.
+     · 옛 Code.gs(v0.5 이하)면 '알 수 없는 요청'이 온다 → 안내 토스트만 띄우고 이 기기 상태는 그대로 둔다(유령 품목 금지).
+     · Android 뒤로가기: 삭제 확인 → 입력 폼 → 목록 → 닫힘 순서로 한 단계씩 (installExitGuard 의 popstate). */
+  const PM_KINDS = [
+    { key: 'icecream', label: '아이스크림', list: '아이스크림', badge: 'ice' },
+    { key: 'snack', label: '모나카·과자', list: '과자(P박스)', badge: 'snk' },
+    { key: 'jeonbyeong', label: '전병', list: '전병', badge: 'jeon' }
+  ];
+  const PM_DEFAULT_PBOX = 330;
+  const pmKindMeta = (k) => PM_KINDS.find(x => x.key === k) || PM_KINDS[0];
+  const pmErrUnsupported = (e) => {
+    const msg = String((e && e.message) || '');
+    const code = String((e && e.code) || '');
+    return /알 수 없는 요청/.test(msg) || /unsupported/i.test(code) || /unknown action/i.test(msg);
+  };
+  function pmToastUnsupported() {
+    toast('Code.gs v0.6을 먼저 배포해 주세요 — 품목 등록·관리는 새 Code.gs(v0.6)에서 저장됩니다.', true, 4500);
+  }
+
+  /* ⚙️ 연결 설정 창 안의 '품목 등록·관리' 칸 */
+  function productMgrBoxHtml() {
+    const logged = !!(App.state && Array.isArray(App.state.products));
+    const n = logged ? App.state.products.length : 0;
+    return `<div class="pm-box" id="pmBox">
+        <h4>품목 등록·관리</h4>
+        <div class="hint">생산일보에 새 제품(아이스크림 · 모나카·과자 · 전병)을 추가하거나, 이름·1박스 입수·연결 배합표를 고치고 지울 수 있습니다.</div>
+        <div class="pwa-row">
+          <button type="button" class="btn" id="btnProdMgr" ${logged ? '' : 'disabled'}>＋ 새 제품 등록·수정</button>
+          <span class="pwa-badge ${logged ? 'on' : ''}">${logged ? '등록 품목 ' + n + '개' : '잠금 해제 후 사용'}</span>
+        </div>
+        ${logged ? '' : '<p class="pwa-note">잠금을 풀고 들어온 뒤에 쓸 수 있습니다.</p>'}
+      </div>`;
+  }
+
+  function openProdMgr() {
+    if (!S().products) { toast('품목 목록을 불러온 뒤에 열 수 있습니다.', true); return; }
+    App.prodMgr = { view: 'list', editingId: '', draft: null, confirm: null, saving: false };
+    renderProdMgr();
+  }
+
+  function pmDupName(name, selfId) {
+    const n = String(name || '').trim();
+    if (!n) return null;
+    return (S().products || []).find(p => p && String(p.id) !== String(selfId || '') && String(p.name || '').trim() === n) || null;
+  }
+  function pmDraftOf(p) {
+    return {
+      kind: catKeyOf(p),
+      name: String(p.name || ''),
+      boxQty: num(p.boxQty, 0) > 0 ? String(num(p.boxQty, 0)) : '',
+      recipeId: String(p.recipeId || ''),
+      mixIngredient: String(p.mixIngredient || ''),
+      active: p.active !== false
+    };
+  }
+  function pmBlankDraft() {
+    const k = ['snack', 'icecream', 'jeonbyeong'].indexOf(App.cat) >= 0 ? App.cat : 'snack';
+    return { kind: k, name: '', boxQty: '', recipeId: '', mixIngredient: '', active: true };
+  }
+  function pmBoxHintText(kind, raw) {
+    const v = String(raw == null ? '' : raw).trim();
+    const b = Number(v);
+    const ok = v !== '' && isFinite(b) && b > 0 && Math.floor(b) === b;
+    if (kind === 'snack') {
+      if (ok) return `P박스 단위: 1P박스 = ${fmt(b, 0)}개 (위 입수 우선)`;
+      const def = num((S().settings || {}).cookiePerPbox, 0) || PM_DEFAULT_PBOX;
+      return `P박스 단위: 1P박스 = ${fmt(def, 0)}개 (기본 — 비우면 이 값으로 계산)`;
+    }
+    if (kind === 'jeonbyeong') {
+      return ok ? `전병 1박스 = ${fmt(b, 0)}개 — 생산일보 박스 환산에 씁니다.`
+        : '전병 1박스 입수(개)입니다. 예: 24 · 15. 비우면 기본 24개로 봅니다.';
+    }
+    return ok ? `아이스크림 1박스 = ${fmt(b, 0)}개 — 생산일보 박스 환산에 씁니다.`
+      : '아이스크림 완제품 1박스 입수(개)입니다. 예: 24. 비워도 등록됩니다.';
+  }
+  function pmRecipeHintText(kind) {
+    if (kind === 'icecream') return '아이스크림 완제품 배합표(g/ea)를 고르면 개당 믹스 g/ea·과자 개수를 그 배합표에서 가져옵니다. 레시피가 없으면 [연결 안 함]으로 두세요.';
+    if (kind === 'jeonbyeong') return '전병 배합표를 연결하면 발주 계산·생산일보 반죽량이 그 배합표로 계산됩니다.';
+    return '모나카·과자 배합표를 연결하면 발주 계산·생산일보 반죽량이 그 배합표로 계산됩니다.';
+  }
+
+  function renderProdMgr() {
+    const st = App.prodMgr;
+    if (!st) return;
+    if (st.view === 'form' && st.draft) renderProdMgrForm(); else renderProdMgrList();
+  }
+
+  function pmConfirmHtml() {
+    const st = App.prodMgr;
+    const c = st && st.confirm;
+    if (!c) return '';
+    const p = (S().products || []).find(x => String(x.id) === String(c.id)) || { name: c.id };
+    const nm = String(p.name || p.id);
+    const refs = (S().reports || []).filter(r => r && String(r.productId) === String(c.id)).length;
+    return `<div class="pm-confirm" id="pmConfirm" role="dialog" aria-modal="true" aria-label="품목 삭제 확인">
+      <div class="pm-confirm-box">
+        <h4>🗑 품목을 삭제할까요?</h4>
+        <p class="pm-cf-name"><b>${esc(nm)}</b></p>
+        <p class="hint" style="margin:0">이 품목을 생산일보 담기 목록에서 지웁니다.</p>
+        <div class="pm-cf-note">과거 저장된 생산일보는 지워지지 않고 유지됩니다.${refs ? ' (이 품목의 저장된 생산일보 ' + refs + '건이 그대로 남아 있습니다)' : ''}</div>
+        <div class="pm-cf-btns">
+          <button type="button" class="btn" id="pmDelCancel">취소</button>
+          <button type="button" class="btn danger" id="pmDelOk">삭제</button>
+        </div>
+      </div>
+    </div>`;
+  }
+  function pmBindConfirm() {
+    const st = App.prodMgr;
+    if (!st || !st.confirm) return;
+    const c = $('#pmDelCancel');
+    if (c) c.addEventListener('click', () => { if (!App.prodMgr || App.prodMgr.saving) return; App.prodMgr.confirm = null; renderProdMgr(); });
+    const ok = $('#pmDelOk');
+    if (ok) ok.addEventListener('click', pmDeleteGo);
+  }
+
+  function renderProdMgrList() {
+    const st = App.prodMgr;
+    if (!st) return;
+    st.view = 'list';
+    const all = (S().products || []).slice();
+    const groups = PM_KINDS.map(k => ({ k: k, list: all.filter(p => catKeyOf(p) === k.key) })).filter(g => g.list.length);
+    const item = (p) => {
+      const km = pmKindMeta(catKeyOf(p));
+      const rid = String(p.recipeId || '');
+      const rec = rid ? recipeById(rid) : null;
+      const bits = [];
+      if (num(p.boxQty, 0) > 0) bits.push(`1박스 ${fmt(num(p.boxQty, 0), 0)}개`);
+      bits.push(rec ? `배합표: ${esc(rec.name)}` : '레시피 없음');
+      if (catKeyOf(p) === 'icecream' && p.mixIngredient) bits.push(`믹스: ${esc(p.mixIngredient)}`);
+      return `<div class="pm-item" data-pm-id="${esc(p.id)}">
+        <div class="pm-main">
+          <div class="pm-nm">${esc(p.name || p.id)} <span class="badge pm-kind ${km.badge}">${esc(km.list)}</span>${p.active === false ? ' <span class="badge keep">중지</span>' : ''}${isDocCopyProduct(p) ? ' <span class="badge keep">서류용</span>' : ''}</div>
+          <div class="pm-meta">${bits.join(' · ')}</div>
+        </div>
+        <div class="pm-act">
+          <button type="button" class="btn sm" data-pm-edit="${esc(p.id)}">수정</button>
+          <button type="button" class="btn sm danger" data-pm-del="${esc(p.id)}">삭제</button>
+        </div>
+      </div>`;
+    };
+    const body = groups.length
+      ? groups.map(g => `<div class="pm-group">
+          <div class="pm-group-h">${esc(g.k.list)}<span>${g.list.length}</span></div>
+          ${g.list.map(item).join('')}
+        </div>`).join('')
+      : '<div class="empty">등록된 품목이 없습니다. [＋ 새 제품 등록]으로 추가하세요.</div>';
+    const html = `<div class="modal-h"><h3>품목 등록·관리</h3><button type="button" class="x" data-close aria-label="닫기">×</button></div>
+      <div class="modal-b">
+        <div class="pm-bar">
+          <button type="button" class="btn primary" id="pmAdd">${ic('plus', 15)}＋ 새 제품 등록</button>
+          <span class="chip teal">전체 <b>${all.length}</b>개</span>
+        </div>
+        <p class="hint pm-lead">생산일보 담기 목록의 품목입니다. 새 제품을 등록하거나 이름·1박스 입수·연결 배합표를 고치고 지울 수 있습니다.</p>
+        <div class="pm-list" id="pmList">${body}</div>
+        <p class="hint" style="margin:10px 0 0">저장 내용은 구글 시트(Code.gs v0.6)에 들어가 폰·PC가 같은 목록을 씁니다. 품목을 삭제해도 과거 저장된 생산일보는 지워지지 않고 유지됩니다.</p>
+      </div>
+      <div class="modal-f">
+        <button type="button" class="btn" id="pmToSettings">← 설정으로</button>
+        <button type="button" class="btn" data-close>닫기</button>
+      </div>${pmConfirmHtml()}`;
+    $('#modalBox').className = 'modal pmmodal';
+    modal(html);
+    const add = $('#pmAdd');
+    if (add) add.addEventListener('click', () => pmOpenForm(''));
+    const ts = $('#pmToSettings');
+    if (ts) ts.addEventListener('click', () => { App.prodMgr = null; openSettings(); });
+    const list = $('#pmList');
+    if (list) list.addEventListener('click', e => {
+      const ed = e.target.closest('[data-pm-edit]');
+      if (ed) { pmOpenForm(ed.dataset.pmEdit); return; }
+      const dl = e.target.closest('[data-pm-del]');
+      if (dl) { pmAskDelete(dl.dataset.pmDel); return; }
+    });
+    pmBindConfirm();
+  }
+
+  function pmOpenForm(id) {
+    const st = App.prodMgr;
+    if (!st) return;
+    const sid = String(id || '');
+    if (sid) {
+      const p = (S().products || []).find(x => String(x.id) === sid);
+      if (!p) { toast('고칠 품목을 찾지 못했습니다.', true); return; }
+      st.editingId = sid;
+      st.draft = pmDraftOf(p);
+    } else {
+      st.editingId = '';
+      st.draft = pmBlankDraft();
+    }
+    st.view = 'form';
+    st.confirm = null;
+    renderProdMgrForm();
+  }
+
+  function renderProdMgrForm() {
+    const st = App.prodMgr;
+    if (!st || !st.draft) return;
+    const d = st.draft;
+    const editing = !!st.editingId;
+    const recs = (S().recipes || []).filter(r => r && r.id && !r.deleted);
+    const act = recs.filter(r => r.status === 'active');
+    const opt = (r) => `<option value="${esc(r.id)}"${String(r.id) === String(d.recipeId) ? ' selected' : ''}>${esc(r.name)}</option>`;
+    const groupOrder = [['monaka', '모나카'], ['jeonbyeong', '전병'], ['icecream', '아이스크림 완제품(g/ea)']];
+    let recHtml = '<option value="">연결 안 함</option>';
+    groupOrder.forEach(gr => {
+      const list = act.filter(r => String(r.group || '') === gr[0]);
+      if (list.length) recHtml += `<optgroup label="${gr[1]} · 사용중">${list.map(opt).join('')}</optgroup>`;
+    });
+    const rest = act.filter(r => !groupOrder.some(gr => String(r.group || '') === gr[0]));
+    if (rest.length) recHtml += `<optgroup label="그 밖의 사용중 배합표">${rest.map(opt).join('')}</optgroup>`;
+    if (d.recipeId && !act.some(r => String(r.id) === String(d.recipeId))) {
+      const cur = recs.find(r => String(r.id) === String(d.recipeId));
+      recHtml += cur ? `<optgroup label="보관(미사용) 배합표">${opt(cur)}</optgroup>`
+        : `<option value="${esc(d.recipeId)}" selected>${esc(d.recipeId)} (지금 배합표 목록에 없음)</option>`;
+    }
+    const matNames = [];
+    (S().ingredients || []).forEach(i => { if (i && i.group === 'material' && i.name && matNames.indexOf(i.name) < 0) matNames.push(i.name); });
+    if (d.mixIngredient && matNames.indexOf(d.mixIngredient) < 0) matNames.push(d.mixIngredient);
+    const mixHtml = '<option value="">선택 안 함</option>' + matNames.map(n => `<option value="${esc(n)}"${String(n) === String(d.mixIngredient) ? ' selected' : ''}>${esc(n)}</option>`).join('');
+    const kindOpts = PM_KINDS.map(k => `<option value="${k.key}"${k.key === d.kind ? ' selected' : ''}>${esc(k.label)}</option>`).join('');
+    const dup = pmDupName(d.name, st.editingId);
+    const html = `<div class="modal-h"><h3>${editing ? '제품 수정' : '새 제품 등록'}</h3><button type="button" class="x" data-close aria-label="닫기">×</button></div>
+      <div class="modal-b pm-form">
+        <div class="field">
+          <label for="pmKind">분류</label>
+          <select id="pmKind" aria-label="제품 분류">${kindOpts}</select>
+          <div class="hint">아이스크림은 아이스크림류, 모나카·과자는 과자류(P박스), 전병은 전병류 담기 목록에 들어갑니다.</div>
+        </div>
+        <div class="field">
+          <label for="pmName">제품명 <span class="pm-req">*</span></label>
+          <input type="text" id="pmName" value="${esc(d.name)}" placeholder="예: 신제품 모나카" maxlength="80" autocomplete="off" autocapitalize="off">
+          <div class="hint" id="pmNameHint">${dup ? '<span class="pm-warn">같은 이름의 품목이 이미 있습니다 — 다른 이름으로 넣어 주세요.</span>' : ''}</div>
+        </div>
+        <div class="field">
+          <label for="pmBoxQty">1박스 입수 (개)</label>
+          <input type="number" id="pmBoxQty" min="1" step="1" inputmode="numeric" value="${esc(d.boxQty)}" placeholder="비우면 기본값">
+          <div class="hint" id="pmBoxHint">${esc(pmBoxHintText(d.kind, d.boxQty))}</div>
+        </div>
+        <div class="field">
+          <label for="pmRecipe">연결 배합표</label>
+          <select id="pmRecipe" aria-label="연결 배합표">${recHtml}</select>
+          <div class="hint" id="pmRecipeHint">${esc(pmRecipeHintText(d.kind))}</div>
+        </div>
+        <div class="field" id="pmMixField"${d.kind === 'icecream' ? '' : ' hidden'}>
+          <label for="pmMix">믹스 원료명</label>
+          <select id="pmMix" aria-label="믹스 원료명">${mixHtml}</select>
+          <div class="hint">개당 믹스 g/ea는 연결된 배합표에서 설정합니다. 믹스 원료를 고르면 생산일보 저장 시 그 원료가 수불일지 사용량에서 자동으로 빠집니다.</div>
+        </div>
+        <div class="field">
+          <label>사용중</label>
+          <label class="pm-check" for="pmActive"><input type="checkbox" id="pmActive"${d.active !== false ? ' checked' : ''}><span>사용중 (끄면 생산일보 담기 목록·발주 품목에서 숨겨집니다)</span></label>
+        </div>
+      </div>
+      <div class="modal-f">
+        <button type="button" class="btn" id="pmCancel">취소</button>
+        <button type="button" class="btn primary" id="pmSave">저장</button>
+      </div>`;
+    $('#modalBox').className = 'modal pmmodal';
+    modal(html);
+    const kd = $('#pmKind');
+    if (kd) kd.addEventListener('change', () => { if (!App.prodMgr || !App.prodMgr.draft) return; App.prodMgr.draft.kind = kd.value; pmPaintFormHints(); });
+    const bq = $('#pmBoxQty');
+    if (bq) bq.addEventListener('input', () => { if (App.prodMgr && App.prodMgr.draft) App.prodMgr.draft.boxQty = bq.value; pmPaintFormHints(); });
+    const nm = $('#pmName');
+    if (nm) nm.addEventListener('input', () => { if (App.prodMgr && App.prodMgr.draft) App.prodMgr.draft.name = nm.value; pmPaintFormHints(); });
+    const rc = $('#pmRecipe');
+    if (rc) rc.addEventListener('change', () => { if (App.prodMgr && App.prodMgr.draft) App.prodMgr.draft.recipeId = rc.value; });
+    const mx = $('#pmMix');
+    if (mx) mx.addEventListener('change', () => { if (App.prodMgr && App.prodMgr.draft) App.prodMgr.draft.mixIngredient = mx.value; });
+    const ac = $('#pmActive');
+    if (ac) ac.addEventListener('change', () => { if (App.prodMgr && App.prodMgr.draft) App.prodMgr.draft.active = !!ac.checked; });
+    const cancel = $('#pmCancel');
+    if (cancel) cancel.addEventListener('click', () => {
+      const cur = App.prodMgr; if (!cur || cur.saving) return;
+      cur.view = 'list'; cur.editingId = ''; cur.draft = null; cur.confirm = null;
+      renderProdMgr();
+    });
+    const save = $('#pmSave');
+    if (save) save.addEventListener('click', pmSave);
+  }
+
+  function pmPaintFormHints() {
+    const st = App.prodMgr;
+    if (!st || !st.draft) return;
+    const d = st.draft;
+    const bh = $('#pmBoxHint');
+    if (bh) bh.textContent = pmBoxHintText(d.kind, d.boxQty);
+    const rh = $('#pmRecipeHint');
+    if (rh) rh.textContent = pmRecipeHintText(d.kind);
+    const mf = $('#pmMixField');
+    if (mf) mf.hidden = d.kind !== 'icecream';
+    const nh = $('#pmNameHint');
+    if (nh) {
+      const dup = pmDupName(d.name, st.editingId);
+      nh.innerHTML = dup ? '<span class="pm-warn">같은 이름의 품목이 이미 있습니다 — 다른 이름으로 넣어 주세요.</span>' : '';
+    }
+  }
+
+  /* 입력칸 → draft (버튼을 누를 때 한 번 더 읽어 안전하게) */
+  function pmReadForm() {
+    const st = App.prodMgr;
+    if (!st || !st.draft) return;
+    const val = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
+    const d = st.draft;
+    d.kind = val('pmKind') || d.kind;
+    d.name = val('pmName');
+    d.boxQty = val('pmBoxQty');
+    d.recipeId = val('pmRecipe');
+    d.mixIngredient = val('pmMix');
+    const chk = document.getElementById('pmActive');
+    d.active = chk ? !!chk.checked : true;
+  }
+
+  function pmAskDelete(id) {
+    const st = App.prodMgr;
+    if (!st) return;
+    const p = (S().products || []).find(x => String(x.id) === String(id));
+    if (!p) { toast('품목을 찾지 못했습니다.', true); return; }
+    st.confirm = { id: String(p.id) };
+    renderProdMgr();
+  }
+
+  async function pmSave() {
+    const st = App.prodMgr;
+    if (!st || st.view !== 'form' || st.saving) return;
+    pmReadForm();
+    const d = st.draft;
+    const name = String(d.name || '').trim();
+    if (!name) { toast('제품명을 입력해 주세요.', true); const el = $('#pmName'); if (el) { try { el.focus(); } catch (e) {} } return; }
+    if (name.length > 80) { toast('제품명이 너무 깁니다(80자 이내).', true); return; }
+    if (pmDupName(name, st.editingId)) { toast('같은 이름의 품목이 이미 있습니다 — 다른 이름으로 넣어 주세요.', true); return; }
+    const bqRaw = String(d.boxQty == null ? '' : d.boxQty).trim();
+    let boxQty = null;
+    if (bqRaw !== '') {
+      const b = Number(bqRaw);
+      if (!isFinite(b) || b <= 0 || Math.floor(b) !== b) {
+        toast('1박스 입수는 1 이상의 정수로 넣어 주세요.', true);
+        const el = $('#pmBoxQty'); if (el) { try { el.focus(); } catch (e) {} }
+        return;
+      }
+      boxQty = b;
+    }
+    const kind = String(d.kind || 'snack');
+    if (!PM_KINDS.some(k => k.key === kind)) { toast('분류를 골라 주세요.', true); return; }
+    const existing = st.editingId ? (S().products || []).find(p => String(p.id) === String(st.editingId)) : null;
+    if (st.editingId && !existing) { toast('고치려는 품목을 찾지 못했습니다. 목록으로 돌아갑니다.', true); st.view = 'list'; st.editingId = ''; st.draft = null; renderProdMgr(); return; }
+    const nowISO = new Date().toISOString();
+    const p = existing ? clone(existing) : {
+      id: 'p_new_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      splitWeight: kind === 'icecream' ? null : 0,
+      source: '품목 등록·관리', createdAt: nowISO
+    };
+    p.name = name;
+    p.kind = kind === 'icecream' ? 'icecream' : 'dough';
+    p.group = kind === 'icecream' ? 'icecream' : (kind === 'jeonbyeong' ? 'jeonbyeong' : 'monaka');
+    p.category = kind;
+    p.outputUnit = kind === 'jeonbyeong' ? 'box' : 'ea';
+    p.recipeId = String(d.recipeId || '');
+    if (kind === 'icecream') p.mixIngredient = String(d.mixIngredient || ''); else delete p.mixIngredient;
+    p.boxQty = boxQty;    /* 비우면 null — 과자는 330개 기본으로 계산된다 */
+    p.active = d.active !== false;
+    st.saving = true;
+    const btn = $('#pmSave');
+    if (btn) { btn.disabled = true; btn.textContent = '저장 중…'; }
+    try {
+      const res = await api('saveProduct', { product: p });
+      const saved = Object.assign({}, p, (res && res.product) || {});
+      if (res && res.updatedAt) saved.updatedAt = res.updatedAt;
+      const list = S().products = S().products || [];
+      const i = list.findIndex(x => String(x.id) === String(saved.id));
+      if (i >= 0) list[i] = saved; else list.push(saved);
+      pmSyncAddedStore();     /* 이 기기에만 남은 발주서 [+ 품목 추가] 목록에도 같은 품목이 있으면 맞춘다 */
+      st.saving = false;
+      st.view = 'list'; st.editingId = ''; st.draft = null; st.confirm = null;
+      toast(`「${saved.name}」 품목을 ${existing ? '수정' : '등록'}했습니다.`);
+      renderProdMgr();
+      pmRefreshTabs();
+    } catch (e) {
+      st.saving = false;
+      if (btn) { btn.disabled = false; btn.textContent = '저장'; }
+      if (pmErrUnsupported(e)) pmToastUnsupported();
+      else toast((e && e.message) || '저장하지 못했습니다.', true);
+    }
+  }
+
+  async function pmDeleteGo() {
+    const st = App.prodMgr;
+    if (!st || !st.confirm || st.saving) return;
+    const id = String(st.confirm.id);
+    const p = (S().products || []).find(x => String(x.id) === id);
+    if (!p) { st.confirm = null; renderProdMgr(); return; }
+    const nm = String(p.name || id);
+    st.saving = true;
+    const okBtn = $('#pmDelOk');
+    if (okBtn) { okBtn.disabled = true; okBtn.textContent = '삭제 중…'; }
+    const caBtn = $('#pmDelCancel');
+    if (caBtn) caBtn.disabled = true;
+    try {
+      const res = await api('deleteProduct', { id: id });
+      S().products = (S().products || []).filter(x => String(x.id) !== id);
+      pmDropProductEverywhere(id);
+      st.saving = false; st.confirm = null;
+      if (res && res.deleted === false) toast(`「${nm}」 은(는) 이미 서버에 없던 품목이라 이 화면 목록에서만 정리했습니다.`, true, 3600);
+      else toast(`「${nm}」 품목을 삭제했습니다. 과거 생산일보는 그대로 있습니다.`);
+      renderProdMgr();
+      pmRefreshTabs();
+    } catch (e) {
+      st.saving = false;
+      if (okBtn) { okBtn.disabled = false; okBtn.textContent = '삭제'; }
+      if (caBtn) caBtn.disabled = false;
+      if (pmErrUnsupported(e)) pmToastUnsupported();
+      else toast((e && e.message) || '삭제하지 못했습니다.', true);
+    }
+  }
+
+  /* 지운 품목이 화면 상태·발주 계획·기기 추가 목록에 남아 있으면 함께 정리한다
+     (서버의 과거 생산일보(report) 줄은 건드리지 않는다 — 화면에 남는 reports 는 그대로). */
+  function pmDropProductEverywhere(id) {
+    const sid = String(id);
+    try { App.picked = (App.picked || []).filter(pid => String(pid) !== sid); } catch (e) { /* 무시 */ }
+    try { delete App.forms[sid]; delete App.formsBase[sid]; } catch (e) { /* 무시 */ }
+    try {
+      if (App.report && String(App.report.productId) === sid) {
+        const next = (App.picked || [])[0] || '';
+        if (next) setActiveReport(next);
+        else { App.report = blankReport(''); App._activePid = ''; App.generated = false; App.editMode = false; App.editSnapshot = null; App.pickerOpen = true; }
+      }
+    } catch (e) { /* 무시 */ }
+    try {
+      const plan = App.orderWeek;
+      if (plan && plan.base) {
+        WEEK_DAYS.forEach(k => {
+          ['monaka', 'jeonbyeong'].forEach(cat => {
+            if (plan.days && plan.days[k] && Array.isArray(plan.days[k][cat])) plan.days[k][cat] = plan.days[k][cat].filter(r => String(r.pid) !== sid);
+          });
+          if (plan.ice && String(plan.ice[k] || '') === sid) plan.ice[k] = '';
+        });
+        App.orderResult = null;
+        saveWeekPlan(plan);
+      }
+    } catch (e) { /* 무시 */ }
+    pmSyncAddedStore();
+  }
+
+  /* 발주서 [+ 품목 추가] 목록(이 기기 localStorage + aux orderProducts) 동기화 —
+     등록·관리에서 고친 품목은 그 목록에도 같은 내용으로, 지운 품목은 그 목록에서도 뺀다. */
+  function pmSyncAddedStore() {
+    let list;
+    try { list = JSON.parse(localStorage.getItem(LS.orderProducts) || '[]'); } catch (e) { list = []; }
+    if (!Array.isArray(list) || !list.length) return;
+    const byId = {};
+    (S().products || []).forEach(p => { byId[String(p.id)] = p; });
+    let changed = false;
+    const next = [];
+    list.forEach(p => {
+      if (!p || !p.id) { changed = true; return; }
+      const cur = byId[String(p.id)];
+      if (cur) {
+        if (JSON.stringify(cur) !== JSON.stringify(p)) { next.push(cur); changed = true; } else next.push(p);
+      } else changed = true;
+    });
+    if (!changed) return;
+    try { localStorage.setItem(LS.orderProducts, JSON.stringify(next)); } catch (e) { /* 무시 */ }
+    try { pushAux('orderProducts'); } catch (e) { /* 무시 */ }
+  }
+
+  /* 품목이 바뀐 뒤 — 생산일보 담기 목록 · 배합표 연결 표시 · 발주 계산 선택지를 바로 다시 그린다 */
+  function pmRefreshTabs() {
+    try { renderAll(); } catch (e) { /* 무시 */ }
+    try { renderTabCounts(); } catch (e) { /* 무시 */ }
   }
 
   /* ───────── 이벤트 연결 ───────── */
@@ -15828,7 +16360,12 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       setLoadBar(true, '구글 시트에서 자료를 다시 불러오는 중…', false);
       await loadAndRender();
     });
-    $('#modalRoot').addEventListener('click', e => { if (e.target.classList.contains('modal-bg')) closeModal(); });
+    $('#modalRoot').addEventListener('click', e => {
+      if (!e.target.classList.contains('modal-bg')) return;
+      /* v75 — 품목 삭제 확인 창이 떠 있으면 배경을 눌러도 확인 창만 닫는다 */
+      if (App.prodMgr && App.prodMgr.confirm) { if (!App.prodMgr.saving) { App.prodMgr.confirm = null; renderProdMgr(); } return; }
+      closeModal();
+    });
     /* ⏰ 시각 칸(숫자 키패드 창, v62) — 칸을 누르면 자체 키패드가 열리고, PC 키보드 0~9·Backspace·Enter 도 듣는다 */
     const repInputs = $('#reportInputs');
     if (repInputs) repInputs.addEventListener('click', e => {
@@ -16647,6 +17184,13 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     recipeBadge: () => { const el = $('#orderRecipeOverrideBadge'); return { hidden: !el || el.hidden, text: el ? el.textContent : '' }; },
     recipeCalc: (pid, qty) => { const p = productById(pid); return p ? calcDough(p, qty, orderRecipeFor(p.recipeId)) : null; }
   };
+  /* v75 — ⚙️ 품목 등록·관리 (테스트·검수 핸들 · 자료는 담지 않음) */
+  window.__SP_APP__.prodMgr = {
+    open: openProdMgr, form: (id) => pmOpenForm(id || ''), save: pmSave, askDel: pmAskDelete, delGo: pmDeleteGo,
+    state: () => App.prodMgr ? { view: App.prodMgr.view, editingId: App.prodMgr.editingId,
+      confirm: App.prodMgr.confirm ? String(App.prodMgr.confirm.id) : null, saving: !!App.prodMgr.saving } : null,
+    kinds: () => PM_KINDS.map(k => k.key)
+  };
   /* v71 — 배합표 삭제·5초 되돌리기 (테스트 핸들) */
   window.__SP_APP__.recipeDel = {
     open: openRecipeDeleteConfirm, confirm: executeRecipeDelete, undo: undoRecipeDelete,
@@ -16681,8 +17225,17 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     window.addEventListener('popstate', () => {
       if (off) return;
       if (modalOpen()) {
+        /* v75 — 품목 등록·관리: 삭제 확인 → 입력 폼 → 목록 → 닫힘 순서로 한 단계씩 뒤로 (저장 중에는 닫지 않는다) */
+        if (App.prodMgr) {
+          if (App.prodMgr.confirm) {
+            if (!App.prodMgr.saving) { App.prodMgr.confirm = null; try { renderProdMgr(); } catch (e) {} }
+          } else if (App.prodMgr.view === 'form') {
+            if (!App.prodMgr.saving) { App.prodMgr.view = 'list'; App.prodMgr.editingId = ''; App.prodMgr.draft = null; try { renderProdMgr(); } catch (e) {} }
+          } else {
+            try { closeModal(); } catch (e) {}
+          }
         /* v71 — 발주서 배합표 수정 창은 확인 화면 → 고치기 화면 → 닫힘 순서로 한 단계씩 뒤로 */
-        if (App.orderRecipeModal && App.orderRecipeModal.confirm) {
+        } else if (App.orderRecipeModal && App.orderRecipeModal.confirm) {
           App.orderRecipeModal.confirm = false;
           try { renderOrderRecipeModal(); } catch (e) {}
         } else {
