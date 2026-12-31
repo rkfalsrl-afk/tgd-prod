@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v78">
+<meta name="app-version" content="v79">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -2191,8 +2191,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
             <button class="btn sm dark" id="btnSaveLedger" title="지금 날짜의 수불일지를 구글 시트에 저장합니다 — 기록이 없는 날도 저장하면 날짜 탭에 남습니다"><span data-ic="save"></span>저장</button>
             <button class="btn sm" id="btnStockEdit">재고 직접 수정</button>
             <button class="btn sm" id="btnPackRules" title="포장재 재고량 신호등(🔴·🟡·🟢) 기준을 품목별로 고치고, 폐기예정 품목을 파란 구역으로 내립니다"><span data-ic="settings"></span>포장재 기준</button>
-            <button class="btn sm dark" id="btnCloseMonth"><span data-ic="clipboardcheck"></span>월말 마감 · 실재고 맞춤</button>
-            <button class="btn sm" id="btnStocktakeSheet" hidden title="이 달 마지막 주(말일 포함 7일)에만 보입니다 — 월말 마감 창을 열어 재고조사 시트 인쇄·엑셀을 바로 할 수 있습니다"><span data-ic="clipboard"></span>재고조사 시트</button>
+            <button class="btn sm dark" id="btnCloseMonth"><span data-ic="clipboardcheck"></span>월말 마감 · 재고조사</button>
             <button class="btn sm" id="btnXlsMonth"><span data-ic="sheet"></span>월간 엑셀</button>
             <button class="btn sm" id="btnPrintLedger"><span data-ic="printer"></span>인쇄</button>
             <button class="btn sm" id="btnPrintAllLedger" title="이 달 기록이 있는 날짜를 골라 수불일지를 한 번에 인쇄합니다 — 최신 날짜부터(역순)"><span data-ic="printer"></span>전체 인쇄</button>
@@ -15040,7 +15039,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     if (it.checked) return memo ? ('✓ 확인 · ' + memo) : '✓ 확인';
     return memo;
   };
-  /* 그 달 마지막 주(말일 포함 7일: lastDay − day ≤ 6)인가 — 수불일지 [📋 재고조사 시트] 단추 */
+  /* 그 달 마지막 주(말일 포함 7일: lastDay − day ≤ 6)인가 — v79부터 단추는 [월말 마감 · 재고조사] 하나(updateStocktakeBtn은 안전하게 no-op) */
   function isStocktakeWeek(date) {
     const s = normalizeISODate(date || App.date);
     if (!s) return false;
@@ -16895,8 +16894,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       if (f) importLedgerFile(f);
     });
     $('#btnCloseMonth').addEventListener('click', openMonthClose);
-    /* v77 — 📋 재고조사 시트 (그 달 마지막 주에만 보인다) → 월말 마감 창(맨 위 조사 시트 인쇄·엑셀) */
-    $('#btnStocktakeSheet').addEventListener('click', openMonthClose);
+    /* v79 — 재고조사 시트 단추를 [월말 마감 · 재고조사] 하나로 합쳤다(창 안 맨 위 조사 시트 인쇄·엑셀) */
     /* 🚦 포장재 신호등 기준 · 폐기예정 — 품목별 기준 숫자 수정 + 파란 구역 내리기 */
     $('#btnPackRules').addEventListener('click', () => openPackRules());
     $('#btnXlsMonth').addEventListener('click', openMonthXlsChoice);
