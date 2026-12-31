@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v77">
+<meta name="app-version" content="v78">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -5395,7 +5395,10 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       if (base !== null) return base + move + acc;
       acc += move;
     }
-    return 0;
+    /* v78 (2026-12-31) — 기초 스냅샷(packOpenFixed·packStock)에 없는 신규 포장재는
+       기초값 없이 그 뒤 날짜들의 움직임 합계(acc)가 곧 전일재고다. 예전엔 여기서 0 을 돌려줘
+       그런 품목의 누적 입고·사용이 사라졌다. */
+    return acc;
   }
   function stockNow(name, date) {
     const map = stockMap(date);
