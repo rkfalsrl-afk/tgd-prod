@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v79">
+<meta name="app-version" content="v80">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -11383,11 +11383,28 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
   }
   function setOrderWeekBase(base) {
     const b = weekMondayOf(base || defaultOrderBase());
+    /* v80 — 다른 주 기준일로 바꾸면 열려 있던 저장본(App.reqDoc)에서 빠져나와 그 주 계산값으로 바로 바꾼다.
+       저장본 목록(reqSaved)은 지우지 않고 그대로 둔다. 기기·시트의 activeDocId 도 비워
+       새로고침·구글 시트 동기화 뒤에 옛 저장본이 다시 열리지 않게 한다. 같은 주 안의 날짜 변경이면 그대로 둔다. */
+    const doc = App.reqDoc;
+    const docOtherWeek = !!(doc && (!doc.base || weekMondayOf(doc.base) !== b));
+    if (docOtherWeek) App.reqDoc = null;
+    try {
+      const st = weekStore();
+      let dirty = false;
+      if (docOtherWeek && st.activeDocId !== '') { st.activeDocId = ''; dirty = true; }
+      if (!App.reqDoc && st.activeDocId) {
+        const ad = Array.isArray(st.reqSaved) ? st.reqSaved.find(d => d && d.id === st.activeDocId) : null;
+        if (!ad || !ad.base || weekMondayOf(ad.base) !== b) { st.activeDocId = ''; dirty = true; }
+      }
+      if (dirty) localStorage.setItem(LS.orderWeek, JSON.stringify(st));
+    } catch (e) { /* 무시 */ }
     App.orderWeek = normalizeWeekPlan(weekStore()[b] || blankWeekPlan(b));
     App.orderWeek.base = b;
     saveWeekPlan(App.orderWeek);
     App.orderResult = null;
     renderOrder();
+    if (docOtherWeek) toast('기준일을 바꿔 새 계산값으로 채웠습니다 — 이전 저장본은 저장된 발주서 목록에 그대로 있습니다.');
   }
 
   function weekRows(day, cat) {
@@ -12806,19 +12823,21 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     } catch (e) { /* 무시 */ }
     reqPushSoon();
     closeModal();
-    renderOrderReq();
+    renderOrder();      /* v80 — 불러온 발주서의 기준 주에 맞춰 위쪽 기준일·주간표도 같이 그린다 */
     const bar = $('#orderReqEditingBar');
     if (bar && bar.scrollIntoView) { try { bar.scrollIntoView({ block: 'nearest' }); } catch (e) { /* 무시 */ } }
     toast(`${d.writeDate ? monthDay(d.writeDate) + ' ' : ''}발주서를 불러왔습니다 — 수량·날짜를 고친 뒤 [발주서 저장]을 누르세요.`);
     return App.reqDoc;
   }
-  /* 새로 작성 — 저장본에서 빠져나와 계산값으로 새로 채운다 */
+  /* 새로 작성 — 저장본에서 빠져나와 계산값으로 새로 채운다.
+     v80 — 지금 위쪽에 골라 둔 기준일(주)을 그대로 유지한다(defaultOrderBase 로 되돌리지 않음) */
   function reqNewDoc() {
     App.reqDoc = null;
     try {
       const st = weekStore();
       st.activeDocId = '';
-      const nb = defaultOrderBase();
+      const cur = App.orderWeek && App.orderWeek.base;
+      const nb = (cur && /^\d{4}-\d{2}-\d{2}$/.test(cur)) ? weekMondayOf(cur) : defaultOrderBase();
       st.activeBase = nb;
       App.orderWeek = normalizeWeekPlan(st[nb] || blankWeekPlan(nb));
       App.orderWeek.base = nb;
@@ -12830,6 +12849,8 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     w.write = todayISO();
     w.in = '';
     reqSaveStore();
+    if (reqPushTimer) { clearTimeout(reqPushTimer); reqPushTimer = 0; }
+    try { reqPushWeek(); } catch (e) { /* 무시 */ }   /* activeDocId='' 를 구글 시트에도 바로 올린다 */
     renderOrder();
     toast('새 발주서로 바꿨습니다 — 계산값으로 새로 채웠습니다.');
     return null;
