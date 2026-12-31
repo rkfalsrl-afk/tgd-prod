@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v81">
+<meta name="app-version" content="v82">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -2002,6 +2002,53 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
   #printArea .sheet.doc.stk .stk-sec-row{break-after:avoid;page-break-after:avoid}
   #printArea .sheet.doc.stk tr.g{break-after:avoid;page-break-after:avoid}
 }
+/* ══════════ v82 — 수불일지 본문 인라인 재고조사 시트 ══════════
+   v81까지는 [재고조사] 탭·[월말 마감 · 재고조사] 가 팝업 창을 열었다. v82는 수불일지 날짜 탭과
+   같은 자리(본문 #ledgerTable)에 수불일지 양식(연두 머리글·격자선) 그대로 재고조사 시트를 펼친다. */
+.dt-tab.stk.on{background:#fff;color:var(--brand2);border-color:#cbd5e1;box-shadow:inset 0 2px 0 var(--brand)}
+#stkInline{margin:0 0 10px}
+#stkInline .stk-bar{margin-bottom:8px}
+#stkInline .stk-filters{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px}
+#stkInline .stk-filters .seg{flex:1 1 220px}
+#stkInline .stk-wipe{min-height:30px;padding:0 9px;font-size:11.5px;font-weight:800;border-radius:8px}
+.tbl-wrap.stk-wrap{max-height:none;overflow-x:auto}
+.xls.stk-sheet{min-width:720px;border:1.6px solid #000}
+.xls.stk-sheet thead th{position:static}
+.xls.stk-sheet tr.stk-title-row th{background:#fff;font-size:15.5px;font-weight:800;letter-spacing:2px;padding:10px 8px;border-bottom:1px solid #000;text-align:center}
+.xls.stk-sheet tr.stk-date-row th{background:#fff;text-align:center;font-weight:800;font-size:11.5px;padding:4px 2px;white-space:nowrap}
+.xls.stk-sheet tr.stk-date-row td{background:#fff;text-align:left;font-weight:800;padding-left:10px}
+.xls.stk-sheet .stk-act input[type=number]{-moz-appearance:textfield;appearance:textfield}
+.xls.stk-sheet .stk-act input[type=number]::-webkit-outer-spin-button,
+.xls.stk-sheet .stk-act input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.xls.stk-sheet tr.stk-col-row th{background:#e2efda;font-size:12px;font-weight:800}
+.xls.stk-sheet tr.stk-sec-row th{background:#e2efda;text-align:left;font-size:12.5px;font-weight:800;padding:7px 10px}
+.xls.stk-sheet tr.stk-sec-row .stk-sec-n{float:right;font-weight:700;color:#365314;font-size:11.5px;font-variant-numeric:tabular-nums}
+.xls.stk-sheet tbody tr > td{font-weight:600}
+.xls.stk-sheet td.stk-no{text-align:center;color:#475569;font-variant-numeric:tabular-nums}
+.xls.stk-sheet td.stk-nm{text-align:left;line-height:1.22}
+.xls.stk-sheet td.stk-nm .st-nm{font-weight:800}
+.xls.stk-sheet td.stk-nm .st-unit{display:block;font-weight:600;font-size:10.5px;color:var(--muted)}
+.xls.stk-sheet .stk-act input[type=number]{width:100%;min-width:0;min-height:32px;padding:3px 6px;font-size:13px;font-weight:800;text-align:right;border:1px solid #cbd5e1;border-radius:6px;background:#fff;font-variant-numeric:tabular-nums}
+.xls.stk-sheet .stk-act input[type=number]:focus{border-color:#2563eb;outline:2px solid rgba(37,99,235,.25)}
+.xls.stk-sheet .cc-set{gap:4px}
+.xls.stk-sheet .cc-open{min-height:32px;padding:0 6px;font-size:11px;gap:1px}
+.xls.stk-sheet .stk-diff{font-weight:800;font-variant-numeric:tabular-nums;font-size:12.5px}
+.xls.stk-sheet .stk-diff .st-diff.diff-pos{color:var(--red)}
+.xls.stk-sheet .stk-diff .st-diff.diff-neg{color:var(--brand2)}
+.xls.stk-sheet .stk-diff .st-diff.diff-zero,.xls.stk-sheet .stk-diff .st-diff.diff-none{color:var(--muted)}
+.xls.stk-sheet td.stk-chk{text-align:center}
+.xls.stk-sheet .st-chk{width:20px;height:20px;min-height:0;padding:0;accent-color:#2563eb;cursor:pointer}
+.xls.stk-sheet td.stk-memo{padding:3px 4px}
+.xls.stk-sheet input.st-memo{width:100%;min-width:0;min-height:32px;padding:3px 6px;font-size:12px;font-weight:600;text-align:left;border:1px solid #cbd5e1;border-radius:6px;background:#fff}
+.xls.stk-sheet input.st-memo:focus{border-color:#2563eb;outline:2px solid rgba(37,99,235,.25)}
+.xls.stk-sheet tr.st-done td.stk-nm .st-nm{color:#166534}
+.xls.stk-sheet tr[data-st-row][hidden],.xls.stk-sheet tr.stk-sec-row[hidden],.xls.stk-sheet tr.cc-tr[hidden]{display:none !important}
+.xls.stk-sheet tr.cc-tr > td{background:#f8fafc;text-align:left}
+@media(max-width:520px){
+  .xls.stk-sheet{min-width:640px}
+  #stkInline .stk-bar .btn{flex:1 1 96px;min-height:34px;font-size:11.5px;padding:0 6px}
+  #stkInline .stk-filters .seg{flex:1 1 100%}
+}
 </style>
 </head>
 <body>
@@ -2203,6 +2250,35 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
         </div>
         <div class="dtabs" id="ledgerDateTabs"></div>
         <div class="section-note" id="ledgerNote"></div>
+        <!-- v82 — 인라인 재고조사 시트 조작 줄 (날짜 수불일지 화면에서는 숨김) -->
+        <div class="stk-inline" id="stkInline" hidden>
+          <div class="stk-bar">
+            <button type="button" class="btn sm primary" id="stkInSave" title="입력한 실재고·확인 체크·메모를 이 기기와 구글 시트에 임시 저장합니다"><span data-ic="save" data-ic-size="14"></span>임시 저장</button>
+            <button type="button" class="btn sm dark" id="stkInApply" title="입력한 실재고로 이 달 수불일지를 마감합니다 — 원재료는 사용일 사용량에 안분, 포장재는 그 날 재고를 실재고로 고정">마감 적용</button>
+            <button type="button" class="btn sm" id="stkInPrint" title="원재료+포장재 재고조사 시트를 A4 세로(왼쪽 펀치 20mm)로 인쇄합니다"><span data-ic="printer" data-ic-size="14"></span>조사 시트 인쇄</button>
+            <button type="button" class="btn sm" id="stkInXls" title="재고조사 시트를 엑셀(.xlsx)로 내려받습니다 — 경리·전산 대조용"><span data-ic="sheet" data-ic-size="14"></span>조사 시트 엑셀</button>
+            <button type="button" class="btn sm stk-wipe" id="stkInWipe" title="이 달에 임시 저장해 둔 재고조사 입력값을 지웁니다">임시값 지우기</button>
+          </div>
+          <div class="stk-prog">
+            <span class="stk-cnt">확인 <b id="stkInProgN">0</b> / <span id="stkInProgT">0</span></span>
+            <span class="stk-sub" id="stkInSubCnt"></span>
+            <span class="stk-draft" id="stkInDraft">임시 저장 없음</span>
+          </div>
+          <div class="stk-filters">
+            <div class="seg sm" id="stkInKind" role="group" aria-label="구역 선택">
+              <button type="button" class="seg-b on" data-st-kind="all">전체</button>
+              <button type="button" class="seg-b" data-st-kind="material">원재료</button>
+              <button type="button" class="seg-b" data-st-kind="pack">포장재</button>
+            </div>
+            <div class="seg sm sub" id="stkInFilter" role="group" aria-label="상태 필터">
+              <button type="button" class="seg-b on" data-st-filter="all">전체</button>
+              <button type="button" class="seg-b" data-st-filter="unchecked">미확인</button>
+              <button type="button" class="seg-b" data-st-filter="checked">확인됨</button>
+              <button type="button" class="seg-b" data-st-filter="edited">수정됨</button>
+            </div>
+          </div>
+          <div class="stk-empty" id="stkInEmpty" hidden>이 필터에 맞는 품목이 없습니다.</div>
+        </div>
         <div class="panel-b tight">
           <div class="tbl-wrap scroll-y"><table class="xls screen lg-screen" id="ledgerTable"></table></div>
         </div>
@@ -2457,7 +2533,9 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     /* 위 3가지(명단·주간 발주 계획·추가 품목)를 구글 시트와 맞추기 위한 이 기기 쪽 기록 시각 */
     auxMeta: 'sp_aux_meta',
     /* 로그인 만료 시각(ms) — 앱의 [30일 연장] 띠가 남은 날짜를 세는 데 쓴다 */
-    tokenExp: 'sp_token_exp'
+    tokenExp: 'sp_token_exp',
+    /* v82 — 재고조사 임시 저장 묶음(월별) — 구글 시트 aux:stocktakeDraft 와 똑같은 모양 { 'YYYY-MM': draft } */
+    stocktakeDraft: 'sp_stocktake_draft'
   };
   /* 총원 기본값 — 새 일보는 12명에서 시작한다. [수정]으로 다른 숫자를 확정하면 그 값이 이 기기에 남는다. */
   const DEFAULT_TOTAL_PEOPLE = '12';
@@ -2523,7 +2601,11 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     /* 📦 수불일지 날짜 탭 (v40) — [+ 날짜 추가]로 이번에 연 날(저장 전까지는 이 화면에서만)과
        [전체 날짜 보기] 상태. 둘 다 파일에 남기지 않고, 저장한 날은 rec.saved 로 시트에 남는다. */
     addedDates: [],
-    ledgerAll: false
+    ledgerAll: false,
+    /* v82 — 수불일지 본문 보기: 'day'(그 날짜 수불일지) | 'stocktake'(그 달 재고조사 시트 인라인).
+       날짜 탭(12.30·12.31…)을 누르면 'day' 로 돌아오고 [재고조사] 탭·[월말 마감 · 재고조사] 는 'stocktake' 로 바꾼다. */
+    ledgerView: 'day',
+    stk: null            // v82 — 인라인 재고조사 화면 상태 (stkState() 가 만든다)
   };
 
   /* 발주서 메모 1~4 — 날짜별로 이 기기에만 저장 (서버 스키마 건드리지 않음) */
@@ -2553,7 +2635,9 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
                      closePack: 'closePackageWeight', iceSet: 'iceSettings',
                      /* v46 — [📦 입고 확인] 반영 표시 · 발주서 메모 1~4 · 생산일보 시트 순서도
                         기기끼리 같이 쓴다 (폰에서 반영한 입고를 PC가 또 더하지 않게) */
-                     orderReceived: 'orderReceived', orderMemo: 'orderMemos', pickOrder: 'pickOrder' };
+                     orderReceived: 'orderReceived', orderMemo: 'orderMemos', pickOrder: 'pickOrder',
+                     /* v82 — 월별 재고조사 임시 저장 (Code.gs 수정 0건 — 기존 saveAux/getAux 그대로) */
+                     stocktakeDraft: 'stocktakeDraft' };
   function readAuxMeta() {
     try { const v = JSON.parse(localStorage.getItem(LS.auxMeta) || '{}'); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; }
   }
@@ -2576,11 +2660,12 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     const at = new Date().toISOString();
     markAuxSaved(key, at);
     try {
-      Promise.resolve(api('saveAux', { key: AUX_KEYS[key], value: val, updatedAt: at }))
+      /* v82 — 저장 성공/실패를 부른 쪽이 알 수 있게 { ok } 로 풀리는 약속을 돌려준다 (전에는 아무것도 안 돌려줬다) */
+      return Promise.resolve(api('saveAux', { key: AUX_KEYS[key], value: val, updatedAt: at }))
         /* 서버가 준 저장 시각으로 이 기기 기록을 맞춰 둔다 — 다음 로그인에 괜히 '서버가 더 새 값'으로 보이지 않게 */
-        .then(res => { if (res && res.aux && res.aux.updatedAt) markAuxSaved(key, res.aux.updatedAt); })
-        .catch(() => { /* 오프라인이면 다음에 다시 올린다 */ });
-    } catch (e) { /* 주소가 없으면 이 기기에만 둔다 */ }
+        .then(res => { if (res && res.aux && res.aux.updatedAt) markAuxSaved(key, res.aux.updatedAt); return { ok: true, res: res }; })
+        .catch(err => ({ ok: false, error: err }));      /* 오프라인이면 다음에 다시 올린다 */
+    } catch (e) { return Promise.resolve({ ok: false, error: e }); }   /* 주소가 없으면 이 기기에만 둔다 */
   }
   /* 서버에 더 새 값이 있으면 이 기기 값을 그것으로 바꾼다 — 폰에서 고친 명단이 노트북에도 오게 */
   function syncAuxFromServer(aux) {
@@ -2588,6 +2673,9 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     if (!aux || typeof aux !== 'object') return adopted;
     const meta = readAuxMeta();
     Object.keys(AUX_KEYS).forEach(key => {
+      /* v82 — 재고조사 임시 저장(stocktakeDraft)은 달(YYYY-MM)별 savedAt 을 비교해야 하므로
+         여기서 통째로 갈아치우지 않고 mergeStocktakeFromServer() 가 따로 맞춘다 */
+      if (key === 'stocktakeDraft') return;
       const entry = aux[AUX_KEYS[key]];
       if (!entry || entry.value === undefined || entry.value === null) {
         /* 서버에 아직 없으면 이 기기 값을 올려 둔다 (앱을 처음 연결한 경우) */
@@ -3468,7 +3556,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     /* 구글 시트에 더 새 명단·주간 발주표가 있어 이 기기 값을 바꿨을 때만 알려 준다 */
     const adopted = App._auxAdopted || [];
     if (adopted.length && !App.mock) {
-      const say = adopted.map(k => (k === 'staff' ? '직원 명단' : k === 'orderWeek' ? '주간 발주 계획·발주서' : '발주서 추가 품목'));
+      const say = adopted.map(k => (k === 'staff' ? '직원 명단' : k === 'orderWeek' ? '주간 발주 계획·발주서' : k === 'stocktakeDraft' ? '재고조사 임시 저장값' : '발주서 추가 품목'));
       toast('구글 시트에서 ' + say.join(' · ') + '을(를) 불러왔습니다.');
     }
     App._auxAdopted = [];
@@ -3492,6 +3580,11 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     if (!App.state || !App.state.products) throw new Error('데이터를 불러오지 못했습니다.');
     /* 1) 구글 시트에 더 새 값이 있으면 이 기기 값(명단·주간 발주 계획·추가 품목)을 그것으로 바꾼다 */
     App._auxAdopted = syncAuxFromServer(App.state.aux || {});
+    /* 1-a) v82 — 재고조사 임시 저장은 달별 savedAt 을 비교해 더 새 쪽을 채택 · 옛 날짜별 키를 달별 키로 흡수 */
+    try {
+      migrateLegacyStocktakeDrafts();
+      if (mergeStocktakeFromServer(App.state.aux || {})) App._auxAdopted.push('stocktakeDraft');
+    } catch (e) { console.error('재고조사 임시 저장 병합 오류', e); }
     /* 1-b) 아직 못 올린 품목 기본 스펙(이 기기에만 있는 값)을 다시 올린다 */
     syncPendingItemSpecs();
     /* 1-c) 아직 못 올린 포장재 신호등 기준·폐기예정(이 기기에만 있는 값)도 다시 올린다 */
@@ -8337,11 +8430,12 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     const all = !!App.ledgerAll;
     const dates = ledgerTabDates(App.date);
     const recN = ledgerRecordDayCount(App.date);
+    const inStk = App.ledgerView === 'stocktake';      /* v82 — 인라인 재고조사 보기일 때 */
     let tabs = '';
     dates.forEach(iso => {
       const d = Number(iso.slice(8, 10));
       const w = weekday(iso);
-      const on = iso === App.date;
+      const on = !inStk && iso === App.date;
       const has = ledgerHasRecord(iso);
       const extra = ledgerTabIsExtra(iso);
       const cls = 'dt-tab' + (on ? ' on' : '') + (w === '일' ? ' sun' : w === '토' ? ' sat' : '') + (extra ? ' add' : '');
@@ -8352,11 +8446,10 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
         `</button>`;
     });
     const hint = (!all && !recN) ? `<span class="dt-hint">이 달 기록 있는 날 없음 — [+ 날짜 추가]</span>` : '';
-    /* v81 — 날짜 탭 맨 뒤(▶ 앞)에 [재고조사] 시트 탭 — 그 달 재고조사 시트를 연다.
-       누르면 지금 보고 있는 날짜(App.date) 기준으로 월말 마감·재고조사 창을 바로 연다
-       (월간 엑셀의 재고조사 시트·기존 [월말 마감 · 재고조사] 버튼과 같은 기준일). */
+    /* v82 — 날짜 탭 맨 뒤(▶ 앞)에 [재고조사] 시트 탭 — 누르면 팝업 없이 본문 자리에 그 달 재고조사 시트를 펼친다.
+       날짜 탭과 똑같이 .on(파란 활성 표시)으로 표시되고, 다른 날짜 탭을 누르면 날짜 수불일지로 돌아간다. */
     const mdTab = monthDays(App.date);
-    const stkTab = `<button type="button" class="dt-tab stk" data-dt-stocktake` +
+    const stkTab = `<button type="button" class="dt-tab stk${inStk ? ' on' : ''}" data-dt-stocktake role="tab" aria-selected="${inStk ? 'true' : 'false'}"` +
       ` title="${esc(`${mdTab.y}년 ${mdTab.m}월 재고조사 시트 — 월말 실재고를 넣고 조사 시트 인쇄·엑셀을 받습니다 (기준일 ${dateLabel(App.date)})`)}"` +
       ` aria-label="${esc(`${mdTab.m}월 재고조사 시트`)}">${ic('clipboardcheck', 12)}재고조사</button>`;
     el.innerHTML = `<div class="dt-bar v40">` +
@@ -8521,6 +8614,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       try { localStorage.setItem(LS.date, d); } catch (e) { /* 무시 */ }
       App.orderResult = null;
     }
+    App.ledgerView = 'day';      /* v82 — 날짜를 옮기면 그 날짜 수불일지 보기로 돌아온다 */
     renderAll();
   }
 
@@ -8528,6 +8622,11 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     renderDateLabels();
     updateStocktakeBtn();
     renderLedgerDateTabs();
+    if (App.ledgerView === 'stocktake') { renderLedgerStocktake(); renderLedgerSide(); return; }
+    const stkBarOff = $('#stkInline');
+    if (stkBarOff) stkBarOff.hidden = true;
+    const lgTbl = $('#ledgerTable');
+    if (lgTbl) { lgTbl.classList.remove('stk-sheet'); if (lgTbl.parentElement) lgTbl.parentElement.classList.remove('stk-wrap'); }
     const { rows, rec, prevDate } = ledgerRows(App.date);
     const g = usageByGroup(App.date);
     const isClosed = !!rec.closed;
@@ -8576,7 +8675,14 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       </tr>`).join('') : '';
 
     $('#ledgerTable').innerHTML = head + '<tbody>' + body + packHtml + '</tbody>';
+    renderLedgerSide();
+  }
 
+  /* 수불일지 오른쪽 '오늘의 요약' · 모나카과자 투입 · 원료명 통일 — 날짜 보기·재고조사 보기 둘 다 그대로 그린다 */
+  function renderLedgerSide() {
+    const { rows } = ledgerRows(App.date);
+    const packs = packRows(App.date);
+    const g = usageByGroup(App.date);
     /* 원료 사용 합계는 kg 단위 원료만 — 낱개(ea)로 세는 원료(사입 과자 등)는 섞이면 안 된다 */
     const totalUse = rows.filter(r => !r.ea).reduce((s, r) => s + r.usage, 0);
     const lowRows = rows.filter(r => r.stock <= 0);
@@ -14923,8 +15029,9 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       </tr>
       <tr class="cc-tr" data-cc-row="${esc(r.name)}" hidden><td colspan="4">${closeCalcHtml(r, pu, pkg)}</td></tr>`;
   }
-  /* 합계 계산 — write=true 면 월말 실재고 칸에도 바로 넣는다(숫자를 치는 즉시) */
-  function ccCalc(panel, write) {
+  /* 합계 계산 — write=true 면 월말 실재고 칸에도 바로 넣는다(숫자를 치는 즉시).
+     v82 — target(상태 객체)을 주면 인라인 재고조사 상태(App.stk)에 basis 를 남긴다 (옛 호출은 App.closing) */
+  function ccCalc(panel, write, target) {
     const g = (sel) => panel.querySelector(sel);
     const unit = panel.dataset.ccUnit || '포';
     const n = num(g('[data-cc-n]') ? g('[data-cc-n]').value : 0);
@@ -14948,9 +15055,10 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     if (g('[data-cc-basistx]')) g('[data-cc-basistx]').textContent = basis ? `내역 ${basis}` : '';
     panel.dataset.ccBasis = basis;
     if (write) {
-      if (App.closing) { App.closing.basis = App.closing.basis || {}; App.closing.basis[panel.dataset.ccPanel] = basis; }
+      const tgt = target || App.closing;
+      if (tgt) { tgt.basis = tgt.basis || {}; if (basis) tgt.basis[panel.dataset.ccPanel] = basis; else delete tgt.basis[panel.dataset.ccPanel]; }
       const tr = panel.closest('tr');
-      const inp = tr && tr.previousElementSibling ? tr.previousElementSibling.querySelector('[data-close-set]') : null;
+      const inp = tr && tr.previousElementSibling ? tr.previousElementSibling.querySelector('[data-close-set],[data-st-set]') : null;
       if (inp) {
         inp.value = total > 0 ? String(total) : '';
         inp.dispatchEvent(new Event('input', { bubbles: true }));
@@ -14960,18 +15068,21 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
   }
 
   /* ═══════════════════════════════════════════════════════════════════
-     📋 재고조사 시트 (v77 · 2026-12-30)
-     · 월말 마감 창 맨 위 [📋 조사 시트 인쇄] · [📊 조사 시트 엑셀] —
-       원재료(ledgerRows) + 포장재(packRows)를 한 장으로 뽑아 현장에서 펜으로 적고
-       경리·전산과 대조한다. 이미 입력해 둔 실재고·확인 체크·메모는 채워서 나가고,
-       미입력 품목은 빈칸으로 나간다.
-     · 입력한 실재고·확인 체크·메모·합산 내역은 날짜별로 이 기기에 임시 저장
-       (localStorage `sp_stocktake_draft_{YYYY-MM-DD}`) — 창을 닫거나 앱을 다시 열어도 복원.
-     · [적용]하면 원재료는 기존 안분(planCloseStock) 그대로, 포장재는 그 날 packFixed 로
-       고정해 다음 날 전일재고(prevPackStock)로 이어진다. 임시 저장은 자동으로 정리.
-     · 수불일지 상단 [📋 재고조사 시트] 단추는 그 달 마지막 주(말일 포함 7일)에만 보인다. */
-  const ST_DRAFT_PREFIX = 'sp_stocktake_draft_';
-  const stDraftKey = (date) => ST_DRAFT_PREFIX + date;
+     📋 재고조사 시트 (v77 · 2026-12-30 → v82 · 2026-12-31 인라인·월별 동기화)
+     · v82 — 수불일지 날짜 탭 바로 뒤 [재고조사] 탭(또는 [월말 마감 · 재고조사])을 누르면
+       팝업이 아니라 수불일지 본문 자리(#ledgerTable)에 수불일지와 같은 양식으로 펼쳐진다.
+     · 임시 저장은 달 단위(YYYY-MM)다 — localStorage `sp_stocktake_draft_ym_{YYYY-MM}` 에
+       기기 저장 + 구글 시트 aux:stocktakeDraft (`{ 'YYYY-MM': draft }`) 에 폰·PC 공용 저장.
+       그래서 12.23에서 넣고 12.31(재고조사)을 열어도 같은 2026-12 임시값이 살아 있다.
+     · 입력하는 동안(실사수량·확인·메모·합산) 800ms 디바운스로 기기 저장, 2.5초 디바운스로
+       구글 시트 저장. 입력 중인 칸은 다시 그리지 않는다 (커서·글자 보호).
+     · [임시값 지우기] 는 그 달 임시 저장만 지우고 시트의 빈 값을 올려 다른 기기에서도 지운다.
+     · [마감 적용] 은 기존 안분(planCloseStock)·포장재 packFixed 고정(applyCloseStock) 그대로. */
+  const ST_YM_PREFIX = 'sp_stocktake_draft_ym_';         /* v82 — 달별 임시 저장 (localStorage) */
+  const ST_SYNC_KEY = 'sp_stocktake_draft_sync';         /* 달별 시트 동기화 상태 { ym: {state, at} } */
+  const stYmOf = (date) => String(date || App.date || '').slice(0, 7);
+  const stYmKey = (ym) => ST_YM_PREFIX + ym;
+  const stDraftKey = (date) => stYmKey(stYmOf(date));   /* 옛 이름 그대로 — 이제 달별 키를 돌려준다 */
   const stKeyOf = (kind, name) => kind + '|' + name;
   const stIsObj = (x) => !!(x && typeof x === 'object' && !Array.isArray(x));
   const stCleanMap = (o, keepTruthy) => {
@@ -14984,15 +15095,89 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     });
     return out;
   };
-  function readStocktakeDraft(date) {
+  const stkUserName = () => { const u = App.user || {}; return String(u.name || u.label || ''); };
+  function normalizeStkDraft(o, ym) {
+    return { v: 2, ym: ym, baseDate: String(o.baseDate || o.date || ''),
+      inputs: stCleanMap(o.inputs), packInputs: stCleanMap(o.packInputs),
+      checks: stCleanMap(o.checks, true), memos: stCleanMap(o.memos), basis: stCleanMap(o.basis),
+      savedAt: num(o.savedAt, 0), savedBy: String(o.savedBy || '') };
+  }
+  function stAllYmKeys() {
+    const out = [];
     try {
-      const raw = localStorage.getItem(stDraftKey(date));
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.indexOf(ST_YM_PREFIX) === 0) out.push(k.slice(ST_YM_PREFIX.length));
+      }
+    } catch (e) { /* 무시 */ }
+    return out;
+  }
+  /* aux:stocktakeDraft 로 올릴 묶음 모양 — 이 기기의 달별 임시 저장 전부 { 'YYYY-MM': draft } */
+  function stAggBuild() {
+    const out = {};
+    stAllYmKeys().forEach(ym => {
+      try {
+        const o = JSON.parse(localStorage.getItem(stYmKey(ym)) || 'null');
+        if (stIsObj(o) && stocktakeHasValue(o)) out[ym] = normalizeStkDraft(o, ym);
+      } catch (e) { /* 무시 */ }
+    });
+    try { localStorage.setItem(LS.stocktakeDraft, JSON.stringify(out)); } catch (e) { /* 무시 */ }
+    return out;
+  }
+  function stAggPut(ym, draft) {
+    let map = {};
+    try { const v = JSON.parse(localStorage.getItem(LS.stocktakeDraft) || '{}'); if (stIsObj(v)) map = v; } catch (e) { map = {}; }
+    if (draft) map[ym] = draft; else delete map[ym];
+    try { localStorage.setItem(LS.stocktakeDraft, JSON.stringify(map)); } catch (e) { /* 무시 */ }
+    return map;
+  }
+  function stkSyncGet(ym) {
+    try { const m = JSON.parse(localStorage.getItem(ST_SYNC_KEY) || '{}'); return (stIsObj(m) && stIsObj(m[ym])) ? m[ym] : null; } catch (e) { return null; }
+  }
+  function stkSyncSet(ym, state, at) {
+    try {
+      let m = {};
+      try { const v = JSON.parse(localStorage.getItem(ST_SYNC_KEY) || '{}'); if (stIsObj(v)) m = v; } catch (e) { m = {}; }
+      m[ym] = { state: state, at: at || 0 };
+      localStorage.setItem(ST_SYNC_KEY, JSON.stringify(m));
+    } catch (e) { /* 무시 */ }
+  }
+  /* 옛 날짜별 임시 저장(sp_stocktake_draft_YYYY-MM-DD)을 달별 키로 흡수 — 앱을 올려도 입력값이 날아가지 않게 */
+  function migrateLegacyStocktakeDrafts() {
+    let n = 0;
+    const legs = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        const m = k && k.match(/^sp_stocktake_draft_(\d{4}-\d{2}-\d{2})$/);
+        if (m) legs.push({ key: k, date: m[1], ym: m[1].slice(0, 7) });
+      }
+    } catch (e) { return 0; }
+    legs.forEach(L => {
+      let o = null;
+      try { o = JSON.parse(localStorage.getItem(L.key) || 'null'); } catch (e) { o = null; }
+      const at = o ? num(o.savedAt, 0) : 0;
+      let cur = null;
+      try { cur = JSON.parse(localStorage.getItem(stYmKey(L.ym)) || 'null'); } catch (e) { cur = null; }
+      const curAt = stIsObj(cur) ? num(cur.savedAt, 0) : 0;
+      if (stIsObj(o) && stocktakeHasValue(o) && (at || 0) >= curAt) {
+        const draft = normalizeStkDraft(Object.assign({}, o, { baseDate: L.date, savedAt: at || Date.now() }), L.ym);
+        try { localStorage.setItem(stYmKey(L.ym), JSON.stringify(draft)); n++; } catch (e) { /* 무시 */ }
+      }
+      try { localStorage.removeItem(L.key); } catch (e) { /* 무시 */ }
+    });
+    if (n) stAggBuild();
+    return n;
+  }
+  function readStocktakeDraft(date) {
+    const ym = stYmOf(date);
+    try {
+      let raw = localStorage.getItem(stYmKey(ym));
+      if (!raw) { migrateLegacyStocktakeDrafts(); raw = localStorage.getItem(stYmKey(ym)); }
       if (!raw) return null;
       const o = JSON.parse(raw);
       if (!stIsObj(o)) return null;
-      return { inputs: stCleanMap(o.inputs), packInputs: stCleanMap(o.packInputs),
-               checks: stCleanMap(o.checks, true), memos: stCleanMap(o.memos),
-               basis: stCleanMap(o.basis), savedAt: num(o.savedAt, 0) };
+      return normalizeStkDraft(o, ym);
     } catch (e) { return null; }
   }
   function stocktakeHasValue(st) {
@@ -15001,18 +15186,83 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     return any(st.inputs) || any(st.packInputs) || any(st.checks, v => !!v) || any(st.memos);
   }
   function clearStocktakeDraft(date) {
-    try { localStorage.removeItem(stDraftKey(date || App.date)); } catch (e) { /* 무시 */ }
-  }
-  function writeStocktakeDraft(date, st) {
-    if (!st || !stocktakeHasValue(st)) { clearStocktakeDraft(date); return 0; }
-    const at = Date.now();
+    const day = date || App.date;
+    const ym = stYmOf(day);
+    try { localStorage.removeItem(stYmKey(ym)); } catch (e) { /* 무시 */ }
     try {
-      localStorage.setItem(stDraftKey(date), JSON.stringify({
-        v: 1, date: date, inputs: stCleanMap(st.inputs), packInputs: stCleanMap(st.packInputs),
-        checks: stCleanMap(st.checks, true), memos: stCleanMap(st.memos), basis: stCleanMap(st.basis), savedAt: at
-      }));
-      return at;
-    } catch (e) { return 0; }
+      for (let i = localStorage.length - 1; i >= 0; i--) {
+        const k = localStorage.key(i);
+        const m = k && k.match(/^sp_stocktake_draft_(\d{4}-\d{2})-\d{2}$/);
+        if (m && m[1] === ym) localStorage.removeItem(k);
+      }
+    } catch (e) { /* 무시 */ }
+    stAggPut(ym, null);
+    stkSyncSet(ym, 'pending', 0);
+  }
+  /* 달별 임시 저장 쓰기 — localStorage `sp_stocktake_draft_ym_{YYYY-MM}` + aux 묶음(LS.stocktakeDraft) 맞춤.
+     구글 시트로 올리는 건 pushAux('stocktakeDraft') — 부르는 쪽이 따로 한다. */
+  function writeStocktakeDraft(date, st, atOpt) {
+    const day = date || (st && st.day) || App.date;
+    const ym = stYmOf(day);
+    if (!st || !stocktakeHasValue(st)) { clearStocktakeDraft(day); return 0; }
+    const at = atOpt || Date.now();
+    const draft = { v: 2, ym: ym, baseDate: day,
+      inputs: stCleanMap(st.inputs), packInputs: stCleanMap(st.packInputs),
+      checks: stCleanMap(st.checks, true), memos: stCleanMap(st.memos), basis: stCleanMap(st.basis),
+      savedAt: at, savedBy: stkUserName() };
+    try { localStorage.setItem(stYmKey(ym), JSON.stringify(draft)); } catch (e) { return 0; }
+    stAggPut(ym, draft);
+    return at;
+  }
+  /* 구글 시트(aux:stocktakeDraft) 값을 이 기기에 합친다 — 달별 savedAt 비교로 더 새 쪽 채택.
+     · 서버가 더 새 달 → 이 기기에 복사 (새 기기·새로고침 뒤 100% 복원)
+     · 이 기기가 더 새 달 → 서버로 다시 올림
+     · 서버가 그 달을 비웠고(updatedAt 이 더 새) → 이 기기의 옛 임시값을 지움 */
+  function mergeStocktakeFromServer(aux) {
+    const entry = aux && aux[AUX_KEYS.stocktakeDraft];
+    const serverMap = (entry && stIsObj(entry.value)) ? entry.value : null;
+    const entryAt = entry ? (Date.parse(entry.updatedAt || '') || 0) : 0;
+    const localMap = {};
+    stAllYmKeys().forEach(ym => {
+      try {
+        const o = JSON.parse(localStorage.getItem(stYmKey(ym)) || 'null');
+        if (stIsObj(o) && stocktakeHasValue(o)) localMap[ym] = normalizeStkDraft(o, ym);
+      } catch (e) { /* 무시 */ }
+    });
+    const yms = {};
+    Object.keys(serverMap || {}).forEach(y => { yms[y] = 1; });
+    Object.keys(localMap).forEach(y => { yms[y] = 1; });
+    let adopted = false, needPush = false;
+    Object.keys(yms).forEach(ym => {
+      const sRaw = serverMap ? serverMap[ym] : null;
+      const s = stIsObj(sRaw) ? normalizeStkDraft(sRaw, ym) : null;
+      const hasS = !!(s && stocktakeHasValue(s));
+      const l = localMap[ym] || null;
+      const sAt = hasS ? num(s.savedAt, 0) : 0;
+      const lAt = l ? num(l.savedAt, 0) : 0;
+      if (hasS && (!l || sAt > lAt)) {
+        try { localStorage.setItem(stYmKey(ym), JSON.stringify(s)); } catch (e) { /* 무시 */ }
+        stkSyncSet(ym, 'saved', entryAt || sAt);
+        adopted = true;
+      } else if (l && lAt > sAt) {
+        needPush = true;                         /* 이 기기가 더 새 값 — 서버를 맞춘다 */
+      } else if (l && hasS) {
+        if (entryAt) stkSyncSet(ym, 'saved', entryAt);
+      } else if (l && !hasS) {
+        if (entryAt > lAt) {
+          try { localStorage.removeItem(stYmKey(ym)); } catch (e) { /* 무시 */ }   /* 다른 기기가 임시값을 지웠다 */
+          stkSyncSet(ym, 'pending', 0);
+          adopted = true;
+        } else {
+          needPush = true;
+        }
+      }
+    });
+    stAggBuild();
+    if (needPush) { try { pushAux('stocktakeDraft'); } catch (e) { /* 무시 */ } }
+    else if (entry && entry.updatedAt) markAuxSaved('stocktakeDraft', entry.updatedAt);
+    if (adopted) App.stk = null;      /* 화면 상태는 다음에 열 때 새 값으로 다시 만든다 */
+    return adopted;
   }
   /* 기준일의 재고조사 상태 — 저장값(실사 고정·확인·메모) 위에 임시 저장값을 덮는다.
      noDraft=true 면 임시 저장을 빼고 저장값만. */
@@ -15592,11 +15842,12 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     renderRows();
   }
 
-  async function applyCloseStock() {
-    const st = App.closing;
+  async function applyCloseStock(stateArg) {
+    /* v82 — 인라인 재고조사 화면(App.stk)에서도 부를 수 있게 상태를 인자로 받는다 (옛 호출은 App.closing) */
+    const st = (stateArg && stateArg.inputs) ? stateArg : App.closing;
     const plan = st && st.plan;
     const pplan = st && st.packPlan;
-    if (!plan && !pplan) { toast('먼저 [미리보기]를 눌러 주세요.', true); return; }
+    if (!plan && !pplan) { toast('먼저 마감을 계산해 주세요.', true); return; }
     const targets = [];
     const byDate = {};
     let itemN = 0, dayN = 0;
@@ -15667,6 +15918,10 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       });
       clearStocktakeDraft(day);
       closeModal();
+      /* v82 — 재고조사 화면 상태를 비우고 그 날짜 수불일지로 돌아간다 · 지운 임시값을 시트에도 알린다 */
+      App.stk = null;
+      App.ledgerView = 'day';
+      try { stAggBuild(); pushAux('stocktakeDraft'); } catch (e2) { /* 무시 */ }
       renderLedger(); renderOrder();
       const head = [];
       if (itemN) head.push(`원재료 ${itemN}종의 사용량을 ${dayN}일치에 나눠 맞췄습니다`);
@@ -15678,6 +15933,440 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
         toast(`${head.join(' · ')} — 마감일 재고 = 입력한 실재고 · 임시 저장값을 정리했습니다`);
       }
     } catch (e) { if (btn) btn.disabled = false; toast(e.message, true); }
+  }
+
+/* ═══════════════════════════════════════════════════════════════════
+     v82 — 인라인 재고조사 시트 (팝업 → 수불일지 본문 자리)
+     · App.ledgerView = 'stocktake' 이면 renderLedger() 가 이 화면을 #ledgerTable 에 그린다.
+     · 상태(App.stk)는 달(YYYY-MM) 임시 저장 + 그 날짜 저장값(실사 고정·rec.stk)으로 만든다.
+     · 입력 중에는 표를 다시 그리지 않는다 — 그 줄의 차이·진행률만 고치고, 800ms 뒤 기기 저장,
+       2.5초 뒤 구글 시트(aux:stocktakeDraft) 저장. (커서·글자 보호) */
+  let _stkLocalTimer = 0, _stkPushTimer = 0;
+  function stkCancelTimers() {
+    if (_stkLocalTimer) { clearTimeout(_stkLocalTimer); _stkLocalTimer = 0; }
+    if (_stkPushTimer) { clearTimeout(_stkPushTimer); _stkPushTimer = 0; }
+  }
+  function newStkState() {
+    const day = App.date, ym = stYmOf(day);
+    const saved = stocktakeStateOf(day, true);
+    const st = { ym: ym, day: day, baseDate: day,
+      inputs: saved.inputs, packInputs: saved.packInputs, checks: saved.checks, memos: saved.memos,
+      basis: Object.assign({}, saved.basis || {}),
+      kind: 'all', filter: 'all', plan: null, packPlan: null,
+      draftAt: 0, restored: false, ccOpen: {}, base: null,
+      syncState: '', syncAt: 0, dirtyLocal: false };
+    const d = readStocktakeDraft(day);
+    if (d && stocktakeHasValue(d)) {
+      st.inputs = Object.assign({}, d.inputs); st.packInputs = Object.assign({}, d.packInputs);
+      st.checks = Object.assign({}, d.checks); st.memos = Object.assign({}, d.memos);
+      st.basis = Object.assign({}, st.basis, d.basis);
+      st.draftAt = d.savedAt; st.restored = true;
+    }
+    const sy = stkSyncGet(ym);
+    if (sy) { st.syncState = sy.state || ''; st.syncAt = sy.at || 0; }
+    return st;
+  }
+  function stkState() {
+    const ym = stYmOf(App.date);
+    if (!App.stk || App.stk.ym !== ym) {
+      if (App.stk && App.stk.dirtyLocal) { stkCancelTimers(); const old = App.stk; writeStocktakeDraft(old.day, old); old.dirtyLocal = false; }
+      App.stk = newStkState();
+    } else if (App.stk.day !== App.date) {
+      /* 같은 달 안에서 날짜만 옮김 — 달 임시값은 그대로 두고, 그 날짜 기준 장부로만 다시 잡는다 */
+      if (App.stk.dirtyLocal) { stkCancelTimers(); writeStocktakeDraft(App.stk.day, App.stk); App.stk.dirtyLocal = false; }
+      App.stk.day = App.date; App.stk.baseDate = App.date; App.stk.base = null; App.stk.plan = null; App.stk.packPlan = null;
+    }
+    if (!App.stk.base) App.stk.base = stocktakeBaseItems(App.date);
+    return App.stk;
+  }
+  function stkCounts(st) {
+    let matT = 0, matC = 0, pkT = 0, pkC = 0;
+    (st.base || []).forEach(b => {
+      if (st.checks && st.checks[b.key]) { if (b.kind === 'material') matC++; else pkC++; }
+      if (b.kind === 'material') matT++; else pkT++;
+    });
+    return { matT: matT, matC: matC, pkT: pkT, pkC: pkC, done: matC + pkC, total: matT + pkT };
+  }
+  function stkStatusOf(st) {
+    if (st.syncState === 'saving') return { text: '저장 중…', on: true };
+    if (st.syncState === 'saved') return { text: '시트 저장됨 ' + clockText(st.syncAt), on: true };
+    if (st.syncState === 'pending') return { text: '오프라인 대기', on: true };
+    if (st.draftAt) return { text: '오프라인 대기', on: true };
+    return { text: '임시 저장 없음', on: false };
+  }
+  function stkUpdateStatus(st) {
+    const dl = $('#stkInDraft');
+    if (!dl) return;
+    const s = stkStatusOf(st);
+    dl.textContent = s.text;
+    dl.className = 'stk-draft' + (s.on ? ' on' : '');
+  }
+  function stkUpdateProg(st) {
+    const c = stkCounts(st);
+    const n = $('#stkInProgN'); if (n) n.textContent = String(c.done);
+    const t = $('#stkInProgT'); if (t) t.textContent = String(c.total);
+    const sub = $('#stkInSubCnt'); if (sub) sub.textContent = `원재료 ${c.matC}/${c.matT} · 포장재 ${c.pkC}/${c.pkT}`;
+    const wp = $('#stkInWipe'); if (wp) wp.disabled = !(st.draftAt || readStocktakeDraft(App.date));
+    const tbl = $('#ledgerTable');
+    if (tbl) {
+      const sm = tbl.querySelector('[data-st-sec-n="material"]'); if (sm) sm.textContent = `확인 ${c.matC} / ${c.matT}`;
+      const sp = tbl.querySelector('[data-st-sec-n="pack"]'); if (sp) sp.textContent = `확인 ${c.pkC} / ${c.pkT}`;
+    }
+    stkUpdateStatus(st);
+  }
+  function stkFilterPass(it, st) {
+    if (st.kind !== 'all' && it.kind !== st.kind) return false;
+    if (st.filter === 'unchecked') return !it.checked;
+    if (st.filter === 'checked') return it.checked;
+    if (st.filter === 'edited') return it.has && it.diff != null && Math.abs(it.diff) > 0.0005;
+    return true;
+  }
+  /* 필터를 표에 바로 반영 — 다시 그리지 않고 줄만 숨기고 보여 준다 (입력칸·커서 그대로) */
+  function stkApplyFilterDom(st) {
+    const tbl = $('#ledgerTable'); if (!tbl) return;
+    const byKey = {};
+    stocktakeResolve(st.base || [], st).forEach(it => { byKey[it.key] = it; });
+    const shownKinds = {};
+    let shown = 0;
+    tbl.querySelectorAll('tr[data-st-row]').forEach(tr => {
+      const it = byKey[tr.dataset.stKey];
+      const pass = it ? stkFilterPass(it, st) : true;
+      tr.hidden = !pass;
+      if (pass) { shown++; shownKinds[it.kind] = 1; }
+      const cc = tr.nextElementSibling;
+      if (cc && cc.classList.contains('cc-tr')) cc.hidden = !(pass && st.ccOpen[tr.dataset.stKey]);
+    });
+    tbl.querySelectorAll('tr[data-st-sec-kind]').forEach(tr => { tr.hidden = !shownKinds[tr.dataset.stSecKind]; });
+    const em = $('#stkInEmpty'); if (em) em.hidden = shown > 0;
+    $$('#stkInline [data-st-kind]').forEach(b => b.classList.toggle('on', b.dataset.stKind === st.kind));
+    $$('#stkInline [data-st-filter]').forEach(b => b.classList.toggle('on', b.dataset.stFilter === st.filter));
+  }
+  /* 한 줄의 차이 칸만 다시 쓴다 — 입력 중인 칸을 건드리지 않는다 */
+  function refreshStkRow(st, key) {
+    const tbl = $('#ledgerTable'); if (!tbl) return;
+    const base = (st.base || []).find(b => b.key === key);
+    if (!base) return;
+    const it = stocktakeResolve([base], st)[0];
+    const tr = Array.from(tbl.querySelectorAll('tr[data-st-row]')).find(x => x.dataset.stKey === key);
+    if (!tr) return;
+    const sp = tr.querySelector('[data-st-diff]');
+    if (sp) { sp.textContent = stDiffTxt(it); sp.className = stDiffCls(it); }
+  }
+  function stkFlushLocal(st) {
+    if (_stkLocalTimer) { clearTimeout(_stkLocalTimer); _stkLocalTimer = 0; }
+    if (st && st.dirtyLocal) {
+      const at = writeStocktakeDraft(st.day, st);
+      st.draftAt = at || 0; st.restored = false; st.dirtyLocal = false;
+    }
+    return st ? st.draftAt : 0;
+  }
+  function stkScheduleAutosave(st) {
+    st.dirtyLocal = true;
+    if (_stkLocalTimer) clearTimeout(_stkLocalTimer);
+    _stkLocalTimer = setTimeout(() => {
+      _stkLocalTimer = 0;
+      if (App.stk !== st) return;
+      stkFlushLocal(st);
+      stkUpdateStatus(st);
+    }, 800);
+    if (_stkPushTimer) clearTimeout(_stkPushTimer);
+    _stkPushTimer = setTimeout(() => {
+      _stkPushTimer = 0;
+      if (App.stk !== st) return;
+      stkFlushLocal(st);
+      stkPushDraft(st, { announce: false });
+    }, 2500);
+  }
+  /* 지금 상태를 구글 시트 aux:stocktakeDraft 로 올린다 — 성공/실패를 돌려준다 */
+  function stkPushDraft(st, opts) {
+    const ym = st.ym;
+    st.syncState = 'saving';
+    stkUpdateStatus(st);
+    stAggBuild();
+    let p;
+    try { p = pushAux('stocktakeDraft'); } catch (e) { p = Promise.resolve({ ok: false, error: e }); }
+    return Promise.resolve(p).then(r => {
+      if (r && r.ok) {
+        const at = Date.now();
+        st.syncState = 'saved'; st.syncAt = at; stkSyncSet(ym, 'saved', at);
+        if (opts && opts.announce) toast('임시 저장됨 (시트 동기화 완료)');
+      } else {
+        st.syncState = 'pending'; stkSyncSet(ym, 'pending', 0);
+        if (opts && opts.announce) toast('기기에 임시 저장됨 (시트 동기화 대기)', true, 3600);
+      }
+      if (App.stk === st) stkUpdateStatus(st);
+      return r;
+    });
+  }
+  /* [임시 저장] — 즉시 기기 저장 + 구글 시트 즉시 저장 */
+  function stkSaveNow() {
+    const st = stkState();
+    if (!stocktakeHasValue(st)) { toast('임시 저장할 값이 없습니다.', true); return Promise.resolve({ ok: false }); }
+    stkCancelTimers();
+    st.dirtyLocal = true;
+    stkFlushLocal(st);
+    stkUpdateProg(st);
+    return stkPushDraft(st, { announce: true });
+  }
+  /* [월말 마감 · 재고조사]·[재고조사] 탭 → 팝업 없이 본문 자리에 인라인 뷰 */
+  function openStocktakeView() {
+    App.ledgerView = 'stocktake';
+    renderLedger();
+    try {
+      const sw = $('#stkInline');
+      if (sw && sw.scrollIntoView) sw.scrollIntoView({ block: 'nearest' });
+    } catch (e) { /* 무시 */ }
+  }
+  function stkRenderHead(st, mat, pk) {
+    const day = App.date;
+    const md = monthDays(day);
+    const comp = String((S().settings || {}).company || '');
+    const ymTxt = `${md.y}년 ${String(md.m).padStart(2, '0')}월`;
+    return '<colgroup><col style="width:6%"><col style="width:22%"><col style="width:12%"><col style="width:21%"><col style="width:11%"><col style="width:7%"><col style="width:21%"></colgroup>' +
+      '<thead>' +
+      `<tr class="stk-title-row"><th colspan="7">${esc(ymTxt)} 원재료·포장재 재고조사 시트</th></tr>` +
+      `<tr class="stk-date-row"><th>기준일</th><td colspan="6">${esc(day)} (${esc(weekday(day))})${comp ? ' · ' + esc(comp) : ''}</td></tr>` +
+      '<tr class="stk-col-row"><th>번호</th><th>품목명</th><th>장부재고</th><th>실사수량</th><th>차이</th><th>확인</th><th>비고</th></tr>' +
+      '</thead>';
+  }
+  function stkRowHtml(st, it) {
+    const isPack = it.kind === 'pack';
+    const val = isPack ? ((st.packInputs || {})[it.name] || '') : ((st.inputs || {})[it.name] || '');
+    const step = isPack ? '0.01' : '0.001';
+    const bookTxt = stValTxt(it, it.book);
+    const open = !!st.ccOpen[it.key];
+    const act = isPack
+      ? `<input type="number" step="${step}" min="0" inputmode="decimal" data-st-set="pack" data-st-name="${esc(it.name)}" value="${esc(val)}" placeholder="—" aria-label="${esc(it.name)} 실재고">`
+      : `<div class="cc-set"><input type="number" step="${step}" min="0" inputmode="decimal" data-st-set="material" data-st-name="${esc(it.name)}" value="${esc(val)}" placeholder="—" aria-label="${esc(it.name)} 실재고"><button type="button" class="cc-open${open ? ' on' : ''}" data-cc-open="${esc(it.key)}" aria-expanded="${open ? 'true' : 'false'}" title="${esc(it.name)} — 포대·잔량 합산">${ic('plus', 12)} 합산</button></div>`;
+    const main = `<tr data-st-row="${esc(it.key)}" data-st-key="${esc(it.key)}" data-st-row-kind="${it.kind}"${it.checked ? ' class="st-done"' : ''}>
+        <td class="stk-no">${it.no}</td>
+        <td class="l stk-nm"><span class="st-nm">${esc(it.name)}</span><span class="st-unit">${esc(it.unitSpec)}</span></td>
+        <td class="n stk-book">${bookTxt}</td>
+        <td class="n stk-act">${act}</td>
+        <td class="n stk-diff"><span data-st-diff="${esc(it.key)}" class="${stDiffCls(it)}">${esc(stDiffTxt(it))}</span></td>
+        <td class="stk-chk"><input type="checkbox" class="st-chk" data-st-chk="${esc(it.key)}"${it.checked ? ' checked' : ''} aria-label="${esc(it.name)} 확인"></td>
+        <td class="stk-memo"><input type="text" class="st-memo" data-st-memo="${esc(it.key)}" value="${esc(it.memo)}" placeholder="메모" aria-label="${esc(it.name)} 비고"></td>
+      </tr>`;
+    if (isPack) return main;
+    const ing = materials().find(m => m.name === it.name) || {};
+    return main + `<tr class="cc-tr" data-cc-row="${esc(it.key)}"${open ? '' : ' hidden'}><td colspan="7">${closeCalcHtml(it, packShort(ing.packUnit), ccPackKg(it.name, ing))}</td></tr>`;
+  }
+  function renderLedgerStocktake() {
+    const day = App.date;
+    const st = stkState();
+    const md = monthDays(day);
+    const items = stocktakeResolve(st.base || [], st);
+    const mat = items.filter(x => x.kind === 'material'), pk = items.filter(x => x.kind === 'pack');
+    const bar = $('#stkInline');
+    if (bar) bar.hidden = false;
+    const tbl = $('#ledgerTable');
+    if (tbl) { tbl.classList.add('stk-sheet'); if (tbl.parentElement) tbl.parentElement.classList.add('stk-wrap'); }
+    $('#ledgerNote').innerHTML =
+      `<b>${md.y}년 ${md.m}월 재고조사 시트</b> — 기준일 ${esc(dateLabel(day))} (${esc(weekday(day))}) · 실재고를 넣고 확인·메모를 남기면 <b>기기와 구글 시트에 자동 임시 저장</b>됩니다(달 단위로 공유). ` +
+      `[마감 적용]을 누르면 원재료는 그 달 사용일 사용량에 나눠 맞추고 포장재는 그 날 재고를 실재고로 고정합니다.`;
+    if (!tbl) return;
+    /* 입력 중인 칸이 있는 같은 화면을 다시 그리는 경우엔 표를 건드리지 않는다 (커서·글자 보호) */
+    const ae = document.activeElement;
+    const focused = !!(ae && tbl.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/i.test(String(ae.tagName || '').toUpperCase()));
+    const key = st.ym + '|' + day;
+    if (focused && tbl.dataset.stkKey === key) { stkUpdateProg(st); return; }
+    const sec = (kind, list, title) => !list.length ? '' :
+      `<tr class="stk-sec-row" data-st-sec-kind="${kind}"><th colspan="7">${esc(title)} (${list.length}종)<span class="stk-sec-n" data-st-sec-n="${kind}">확인 ${list.filter(x => x.checked).length} / ${list.length}</span></th></tr>`;
+    tbl.dataset.stkKey = key;
+    tbl.innerHTML = stkRenderHead(st, mat, pk) + '<tbody>' +
+      sec('material', mat, '원재료') + mat.map(it => stkRowHtml(st, it)).join('') +
+      sec('pack', pk, '포장재(부자재)') + pk.map(it => stkRowHtml(st, it)).join('') +
+      '</tbody>';
+    stkApplyFilterDom(st);
+    stkUpdateProg(st);
+  }
+  /* [임시값 지우기] — 확인 창(앱 자체 팝업) → 그 달 임시 저장 삭제 + 시트에도 빈 값 올림 */
+  function stkOpenWipe() {
+    const st = stkState();
+    if (!(st.draftAt || readStocktakeDraft(App.date))) { toast('지울 임시 저장값이 없습니다.'); return; }
+    const day = App.date, md = monthDays(day);
+    modal(`<div class="modal-h"><h3>임시 저장값을 지울까요?</h3><button class="x" data-close>×</button></div>
+      <div class="modal-b">
+        <p class="hint" style="margin:0"><b>${md.y}년 ${md.m}월</b> 재고조사에 입력해 둔 <b>실재고·확인 체크·메모·합산 내역</b>을 모두 지웁니다.</p>
+        <div class="pm-cf-note">이미 [마감 적용]해서 구글 시트에 저장된 값은 그대로 남습니다. 지운 뒤에는 되돌릴 수 없습니다.</div>
+      </div>
+      <div class="modal-f">
+        <button class="btn" data-close>취소</button>
+        <button class="btn danger" id="stkInWipeOk">지우기</button>
+      </div>`);
+    const ok = $('#stkInWipeOk');
+    if (ok) ok.addEventListener('click', () => {
+      stkCancelTimers();
+      clearStocktakeDraft(day);
+      closeModal();
+      App.stk = null;
+      const ns = stkState();
+      stkPushDraft(ns, { announce: false });
+      if (App.ledgerView === 'stocktake') renderLedger();
+      toast('임시 저장값을 지웠습니다.');
+    });
+  }
+  /* [마감 적용] — 미리보기(기존 closePreviewHtml) 확인 창을 띄우고 [적용] 때 기존 applyCloseStock */
+  function stkApplyPrompt() {
+    const st = stkState();
+    const day = App.date;
+    const inputs = Object.assign({}, st.inputs || {});
+    const packs = Object.assign({}, st.packInputs || {});
+    const n = Object.keys(inputs).length + Object.keys(packs).length;
+    if (!n) { toast('월말 실재고(원재료·포장재)를 하나 이상 넣어 주세요.', true); return; }
+    const plan = planCloseStock(inputs, st.basis || {});
+    const pplan = Object.keys(packs).length ? planClosePack(packs) : { items: [] };
+    st.plan = plan; st.packPlan = pplan;
+    const canApply = plan.items.some(it => it.note !== 'same' && it.parts.length) || pplan.items.some(it => !it.same);
+    const prev = closePreviewHtml(plan, pplan);
+    const cands = [];
+    if (canApply) cands.push(`<button class="btn primary" id="stkApplyGo">${ic('clipboardcheck', 14)} 마감 적용</button>`);
+    modal(`<div class="modal-h"><h3>${ic('clipboardcheck', 16)}${esc(dateLabel(day))} 월말 마감 적용</h3><button class="x" data-close>×</button></div>
+      <div class="modal-b">
+        <p class="hint" style="margin-top:0"><b>${esc(dateLabel(day))}</b> 기준 — 입력한 실재고 <b>${n}개</b> 품목으로 이 달 수불일지를 마감합니다. ${canApply ? '' : '맞출 차이가 없어 적용할 것이 없습니다.'}</p>
+        ${prev}
+      </div>
+      <div class="modal-f"><button class="btn" data-close>취소</button>${cands.join('')}</div>`);
+    const goBtn = $('#stkApplyGo');
+    if (goBtn) goBtn.addEventListener('click', () => { closeModal(); applyCloseStock(st); });
+  }
+
+  /* ── v82 — 인라인 재고조사 시트의 입력·체크·메모·필터·합산 처리 (표를 다시 그리지 않고 그 칸만 고친다) ── */
+  function onStkInput(e) {
+    if (App.ledgerView !== 'stocktake') return;
+    const t = e.target; if (!t || !t.closest) return;
+    const st = stkState();
+    _lastTypingAt = Date.now();
+    const panel = t.closest('[data-cc-panel]');
+    if (panel) { ccCalc(panel, true, st); stkScheduleAutosave(st); return; }
+    const inp = t.closest('[data-st-set]');
+    if (inp) {
+      const kind = inp.dataset.stSet; const name = inp.dataset.stName;
+      const map = kind === 'pack' ? st.packInputs : st.inputs;
+      if (String(inp.value).trim() === '') delete map[name]; else map[name] = inp.value;
+      refreshStkRow(st, stKeyOf(kind, name));
+      stkUpdateProg(st);
+      stkScheduleAutosave(st);
+      return;
+    }
+    const memo = t.closest('[data-st-memo]');
+    if (memo) {
+      const key = memo.dataset.stMemo;
+      if (String(memo.value).trim() === '') delete st.memos[key]; else st.memos[key] = memo.value;
+      stkScheduleAutosave(st);
+    }
+  }
+  function onStkChange(e) {
+    if (App.ledgerView !== 'stocktake') return;
+    const t = e.target; if (!t || !t.closest) return;
+    const st = stkState();
+    const wInp = t.closest('[data-cc-w]');
+    if (wInp) {
+      const panel = wInp.closest('[data-cc-panel]');
+      if (panel) ccSavePackKg(panel.dataset.ccPanel, num(wInp.value));
+      return;
+    }
+    const chk = t.closest('[data-st-chk]');
+    if (chk) {
+      const key = chk.dataset.stChk;
+      if (chk.checked) st.checks[key] = true; else delete st.checks[key];
+      const tr = chk.closest('tr');
+      if (tr) tr.classList.toggle('st-done', !!chk.checked);
+      stkUpdateProg(st);
+      if (st.filter === 'unchecked' || st.filter === 'checked') stkApplyFilterDom(st);
+      stkScheduleAutosave(st);
+      return;
+    }
+    const inp = t.closest('[data-st-set]');
+    if (inp) {
+      const kind = inp.dataset.stSet; const name = inp.dataset.stName;
+      const map = kind === 'pack' ? st.packInputs : st.inputs;
+      if (String(inp.value).trim() === '') delete map[name]; else map[name] = inp.value;
+      refreshStkRow(st, stKeyOf(kind, name));
+      stkUpdateProg(st);
+      stkScheduleAutosave(st);
+      return;
+    }
+    const memo = t.closest('[data-st-memo]');
+    if (memo) {
+      const key = memo.dataset.stMemo;
+      if (String(memo.value).trim() === '') delete st.memos[key]; else st.memos[key] = memo.value;
+      stkScheduleAutosave(st);
+    }
+  }
+  function onStkClick(e) {
+    if (App.ledgerView !== 'stocktake') return;
+    const t = e.target; if (!t || !t.closest) return;
+    const kb = t.closest('[data-st-kind]');
+    if (kb) {
+      const st = stkState(); st.kind = kb.dataset.stKind; stkApplyFilterDom(st);
+      const w = $('#ledgerTable') && $('#ledgerTable').parentElement; if (w) w.scrollTop = 0;
+      return;
+    }
+    const fb = t.closest('[data-st-filter]');
+    if (fb) {
+      const st = stkState(); st.filter = fb.dataset.stFilter; stkApplyFilterDom(st);
+      const w = $('#ledgerTable') && $('#ledgerTable').parentElement; if (w) w.scrollTop = 0;
+      return;
+    }
+    /* [＋ 합산] 열고 닫기 */
+    const op = t.closest('[data-cc-open]');
+    if (op) {
+      const st = stkState();
+      const key = op.dataset.ccOpen;
+      const row = Array.from(document.querySelectorAll('#ledgerTable [data-cc-row]')).find(x => x.dataset.ccRow === key);
+      if (!row) return;
+      const open = row.hidden;
+      row.hidden = !open;
+      st.ccOpen[key] = open;
+      op.classList.toggle('on', open);
+      op.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) { const p = row.querySelector('[data-cc-panel]'); if (p) ccCalc(p, false, st); }
+      return;
+    }
+    /* 여분 잔량 한 줄 추가 */
+    if (t.closest('[data-cc-add]')) {
+      const st = stkState();
+      const p = t.closest('[data-cc-panel]');
+      const box = p && p.querySelector('[data-cc-extra]');
+      if (!box) return;
+      const div = document.createElement('div');
+      div.className = 'cc-row';
+      div.setAttribute('data-cc-xrow', '');
+      div.innerHTML = `<span class="cc-lb">여분 잔량</span><span class="cc-f">` +
+        `<input type="number" step="0.001" min="0" inputmode="decimal" data-cc-x placeholder="0" aria-label="${esc(p.dataset.ccPanel)} 여분 잔량(kg)"><i>kg</i>` +
+        `</span><button type="button" class="cc-mini cc-del" data-cc-del aria-label="이 줄 빼기">×</button>`;
+      box.appendChild(div);
+      const inp = div.querySelector('input');
+      if (inp) inp.focus();
+      stkScheduleAutosave(st);
+      return;
+    }
+    /* 여분 잔량 줄 빼기 · 전체 지우기 */
+    const del = t.closest('[data-cc-del]');
+    if (del) {
+      const st = stkState();
+      const p = del.closest('[data-cc-panel]');
+      const row = del.closest('[data-cc-xrow]');
+      if (row) row.remove();
+      if (p) ccCalc(p, true, st);
+      stkScheduleAutosave(st);
+      return;
+    }
+    if (t.closest('[data-cc-clear]')) {
+      const st = stkState();
+      const p = t.closest('[data-cc-panel]');
+      if (!p) return;
+      const keep = p.querySelector('[data-cc-w]');
+      const keepV = keep ? keep.value : '';
+      p.querySelectorAll('[data-cc-k],[data-cc-x]').forEach(i => { i.value = ''; });
+      p.querySelectorAll('[data-cc-n]').forEach(i => { i.value = ''; });
+      p.querySelectorAll('[data-cc-xrow]').forEach(x => x.remove());
+      if (keep) keep.value = keepV;
+      ccCalc(p, true, st);
+      stkScheduleAutosave(st);
+      return;
+    }
   }
 
   function ledgerBlankRows(n, cls) {
@@ -16771,7 +17460,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       if (!t) return;
       if (t.hasAttribute('data-dt-add')) openDateAdd();
       else if (t.hasAttribute('data-dt-all')) toggleLedgerAllDates();
-      else if (t.hasAttribute('data-dt-stocktake')) openMonthClose();
+      else if (t.hasAttribute('data-dt-stocktake')) openStocktakeView();      /* v82 — 팝업 대신 본문 인라인 재고조사 */
       else if (t.hasAttribute('data-dt')) goDate(t.dataset.dt);
       else if (t.hasAttribute('data-dt-go')) goDate(isoAdd(App.date, Number(t.dataset.dtGo)));
       else goDate(todayISO());
@@ -16936,10 +17625,34 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       e.target.value = '';
       if (f) importLedgerFile(f);
     });
-    $('#btnCloseMonth').addEventListener('click', openMonthClose);
+    $('#btnCloseMonth').addEventListener('click', openStocktakeView);      /* v82 — 팝업 대신 본문 인라인 재고조사 */
     /* v79 — 재고조사 시트 단추를 [월말 마감 · 재고조사] 하나로 합쳤다(창 안 맨 위 조사 시트 인쇄·엑셀) */
     /* 🚦 포장재 신호등 기준 · 폐기예정 — 품목별 기준 숫자 수정 + 파란 구역 내리기 */
     $('#btnPackRules').addEventListener('click', () => openPackRules());
+    /* v82 — 인라인 재고조사 시트 조작 (본문 #tab-ledger 안 · ledgerView === 'stocktake' 일 때만) */
+    const lbStk = $('#tab-ledger');
+    if (lbStk) {
+      lbStk.addEventListener('click', onStkClick);
+      lbStk.addEventListener('input', onStkInput);
+      lbStk.addEventListener('change', onStkChange);
+    }
+    const stkSaveBtn = $('#stkInSave'); if (stkSaveBtn) stkSaveBtn.addEventListener('click', () => stkSaveNow());
+    const stkApplyBtn = $('#stkInApply'); if (stkApplyBtn) stkApplyBtn.addEventListener('click', stkApplyPrompt);
+    const stkPrintBtn = $('#stkInPrint'); if (stkPrintBtn) stkPrintBtn.addEventListener('click', () => {
+      if (App.ledgerView !== 'stocktake') return;
+      printHtml(buildStocktakeSheet(App.date, stkState()));
+    });
+    const stkXlsBtn = $('#stkInXls'); if (stkXlsBtn) stkXlsBtn.addEventListener('click', () => {
+      if (App.ledgerView !== 'stocktake') return;
+      const day = App.date, p = String(day || '').split('-');
+      const tag = p.length === 3 ? `${p[0].slice(2)}.${p[1]}.${p[2]}` : '재고조사';
+      const nm = `태극당 광주공장_재고조사 시트(${tag}).xlsx`;
+      const st = stkState();
+      saveXlsx(nm, () => xlsxWrite([stocktakeSheetModel(day, st)])).then(ok => {
+        if (ok) toast('재고조사 시트 엑셀 — 원재료·포장재를 담았습니다');
+      });
+    });
+    const stkWipeBtn = $('#stkInWipe'); if (stkWipeBtn) stkWipeBtn.addEventListener('click', stkOpenWipe);
     $('#btnXlsMonth').addEventListener('click', openMonthXlsChoice);
     /* [💾 저장] — 지금 날짜 수불일지를 시트에 올리고 날짜 탭에 남긴다 */
     $('#btnSaveLedger').addEventListener('click', saveLedgerNow);
@@ -17934,12 +18647,22 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     /* v16 — 월말 마감 [➕ 합산] (테스트에서 직접 다루는 핸들) */
     closeOpen: openMonthClose, ccCalc: ccCalc, ccPack: ccPackKg, ccStore: ccStore, packShort: packShort
   };
-  /* v77 — 📋 재고조사 시트 (테스트·검수 핸들 · 자료는 담지 않음) */
+  /* v77 — 📋 재고조사 시트 (테스트·검수 핸들 · 자료는 담지 않음) · v82 — 인라인 뷰·월별 동기화 핸들 */
   window.__SP_APP__.stocktake = {
     draftKey: stDraftKey, readDraft: readStocktakeDraft, clearDraft: clearStocktakeDraft,
     state: stocktakeStateOf, base: stocktakeBaseItems, full: stocktakeFull,
     html: buildStocktakeSheet, model: stocktakeSheetModel, planPack: planClosePack,
     week: isStocktakeWeek, btn: updateStocktakeBtn, apply: applyCloseStock,
+    /* v82 — 인라인 재고조사 + 달별(YYYY-MM) + aux:stocktakeDraft 동기화 (테스트 핸들) */
+    ymKey: stYmKey, ymOf: stYmOf, writeDraft: writeStocktakeDraft, agg: stAggBuild,
+    merge: mergeStocktakeFromServer, migrate: migrateLegacyStocktakeDrafts, syncGet: stkSyncGet,
+    view: () => App.ledgerView, open: openStocktakeView, saveNow: stkSaveNow, push: stkPushDraft,
+    schedule: stkScheduleAutosave, flush: stkFlushLocal, wipe: stkOpenWipe, applyPrompt: stkApplyPrompt,
+    stk: () => App.stk, counts: () => stkCounts(stkState()),
+    summary: () => { const s = App.stk || stkState(); return { ym: s.ym, day: s.day, kind: s.kind, filter: s.filter,
+      draftAt: s.draftAt, restored: s.restored, syncState: s.syncState, syncAt: s.syncAt,
+      inputs: Object.keys(s.inputs || {}).length, packs: Object.keys(s.packInputs || {}).length,
+      checks: Object.keys(s.checks || {}).length, memos: Object.keys(s.memos || {}).length }; },
     during: () => App.closing ? { kind: App.closing.kind, filter: App.closing.filter, wipeAsk: !!App.closing.wipeAsk,
       plan: !!App.closing.plan, packPlan: !!App.closing.packPlan, restored: !!App.closing.restored } : null
   };
