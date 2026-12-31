@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#162238">
-<meta name="app-version" content="v82">
+<meta name="app-version" content="v83">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="생산·원재료">
@@ -2524,6 +2524,8 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     staff: 'tgd_sp_staff_roster',
     /* ✏️ 월말 마감 [➕ 합산] — 품목별 '1포대(1개)당 중량(kg)' 을 기억해 다음 달에 다시 넣지 않게 */
     closePack: 'sp_close_pack',
+    /* v83 — [➕ 합산] '낱개 1개당 중량(kg)' — 품목별로 이 기기에만 기억한다 (Code.gs aux 허용 목록에 없어 시트 동기화 없음) */
+    pieceKg: 'sp_close_piece_kg',
     /* 🍦 아이스크림 프리저·설비 셋팅값 — 품목별 마지막 수치(오버런·점성·온도 등)를 이 기기에 남긴다 */
     iceSet: 'tgd_sp_ice_set',
     /* ✏️ 품목 기본 스펙 직접 수정 — 구글 시트에 아직 못 올렸거나 연결이 끊긴 값을 이 기기에 남긴다 */
@@ -14973,9 +14975,10 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     return { items: items };
   }
 
-  /* ───────── ✏️ 월말 마감 [➕ 합산] — 포대·잔량 계산 도우미 (v16) ─────────
-     매일 정량을 계량하기 어려운 원료는 창고 포대 수 × 1포대 중량 + 반죽실 잔량 + 선계량(모나카·전병)
-     + 여분 잔량을 더해 월말 실재고로 넣는다. 1포대 중량(kg)은 품목별로 이 기기 + 구글 시트에 기억한다. */
+  /* ───────── ✏️ 월말 마감 [➕ 합산] — 포대·잔량 계산 도우미 (v16 → v83) ─────────
+     매일 정량을 계량하기 어려운 원료는 창고 포대 수 × 1포대 중량 + 낱개 수 × 낱개 1개당 중량 + 반죽실 잔량
+     + 원재료실 + 선계량(모나카·전병) + 여분 잔량을 더해 월말 실재고로 넣는다. 1포대 중량(kg)은 품목별로
+     이 기기 + 구글 시트에, 낱개 1개당 중량(v83)은 이 기기에만 기억한다. */
   const PACK_SHORT = { '포대': '포', 'box': '박스', 'Box': '박스', 'BOX': '박스', '통': '통', 'kg': 'kg', '봉': '봉', '봉지': '봉' };
   const packShort = (u) => PACK_SHORT[String(u || '')] || String(u || '포');
   function ccStore() {
@@ -14995,17 +14998,40 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     try { localStorage.setItem(LS.closePack, JSON.stringify(m)); } catch (e) { /* 무시 */ }
     pushAux('closePack');
   }
+  /* v83 — 낱개 1개당 중량(kg) 기억 — closePack(숫자 하나)과 섞지 않게 별도 열쇠 sp_close_piece_kg 를 쓴다.
+     Code.gs AUX_ALLOWED 에 새 열쇠가 없어 구글 시트로는 올리지 않고 이 기기에만 둔다. */
+  function ccPieceStore() {
+    try { const v = JSON.parse(localStorage.getItem(LS.pieceKg) || '{}'); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; }
+  }
+  function ccPieceKg(name) {
+    if (!name) return 0;
+    const m = ccPieceStore();
+    return num(m[name]) > 0 ? num(m[name]) : 0;
+  }
+  function ccSavePieceKg(name, kg) {
+    if (!name) return;
+    const m = ccPieceStore();
+    if (num(kg) > 0) m[name] = num(kg); else delete m[name];   /* 빈칸·0 이면 기억을 지운다 */
+    try { localStorage.setItem(LS.pieceKg, JSON.stringify(m)); } catch (e) { /* 무시 */ }
+  }
+  /* v83 — kg 잔량 칸의 내역(basis) 이름 — 어느 칸에서 더한 값인지 보이게 */
+  const CC_KG_LABEL = { mix: '반죽실', rawRoom: '원재료실', preM: '선계량(모나카)', preJ: '선계량(전병)' };
   function ccKgRow(r, key, label) {
     return `<div class="cc-row"><span class="cc-lb">${label}</span><span class="cc-f">` +
       `<input type="number" step="0.001" min="0" inputmode="decimal" data-cc-k="${key}" placeholder="0"` +
       ` aria-label="${esc(r.name)} ${label}(kg)"><i>kg</i></span></div>`;
   }
   function closeCalcHtml(r, pu, pkg) {
+    const pieceKg = ccPieceKg(r.name);
     return `<div class="cc-panel" data-cc-panel="${esc(r.name)}" data-cc-unit="${esc(pu)}">
         <div class="cc-row"><span class="cc-lb">창고(${esc(pu === '포' ? '포대/박스' : pu)})</span><span class="cc-f">
           <input type="number" step="1" min="0" inputmode="numeric" data-cc-n placeholder="0" aria-label="${esc(r.name)} 창고 ${esc(pu)} 수"><i>${esc(pu)} ×</i>
           <input type="number" step="0.001" min="0" inputmode="decimal" data-cc-w value="${pkg || ''}" placeholder="0" aria-label="${esc(r.name)} 1${esc(pu)}당 중량(kg)"><i>kg</i></span></div>
+        <div class="cc-row"><span class="cc-lb">낱개</span><span class="cc-f">
+          <input type="number" step="1" min="0" inputmode="numeric" data-cc-pn placeholder="0" aria-label="${esc(r.name)} 낱개 수"><i>개 ×</i>
+          <input type="number" step="0.001" min="0" inputmode="decimal" data-cc-pw value="${pieceKg || ''}" placeholder="0" aria-label="${esc(r.name)} 낱개 1개당 중량(kg)"><i>kg</i></span></div>
         ${ccKgRow(r, 'mix', '반죽실 잔량')}
+        ${ccKgRow(r, 'rawRoom', '원재료실')}
         ${ccKgRow(r, 'preM', '선계량(모나카)')}
         ${ccKgRow(r, 'preJ', '선계량(전병)')}
         <div data-cc-extra></div>
@@ -15036,6 +15062,8 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     const unit = panel.dataset.ccUnit || '포';
     const n = num(g('[data-cc-n]') ? g('[data-cc-n]').value : 0);
     const w = num(g('[data-cc-w]') ? g('[data-cc-w]').value : 0);
+    const pn = num(g('[data-cc-pn]') ? g('[data-cc-pn]').value : 0);   /* v83 — 낱개 수 */
+    const pw = num(g('[data-cc-pw]') ? g('[data-cc-pw]').value : 0);  /* v83 — 낱개 1개당 중량(kg) */
     const parts = [], eq = [];
     let total = 0;
     if (n > 0 && w > 0) {
@@ -15044,9 +15072,21 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       parts.push(`${fmt(n, 3)}${unit}(${fmt(s, 3)})`);
       eq.push(`${fmt(n, 3)}×${fmt(w, 3)}`);
     }
+    if (pn > 0 && pw > 0) {                          /* v83 — 낱개로 받은 몫 */
+      const ps = round(pn * pw, 3);
+      total += ps;
+      parts.push(`낱개 ${fmt(pn, 3)}개(${fmt(ps, 3)})`);
+      eq.push(`${fmt(pn, 3)}×${fmt(pw, 3)}`);
+    }
     panel.querySelectorAll('[data-cc-k],[data-cc-x]').forEach(inp => {
       const v = num(inp.value);
-      if (v > 0) { total += v; parts.push(fmt(v, 3)); eq.push(fmt(v, 3)); }
+      if (v > 0) {
+        total += v;
+        /* v83 — kg 칸은 내역에 칸 이름을 붙인다 (반죽실·원재료실·선계량…) · 여분 잔량(data-cc-x)은 숫자만 */
+        const lb = inp.hasAttribute('data-cc-k') ? (CC_KG_LABEL[inp.dataset.ccK] || '') : '';
+        parts.push(lb ? `${lb} ${fmt(v, 3)}` : fmt(v, 3));
+        eq.push(fmt(v, 3));
+      }
     });
     total = round(total, 3);
     const basis = parts.join('+');
@@ -15502,7 +15542,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     modal(`<div class="modal-h"><h3>${ic('clipboardcheck', 16)}월말 마감 · 실재고 맞춤</h3><button class="x" data-close>×</button></div>
       <div class="modal-b" id="closeBody">
         <p class="hint" style="margin-top:0"><b>${esc(dateLabel(day))}</b> 기준입니다. 매일 정량을 계량하기 어려운 원료는 <b>월말 실재고</b>만 재서 넣으세요.
-          <b>[＋ 합산]</b>을 누르면 <b>창고 포대 수 × 1포대 중량 + 반죽실 잔량 + 선계량(모나카·전병)</b>을 더해 실재고 칸에 바로 넣습니다 — 1포대 중량은 품목별로 기억해 다음 달에 다시 넣지 않아도 됩니다.
+          <b>[＋ 합산]</b>을 누르면 <b>창고 포대 수 × 1포대 중량 + 낱개 수 × 낱개 1개당 중량 + 반죽실 잔량 + 원재료실 + 선계량(모나카·전병)</b>을 더해 실재고 칸에 바로 넣습니다 — 1포대 중량은 품목별로 기억해 다음 달에 다시 넣지 않아도 됩니다.
           장부재고와의 차이를 <b>그 원료를 실제로 생산한 날들</b>에 사용량 비율로 나눠 맞춥니다 — 생산 안 한 날에는 사용량이 잡히지 않습니다.
           <b>포장재(부자재)</b>는 실재고를 넣으면 그 날 마감 재고가 실재고로 고정되고 다음 날 전일재고로 이어집니다.</p>
         <div class="stk-bar">
@@ -15715,6 +15755,12 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
         if (panel) ccSavePackKg(panel.dataset.ccPanel, num(wInp.value));
         return;
       }
+      const pwInp = t.closest('[data-cc-pw]');   /* v83 — 낱개 1개당 중량도 손을 뗄 때 기억 */
+      if (pwInp) {
+        const panel = pwInp.closest('[data-cc-panel]');
+        if (panel) ccSavePieceKg(panel.dataset.ccPanel, num(pwInp.value));
+        return;
+      }
       const chk = t.closest('[data-st-chk]');
       if (chk) {
         const key = chk.dataset.stChk;
@@ -15792,7 +15838,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
         const keep = p.querySelector('[data-cc-w]');
         const keepV = keep ? keep.value : '';
         p.querySelectorAll('[data-cc-k],[data-cc-x]').forEach(i => { i.value = ''; });
-        p.querySelectorAll('[data-cc-n]').forEach(i => { i.value = ''; });
+        p.querySelectorAll('[data-cc-n],[data-cc-pn]').forEach(i => { i.value = ''; });   /* v83 — 낱개 수까지 지운다 · 낱개 1개당 중량(data-cc-pw)은 data-cc-w 처럼 남긴다 */
         p.querySelectorAll('[data-cc-xrow]').forEach(x => x.remove());
         if (keep) keep.value = keepV;
         ccCalc(p, true);
@@ -16266,6 +16312,12 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       if (panel) ccSavePackKg(panel.dataset.ccPanel, num(wInp.value));
       return;
     }
+    const pwInp = t.closest('[data-cc-pw]');   /* v83 — 낱개 1개당 중량도 손을 뗄 때 기억 */
+    if (pwInp) {
+      const panel = pwInp.closest('[data-cc-panel]');
+      if (panel) ccSavePieceKg(panel.dataset.ccPanel, num(pwInp.value));
+      return;
+    }
     const chk = t.closest('[data-st-chk]');
     if (chk) {
       const key = chk.dataset.stChk;
@@ -16360,7 +16412,7 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
       const keep = p.querySelector('[data-cc-w]');
       const keepV = keep ? keep.value : '';
       p.querySelectorAll('[data-cc-k],[data-cc-x]').forEach(i => { i.value = ''; });
-      p.querySelectorAll('[data-cc-n]').forEach(i => { i.value = ''; });
+      p.querySelectorAll('[data-cc-n],[data-cc-pn]').forEach(i => { i.value = ''; });   /* v83 — 낱개 수까지 지운다 · 낱개 1개당 중량(data-cc-pw)은 data-cc-w 처럼 남긴다 */
       p.querySelectorAll('[data-cc-xrow]').forEach(x => x.remove());
       if (keep) keep.value = keepV;
       ccCalc(p, true, st);
@@ -18645,7 +18697,8 @@ input.timekey:focus{background-color:#f8fafc;border-color:var(--brand);box-shado
     printAllHtml: ledgerPrintAllHtml, printDays: ledgerPrintDays,
     push: pushLedger, fresh: freshServer, sheetOf: buildLedgerSheet,
     /* v16 — 월말 마감 [➕ 합산] (테스트에서 직접 다루는 핸들) */
-    closeOpen: openMonthClose, ccCalc: ccCalc, ccPack: ccPackKg, ccStore: ccStore, packShort: packShort
+    closeOpen: openMonthClose, ccCalc: ccCalc, ccPack: ccPackKg, ccStore: ccStore, packShort: packShort,
+    /* v83 — [➕ 합산] 낱개 1개당 중량 기억 (테스트 핸들) */ ccPiece: ccPieceKg, ccPieceStore: ccPieceStore
   };
   /* v77 — 📋 재고조사 시트 (테스트·검수 핸들 · 자료는 담지 않음) · v82 — 인라인 뷰·월별 동기화 핸들 */
   window.__SP_APP__.stocktake = {
